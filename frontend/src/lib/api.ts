@@ -1,7 +1,8 @@
 import type { ErrorResponse } from 'backend/src/contracts/error'
-import type { HealthResponse } from 'backend/src/contracts/health'
+import type { MeResponse } from 'backend/src/contracts/me'
+import { BACKEND_URL } from './config'
 
-export const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:3001'}/api`
+export const API_URL = `${BACKEND_URL}/api`
 
 export class ApiError extends Error {
   constructor(
@@ -27,4 +28,4 @@ async function request<T>(path: string): Promise<T> {
 }
 
 // One typed function per endpoint, typed with the backend contracts.
-export const getHealth = () => request<HealthResponse>('/health')
+export const getMe = () => request<MeResponse>('/me')
