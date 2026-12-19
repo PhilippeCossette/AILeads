@@ -1,0 +1,65 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm test)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm build)",
+      "Bash(pnpm db:generate)",
+      "Bash(pnpm --filter frontend typecheck)",
+      "Bash(pnpm --filter frontend lint)",
+      "Bash(pnpm --filter frontend test:*)",
+      "Bash(pnpm --filter backend typecheck)",
+      "Bash(pnpm --filter backend lint)",
+      "Bash(pnpm --filter backend test:*)",
+      "Bash(pnpm --filter backend db:generate)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git checkout:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(git merge:*)",
+      "Bash(pnpm add:*)",
+      "Bash(pnpm --filter * add:*)",
+      "Bash(pnpm db:migrate)",
+      "Bash(pnpm --filter backend db:migrate)",
+      "Bash(pnpm drizzle-kit:*)",
+      "Bash(npx drizzle-kit:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./frontend/.env)",
+      "Read(./frontend/.env.*)",
+      "Read(./backend/.env)",
+      "Read(./backend/.env.*)",
+      "Bash(rm -rf:*)",
+      "Bash(pnpm drizzle-kit push:*)",
+      "Bash(npx drizzle-kit push:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.mjs\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.mjs\"" }
+        ]
+      }
+    ]
+  }
+}

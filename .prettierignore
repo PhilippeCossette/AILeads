@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules
+dist
+.output
+drizzle
+frontend/src/routeTree.gen.ts
+frontend/src/components/ui
+
+# Hand-written project docs and Claude config: never reformat
+**/CLAUDE.md
+.claude
+docs
