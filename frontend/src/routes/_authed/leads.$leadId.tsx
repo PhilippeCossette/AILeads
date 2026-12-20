@@ -1,9 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, createFileRoute } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  useCanGoBack,
+  useRouter,
+} from '@tanstack/react-router'
 import type { LeadResponse } from 'backend/src/contracts/lead'
 import { FormAlert } from '#/components/form/form-alert'
+import { DeleteLeadDialog } from '#/components/leads/delete-lead-dialog'
+import { LeadBadges } from '#/components/leads/lead-badges'
+import { LeadStatusSelect } from '#/components/leads/lead-status-select'
 import { PageSection } from '#/components/page-section'
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { ApiError, leadVoicemailUrl } from '#/lib/api'
 import { t } from '#/lib/i18n'
@@ -30,9 +37,7 @@ function LeadPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/" className="text-muted-foreground text-sm underline">
-        {t.lead.backToDashboard}
-      </Link>
+      <BackLink />
       {lead.isPending ? (
         <p className="text-sm">{t.common.loading}</p>
       ) : lead.isError ? (
@@ -46,6 +51,30 @@ function LeadPage() {
         <LeadDetails lead={lead.data} />
       )}
     </div>
+  )
+}
+
+// Back to the dashboard as it was (filter, search, scroll) when opened from
+// it; a plain link when opened from the summary SMS.
+function BackLink() {
+  const router = useRouter()
+  const canGoBack = useCanGoBack()
+  const className = 'text-muted-foreground self-start text-sm underline'
+  if (!canGoBack) {
+    return (
+      <Link to="/" className={className}>
+        {t.lead.backToDashboard}
+      </Link>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={() => router.history.back()}
+    >
+      {t.lead.backToDashboard}
+    </button>
   )
 }
 
@@ -63,16 +92,7 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold">{name}</h1>
-          {lead.urgent && <Badge variant="destructive">{t.lead.urgent}</Badge>}
-          {lead.safetyFlag && (
-            <Badge variant="destructive">⚠️ {t.lead.safety}</Badge>
-          )}
-          {lead.intakeStatus === 'in_progress' && (
-            <Badge variant="secondary">{t.lead.inProgress}</Badge>
-          )}
-          {lead.intakeStatus === 'abandoned' && (
-            <Badge variant="outline">{t.lead.incomplete}</Badge>
-          )}
+          <LeadBadges {...lead} />
         </div>
         <p className="text-muted-foreground text-sm">
           {t.lead.receivedOn(dateFormat.format(new Date(lead.createdAt)))}
@@ -82,6 +102,9 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
             {t.lead.call} {formatPhoneNumber(lead.callerPhone)}
           </a>
         </Button>
+        <div className="mt-2">
+          <LeadStatusSelect leadId={lead.id} status={lead.status} />
+        </div>
       </div>
 
       <PageSection title={t.lead.title}>
@@ -139,6 +162,8 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
           </ol>
         )}
       </PageSection>
+
+      <DeleteLeadDialog leadId={lead.id} />
     </>
   )
 }

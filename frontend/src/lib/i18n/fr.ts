@@ -1,3 +1,5 @@
+import type { LeadStatus } from 'backend/src/contracts/lead'
+
 // All user-facing text (Quebec French). Add `en.ts` with the same shape later.
 export const fr = {
   common: {
@@ -128,7 +130,6 @@ export const fr = {
   dashboard: {
     hello: (name: string) => `Bonjour ${name}`,
     business: (name: string) => `Entreprise : ${name}`,
-    comingSoon: 'Vos demandes de clients apparaîtront ici.',
     setupTitle: 'Terminez la configuration',
     setupNoNumber:
       'Obtenez votre numéro pour que vos appels manqués reçoivent une réponse par texto.',
@@ -216,6 +217,51 @@ export const fr = {
     fromCaller: 'Client',
     fromAssistant: 'Assistant',
     receivedOn: (date: string) => `Reçue le ${date}`,
+  },
+  leads: {
+    // French uses the singular for 0 and 1.
+    monthCount: (count: number) =>
+      count <= 1
+        ? `${count} demande ce mois-ci`
+        : `${count} demandes ce mois-ci`,
+    title: 'Mes demandes',
+    all: 'Toutes',
+    status: {
+      new: 'Nouvelle',
+      contacted: 'Contactée',
+      won: 'Gagnée',
+      lost: 'Perdue',
+    } satisfies Record<LeadStatus, string>,
+    statusPlural: {
+      new: 'Nouvelles',
+      contacted: 'Contactées',
+      won: 'Gagnées',
+      lost: 'Perdues',
+    } satisfies Record<LeadStatus, string>,
+    searchLabel: 'Rechercher une demande',
+    searchPlaceholder: 'Rechercher un nom ou un numéro',
+    loadError: 'Impossible de charger vos demandes.',
+    retry: 'Réessayer',
+    emptyAll:
+      'Aucune demande pour l’instant. Quand un appel est manqué, elle apparaîtra ici.',
+    emptyStatus: 'Aucune demande dans cette catégorie.',
+    emptySearch: (query: string) => `Aucun résultat pour « ${query} ».`,
+    loadMore: 'Charger plus',
+    loadingMore: 'Chargement…',
+    justNow: 'à l’instant',
+    voicemail: 'Message vocal',
+    noJob: 'Travaux non précisés',
+    statusLabel: 'Statut',
+    statusUpdated: 'Statut mis à jour',
+    statusError: 'Impossible de changer le statut. Veuillez réessayer.',
+    delete: 'Supprimer la demande',
+    deleteTitle: 'Supprimer cette demande?',
+    deleteBody:
+      'La demande, la conversation par texto et le message vocal seront supprimés définitivement.',
+    deleteConfirm: 'Supprimer',
+    deleting: 'Suppression…',
+    deleted: 'Demande supprimée',
+    deleteError: 'Impossible de supprimer la demande. Veuillez réessayer.',
   },
   settings: {
     title: 'Paramètres',

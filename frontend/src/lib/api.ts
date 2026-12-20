@@ -1,5 +1,11 @@
 import type { ErrorResponse } from 'backend/src/contracts/error'
-import type { LeadResponse } from 'backend/src/contracts/lead'
+import type {
+  LeadListQuery,
+  LeadListResponse,
+  LeadResponse,
+  LeadSummaryResponse,
+  UpdateLeadInput,
+} from 'backend/src/contracts/lead'
 import type { MeResponse } from 'backend/src/contracts/me'
 import type {
   CreateOrganizationInput,
@@ -101,8 +107,31 @@ export const updateVoicemailGreeting = (input: VoicemailGreetingInput) =>
     body: input,
   })
 
+export type LeadListParams = Pick<LeadListQuery, 'status' | 'q' | 'cursor'>
+
+export function listLeads(params: LeadListParams) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value) search.set(key, value)
+  }
+  const query = search.toString()
+  return request<LeadListResponse>(`/leads${query ? `?${query}` : ''}`)
+}
+
+export const getLeadSummary = () =>
+  request<LeadSummaryResponse>('/leads/summary')
+
 export const getLead = (leadId: string) =>
   request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`)
+
+export const updateLead = (leadId: string, input: UpdateLeadInput) =>
+  request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`, {
+    method: 'PATCH',
+    body: input,
+  })
+
+export const deleteLead = (leadId: string) =>
+  request<void>(`/leads/${encodeURIComponent(leadId)}`, { method: 'DELETE' })
 
 // For <audio src>: the browser sends the session cookie itself.
 export const leadVoicemailUrl = (leadId: string) =>

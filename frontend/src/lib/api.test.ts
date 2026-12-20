@@ -3,11 +3,15 @@ import {
   API_URL,
   ApiError,
   createOrganization,
+  deleteLead,
+  getLeadSummary,
   getMe,
   getOrganization,
   isUnauthorized,
   leadVoicemailUrl,
+  listLeads,
   requestAlertPhoneCode,
+  updateLead,
   updateOrganization,
   updateVoicemailGreeting,
 } from './api'
@@ -84,6 +88,49 @@ describe('api', () => {
 
   it('leadVoicemailUrl: encodes the id', () => {
     expect(leadVoicemailUrl('a/b')).toBe(`${API_URL}/leads/a%2Fb/voicemail`)
+  })
+
+  it('listLeads: no query string without filters', async () => {
+    const fetchMock = mockFetch(Response.json({ leads: [], nextCursor: null }))
+    await listLeads({})
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`${API_URL}/leads`)
+  })
+
+  it('listLeads: sends only the filters that are set, encoded', async () => {
+    const fetchMock = mockFetch(Response.json({ leads: [], nextCursor: null }))
+    await listLeads({ status: 'won', q: 'Marie & fils', cursor: undefined })
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.pathname).toBe('/api/leads')
+    expect([...url.searchParams]).toEqual([
+      ['status', 'won'],
+      ['q', 'Marie & fils'],
+    ])
+  })
+
+  it('getLeadSummary: GET /api/leads/summary', async () => {
+    const fetchMock = mockFetch(Response.json({}))
+    await getLeadSummary()
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      `${API_URL}/leads/summary`,
+    )
+  })
+
+  it('updateLead: PATCH JSON body to the encoded id', async () => {
+    const fetchMock = mockFetch(Response.json({}))
+    await updateLead('a/b', { status: 'contacted' })
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/leads/a%2Fb`)
+    expect(init?.method).toBe('PATCH')
+    expect(init?.body).toBe(JSON.stringify({ status: 'contacted' }))
+  })
+
+  it('deleteLead: DELETE, handles 204 No Content', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }))
+    await expect(deleteLead('lead_1')).resolves.toBeUndefined()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/leads/lead_1`)
+    expect(init?.method).toBe('DELETE')
+    expect(init?.body).toBeUndefined()
   })
 
   it('throws ApiError with the backend status and message', async () => {
