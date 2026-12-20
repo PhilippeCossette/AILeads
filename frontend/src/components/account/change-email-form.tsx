@@ -21,7 +21,8 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       // Confirmation goes to the current address, then the new one is verified.
       const result = await authClient.changeEmail({
         newEmail: value.newEmail.trim(),
-        callbackURL: appUrl('/settings'),
+        // Both links (old address, then new address) come back here.
+        callbackURL: appUrl('/settings?emailChange=1'),
       })
       if (result.error) {
         setError(authErrorMessage(result.error))

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   changeEmailConfirmationEmail,
+  newEmailVerificationEmail,
   resetPasswordEmail,
   verificationEmail,
 } from './auth-emails.service.js'
@@ -28,6 +29,17 @@ describe('auth emails', () => {
     const email = changeEmailConfirmationEmail(user, 'nouveau@example.com', url)
     expect(email.to).toBe('jean@example.com')
     expect(email.text).toContain('nouveau@example.com')
+  })
+
+  it('new-address email is about the change, not a sign-up', () => {
+    const email = newEmailVerificationEmail(
+      { ...user, email: 'nouveau@example.com' },
+      url,
+    )
+    expect(email.to).toBe('nouveau@example.com')
+    expect(email.subject).toMatch(/nouvelle adresse courriel/)
+    expect(email.text).toContain(url)
+    expect(email.text).not.toMatch(/inscrit/)
   })
 
   it('escapes user-provided text in HTML', () => {

@@ -11,10 +11,18 @@ import { OrganizationForm } from '#/components/organization/organization-form'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Separator } from '#/components/ui/separator'
 import { updateOrganization } from '#/lib/api'
+import { authErrorMessage } from '#/lib/auth-errors'
 import { t } from '#/lib/i18n'
 import { meQuery, organizationQuery } from '#/lib/queries'
 
+type SettingsSearch = { emailChange?: true; error?: string }
+
 export const Route = createFileRoute('/_authed/settings')({
+  // Email-change links land here: ?emailChange=1 (+ &error=CODE if a link failed).
+  validateSearch: (search: Record<string, unknown>): SettingsSearch => ({
+    ...(search.emailChange ? { emailChange: true } : {}),
+    ...(typeof search.error === 'string' ? { error: search.error } : {}),
+  }),
   head: () => ({
     meta: [{ title: `${t.settings.title} · ${t.common.appName}` }],
   }),
@@ -34,10 +42,18 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function SettingsPage() {
   const me = useQuery(meQuery)
+  const { emailChange, error } = Route.useSearch()
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">{t.settings.title}</h1>
+      {error ? (
+        <FormAlert>{authErrorMessage({ code: error })}</FormAlert>
+      ) : (
+        emailChange && (
+          <FormAlert tone="success">{t.settings.emailChangeStep}</FormAlert>
+        )
+      )}
 
       <Section title={t.settings.account}>
         {me.isPending ? (

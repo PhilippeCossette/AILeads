@@ -4,6 +4,7 @@ import { db } from '../db/index.js'
 import * as schema from '../db/schema.js'
 import {
   changeEmailConfirmationEmail,
+  newEmailVerificationEmail,
   resetPasswordEmail,
   verificationEmail,
 } from '../services/auth-emails.service.js'
@@ -29,8 +30,14 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
+    // Also used for step 2 of an email change. Better Auth then passes the
+    // (already verified) user with the NEW address: use the matching wording.
     sendVerificationEmail: async ({ user, url }) => {
-      sendEmailInBackground(verificationEmail(user, url))
+      sendEmailInBackground(
+        user.emailVerified
+          ? newEmailVerificationEmail(user, url)
+          : verificationEmail(user, url),
+      )
     },
   },
   user: {

@@ -138,6 +138,8 @@ export const fr = {
     changeEmailSubmit: 'Changer de courriel',
     changeEmailSent:
       'Un courriel de confirmation a été envoyé à votre adresse actuelle. Suivez le lien, puis confirmez la nouvelle adresse.',
+    emailChangeStep:
+      'Merci ! Si vous venez de confirmer depuis votre ancienne adresse, un lien a été envoyé à la nouvelle. Votre adresse sera mise à jour dès que vous cliquerez sur ce lien.',
     passwordSection: 'Mot de passe',
     changePasswordSubmit: 'Changer le mot de passe',
     passwordChanged:

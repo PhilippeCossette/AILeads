@@ -62,7 +62,24 @@ export function resetPasswordEmail(user: Recipient, url: string): Email {
   }
 }
 
-// Sent to the CURRENT (old) address to approve the change.
+// Email change, step 2: sent to the NEW address after the old one confirmed.
+export function newEmailVerificationEmail(user: Recipient, url: string): Email {
+  const paragraphs = [
+    `Vous avez demandé à utiliser cette adresse (${user.email}) pour votre compte ${APP_NAME}. Cliquez sur le lien ci-dessous pour terminer le changement.`,
+    'Ce lien expire dans 1 heure. Si vous n’êtes pas à l’origine de cette demande, ignorez ce courriel.',
+  ]
+  return {
+    to: user.email,
+    subject: `Confirmez votre nouvelle adresse courriel – ${APP_NAME}`,
+    text: text(user.name, paragraphs, url),
+    html: layout(user.name, paragraphs, {
+      label: 'Confirmer ma nouvelle adresse',
+      url,
+    }),
+  }
+}
+
+// Email change, step 1: sent to the CURRENT (old) address to approve the change.
 export function changeEmailConfirmationEmail(
   user: Recipient,
   newEmail: string,
