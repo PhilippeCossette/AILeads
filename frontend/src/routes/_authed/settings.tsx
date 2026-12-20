@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
@@ -40,20 +41,33 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+// Email-change link result → toast, then clean the URL so a refresh doesn't repeat it.
+function useEmailChangeToast() {
+  const { emailChange, error } = Route.useSearch()
+  const navigate = Route.useNavigate()
+
+  useEffect(() => {
+    if (!emailChange && !error) return
+    // Fixed id: a double effect run (React strict mode) shows a single toast.
+    if (error) {
+      toast.error(authErrorMessage({ code: error }), { id: 'email-change' })
+    } else {
+      toast.success(t.settings.emailChangeStep, {
+        id: 'email-change',
+        duration: 10_000,
+      })
+    }
+    void navigate({ search: {}, replace: true })
+  }, [emailChange, error, navigate])
+}
+
 function SettingsPage() {
   const me = useQuery(meQuery)
-  const { emailChange, error } = Route.useSearch()
+  useEmailChangeToast()
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">{t.settings.title}</h1>
-      {error ? (
-        <FormAlert>{authErrorMessage({ code: error })}</FormAlert>
-      ) : (
-        emailChange && (
-          <FormAlert tone="success">{t.settings.emailChangeStep}</FormAlert>
-        )
-      )}
 
       <Section title={t.settings.account}>
         {me.isPending ? (
