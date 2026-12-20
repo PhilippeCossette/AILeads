@@ -13,6 +13,7 @@ export function formatPhoneNumber(e164: string): string {
 export function forwardingCodes(e164: string) {
   const digits = e164.replace(/\D/g, '')
   return {
+    all: `**004*${digits}#`, // no answer + busy + unreachable at once
     noAnswer: `**61*${digits}#`,
     busy: `**67*${digits}#`,
     unreachable: `**62*${digits}#`,

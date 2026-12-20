@@ -14,6 +14,7 @@ describe('formatPhoneNumber', () => {
 describe('forwardingCodes', () => {
   it('builds the GSM forwarding codes for the number', () => {
     expect(forwardingCodes('+15145551234')).toEqual({
+      all: '**004*15145551234#',
       noAnswer: '**61*15145551234#',
       busy: '**67*15145551234#',
       unreachable: '**62*15145551234#',

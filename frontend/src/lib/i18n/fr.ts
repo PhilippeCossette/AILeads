@@ -152,7 +152,11 @@ export const fr = {
     yourNumber: 'Votre numéro',
     forwardingSection: 'Transfert d’appel',
     forwardingIntro:
-      'Sur votre cellulaire, composez ces codes pour transférer vers ce numéro les appels auxquels vous ne répondez pas :',
+      'Sur votre cellulaire, composez ce code pour transférer vers ce numéro les appels auxquels vous ne répondez pas. Votre téléphone affichera un message de confirmation.',
+    forwardingAll: 'Tout activer (recommandé)',
+    forwardingOneByOne: 'Ou un à la fois :',
+    forwardingDeclineTip:
+      'Important : pour ignorer un appel, appuyez une fois sur le bouton du volume (ou le bouton latéral) au lieu de refuser. Si vous refusez l’appel, la plupart des fournisseurs l’envoient directement à votre boîte vocale habituelle.',
     forwardingNoAnswer: 'Sans réponse',
     forwardingBusy: 'Ligne occupée',
     forwardingUnreachable: 'Cellulaire éteint ou hors réseau',

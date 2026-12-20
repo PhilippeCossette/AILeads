@@ -39,8 +39,9 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - When: before launch.
 
 - [ ] **Call-forwarding codes not checked with each carrier.**
-  - Where: `forwardingCodes()` in `frontend/src/lib/phone.ts` shows the standard GSM codes (`**61*`, `**67*`, `**62*`, `##004#`).
-  - Done when: tested on Bell, Vidéotron, Rogers, Telus, Fizz (and their sub-brands), with per-carrier instructions where they differ.
+  - Where: `forwardingCodes()` in `frontend/src/lib/phone.ts` shows the standard GSM codes (`**004*` all-in-one, `**61*`, `**67*`, `**62*`, `##004#`).
+  - Known issue (seen in testing, 2026-12-20): a **declined** call goes straight to the carrier's own voicemail, even with busy forwarding set ("successful"). Letting it ring, or silencing it with a volume button, works. The page now tells the user to silence instead of decline.
+  - Done when: tested on Bell, Vidéotron, Rogers, Telus, Fizz (and their sub-brands), including what a declined call does, with per-carrier instructions where they differ. The "separate business number" option (see Later) avoids the problem completely.
   - When: before launch.
 
 - [ ] **Emails go to the console, not to real inboxes.**

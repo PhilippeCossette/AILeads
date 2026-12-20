@@ -1,6 +1,18 @@
 import { forwardingCodes } from '#/lib/phone'
 import { t } from '#/lib/i18n'
 
+// Tapping a code on the phone opens the dialer with it filled in.
+function DialCode({ code }: { code: string }) {
+  return (
+    <a
+      href={`tel:${encodeURIComponent(code)}`}
+      className="font-mono text-base font-semibold underline"
+    >
+      {code}
+    </a>
+  )
+}
+
 export function ForwardingInstructions({ e164 }: { e164: string }) {
   const codes = forwardingCodes(e164)
   const rows = [
@@ -11,23 +23,32 @@ export function ForwardingInstructions({ e164 }: { e164: string }) {
   ]
 
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-4 text-sm">
       <p>{t.phone.forwardingIntro}</p>
-      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-4">
-        {rows.map((row) => (
-          <div key={row.code} className="contents">
-            <dt className="text-muted-foreground">{row.label}</dt>
-            <dd>
-              <a
-                href={`tel:${encodeURIComponent(row.code)}`}
-                className="font-mono text-base font-semibold underline"
-              >
-                {row.code}
-              </a>
-            </dd>
-          </div>
-        ))}
-      </dl>
+
+      <div className="bg-muted flex flex-col gap-1 rounded-lg p-4">
+        <span className="font-medium">{t.phone.forwardingAll}</span>
+        <DialCode code={codes.all} />
+      </div>
+
+      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
+        {t.phone.forwardingDeclineTip}
+      </p>
+
+      <div className="flex flex-col gap-2">
+        <p className="text-muted-foreground">{t.phone.forwardingOneByOne}</p>
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-4">
+          {rows.map((row) => (
+            <div key={row.code} className="contents">
+              <dt className="text-muted-foreground">{row.label}</dt>
+              <dd>
+                <DialCode code={row.code} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
       <p className="text-muted-foreground">{t.phone.forwardingNote}</p>
       <p className="text-muted-foreground">{t.phone.forwardingTest}</p>
     </div>
