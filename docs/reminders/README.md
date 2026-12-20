@@ -76,6 +76,12 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 ## Later (after launch is fine)
 
+- [ ] **Let the user choose how his business number works.** Today there is one setup: he keeps his current cell number, and his carrier forwards missed calls to the Twilio number (`frontend/src/routes/_authed/phone.tsx`, forwarding codes). Done when, during setup, he picks one of:
+  - **Keep my current number** (today's flow): customers keep calling his cell; unanswered calls are forwarded to Twilio.
+  - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
+  - Later option: port his existing business number to Twilio.
+  - Store the choice on the organization (e.g. `call_mode: 'forwarding' | 'business_number'`). The voice webhook branches on it.
+
 - [ ] **Voicemail greeting in the handyman's own voice.** The Twilio plan (`docs/plans/twilio-sms-intake.md`) only has a typed greeting read by a fr-CA text-to-speech voice (`organization.voicemail_greeting`). Done when: he can record his greeting either by calling his Twilio number from his verified cell (« appuyez sur 1 pour enregistrer »), or in the browser (microphone + upload, which needs file storage, ideally in Canada). The recorded audio is played with `<Play>` instead of `<Say>`, with the typed greeting as a fallback. Its own plan, to be written later.
 - [ ] **No voicemail transcription.** The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
 - [ ] **Urgent alerts (rest of PRD feature 2).** Urgent leads only get "URGENT" in the summary SMS. Done when: urgent leads trigger repeated SMS + automated voice calls to the handyman until he replies "OK".
