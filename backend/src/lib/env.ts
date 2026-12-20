@@ -12,6 +12,15 @@ const envSchema = z.object({
     .string()
     .min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
   BETTER_AUTH_URL: z.url().default('http://localhost:3001'),
+  // Twilio: number purchase, SMS, voice. Webhook signatures are checked with the token.
+  TWILIO_ACCOUNT_SID: z
+    .string()
+    .startsWith('AC', 'TWILIO_ACCOUNT_SID is not set'),
+  TWILIO_AUTH_TOKEN: z.string().min(1, 'TWILIO_AUTH_TOKEN is not set'),
+  // Public URL Twilio calls (dev: the ngrok tunnel to this server). No trailing slash.
+  PUBLIC_API_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
+  ANTHROPIC_API_KEY: z.string().min(1, 'ANTHROPIC_API_KEY is not set'),
+  ANTHROPIC_MODEL: z.string().min(1).default('claude-haiku-5-5'),
 })
 
 export const env = envSchema.parse(process.env)

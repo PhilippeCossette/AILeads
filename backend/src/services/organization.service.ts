@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
 import type {
   BusinessHoursEntry,
   CreateOrganizationInput,
@@ -7,9 +7,17 @@ import type {
   UpdateOrganizationInput,
 } from '../contracts/organization.js'
 import { db } from '../db/index.js'
-import { businessHours, membership, organization, user } from '../db/schema.js'
+import {
+  businessHours,
+  lead,
+  membership,
+  organization,
+  phoneNumber,
+  user,
+} from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
 import { toHHMM } from '../lib/time.js'
+import * as twilioService from './twilio.service.js'
 
 // What requireOrg puts on the request: the logged-in user's organization + role.
 export type OrgContext = { id: string; name: string; role: MembershipRole }
@@ -134,9 +142,37 @@ export function updateOrganization(
 // Account deletion: remove organizations this user owns (memberships and
 // hours cascade). Stripe/Twilio cleanup: see docs/reminders.
 export async function deleteOwnedOrganizations(userId: string): Promise<void> {
-  const owned = db
+  const owned = await db
     .select({ id: membership.organizationId })
     .from(membership)
     .where(and(eq(membership.userId, userId), eq(membership.role, 'owner')))
-  await db.delete(organization).where(inArray(organization.id, owned))
+  const orgIds = owned.map((row) => row.id)
+  if (orgIds.length === 0) return
+  await releaseTwilioResources(orgIds)
+  await db.delete(organization).where(inArray(organization.id, orgIds))
+}
+
+// Gives the Twilio numbers back and deletes voicemail recordings before the
+// rows that point to them are deleted. Throws on failure, so the account is
+// not deleted while we still pay for its number.
+async function releaseTwilioResources(orgIds: string[]): Promise<void> {
+  const recordings = await db
+    .select({ sid: lead.voicemailRecordingSid })
+    .from(lead)
+    .where(
+      and(
+        inArray(lead.organizationId, orgIds),
+        isNotNull(lead.voicemailRecordingSid),
+      ),
+    )
+  for (const { sid } of recordings) {
+    if (sid) await twilioService.deleteRecording(sid)
+  }
+  const numbers = await db
+    .select({ sid: phoneNumber.twilioSid })
+    .from(phoneNumber)
+    .where(inArray(phoneNumber.organizationId, orgIds))
+  for (const { sid } of numbers) {
+    await twilioService.releaseNumber(sid)
+  }
 }
