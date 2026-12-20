@@ -77,6 +77,12 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 ## Later (after launch is fine)
 
+- [ ] **Let the user decide which channels to track.** Today leads only come from missed calls (phone + SMS). Done when, in his settings, he turns on the channels he wants, each creating leads in the same dashboard:
+  - **Phone with SMS** (today's flow).
+  - **Custom chatbot on his website**: a small script he pastes on his site; the same AI intake collects the job details in the chat.
+  - **Email**: a forwarding address (or inbox connection) whose messages become leads.
+  - Each lead records its channel (e.g. `lead.source: 'phone' | 'chat' | 'email'`). Search by email then makes sense (the plan `docs/plans/leads-dashboard.md` left it out because leads have no email).
+
 - [ ] **Let the user choose how his business number works.** Today there is one setup: he keeps his current cell number, and his carrier forwards missed calls to the Twilio number (`frontend/src/routes/_authed/phone.tsx`, forwarding codes). Done when, during setup, he picks one of:
   - **Keep my current number** (today's flow): customers keep calling his cell; unanswered calls are forwarded to Twilio.
   - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
