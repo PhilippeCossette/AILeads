@@ -6,20 +6,55 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 ## Must do before launch
 
+- [ ] **Twilio and AI work runs in-process, not in a job queue.**
+  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) and the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` (a `setInterval`).
+  - Risk: a server restart mid-turn loses that reply. With several server instances, every instance runs the sweep (the summary is still sent once thanks to `summary_sent_at`, but work is duplicated).
+  - Done when: a durable queue (e.g. pg-boss on Neon, or the host's queue) runs these jobs with retries, and the sweep runs once per cluster.
+  - When: before the first real user.
+
+- [ ] **Buying a Twilio number is dev only.**
+  - Where: `provisionPhoneNumber` in `backend/src/services/phone-number.service.ts` returns 403 when `NODE_ENV=production`.
+  - Done when: only accounts with an active trial or subscription can buy a number (billing feature), and the number is released when the subscription ends.
+  - When: billing feature.
+
+- [ ] **No 12-month retention job for leads, SMS and voicemails.**
+  - Where: tables `lead`, `lead_message`, and Twilio recordings (`lead.voicemail_recording_sid`).
+  - Done when: a daily job deletes leads older than 12 months (PRD), their messages (cascade) and their Twilio recordings, and the handyman can delete a lead sooner (dashboard).
+  - Also: Twilio keeps its own message logs; set Twilio's message/recording retention to match.
+  - When: before launch.
+
+- [ ] **No usage counting or 120% pause.**
+  - Every missed call / text-in creates a lead with no limit.
+  - Done when: leads are counted per billing period, the 80 / 100 / 120% emails and banners exist, and at 120% the caller gets the single fixed SMS with no AI (see `docs/PRD.md` → Usage limits).
+  - When: billing feature.
+
+- [ ] **Law 25: Anthropic and Twilio process caller data outside Quebec.**
+  - Callers' SMS go to Anthropic (Claude, US) and Twilio (US) stores SMS and voicemail recordings.
+  - Done when: both are listed in the privacy policy with a transfer assessment, and Anthropic's data retention / zero-retention options are reviewed.
+  - When: with the legal review.
+
+- [ ] **Twilio opt-out replies are in English.**
+  - We handle ARRÊT/STOP ourselves (`backend/src/lib/opt-out.ts`) and send a French confirmation, but Twilio's built-in STOP handling also replies in English for English keywords.
+  - Done when: Twilio Advanced Opt-Out is set up on the account (or a Messaging Service) with French keywords and replies, and START/RECOMMENCER opt-back-in is decided.
+  - When: before launch.
+
+- [ ] **Call-forwarding codes not checked with each carrier.**
+  - Where: `forwardingCodes()` in `frontend/src/lib/phone.ts` shows the standard GSM codes (`**61*`, `**67*`, `**62*`, `##004#`).
+  - Done when: tested on Bell, Vidéotron, Rogers, Telus, Fizz (and their sub-brands), with per-carrier instructions where they differ.
+  - When: before launch.
+
 - [ ] **Emails go to the console, not to real inboxes.**
   - Where: `backend/src/services/email.service.ts` (console transport), once the onboarding/account plan is built.
   - Done when: Resend is wired in (`RESEND_API_KEY`, `EMAIL_FROM`), the sending domain is verified (SPF/DKIM DNS records), and the French emails are tested in real inboxes (Gmail, Outlook, Videotron/Bell webmail).
   - Also: Resend is US-hosted, so list it in the privacy policy (Law 25 transfer outside Quebec).
   - When: before the first real user.
 
-- [ ] **Handyman's cell phone is not collected or verified yet.**
-  - Lead alerts (SMS + calls) need it. Phone + SMS-code verification was postponed to the Twilio work.
-  - Done when: onboarding/settings ask for the cell phone, it's verified by an SMS code through Twilio, and alerts go only to verified numbers.
-  - When: with the missed-call / Twilio feature.
+- [x] **Handyman's cell phone is not collected or verified yet.** Done on `feat/twilio-sms-intake`: « Mon numéro » page, 6-digit SMS code, summaries only to a verified cell.
 
 - [ ] **Deleting an account doesn't cancel Stripe yet.**
   - Where: `beforeDelete` in `backend/src/lib/auth.ts` (deletes owned organizations).
-  - Done when: deleting an account cancels the Stripe subscription (and deletes or archives the Stripe customer), and releases the Twilio number.
+  - Done when: deleting an account cancels the Stripe subscription (and deletes or archives the Stripe customer).
+  - Already done (`feat/twilio-sms-intake`): the Twilio number is released and voicemail recordings are deleted.
   - When: with the billing feature.
 
 - [ ] **`organization.plan` and `organization.stripe_customer_id` are empty.**
@@ -40,6 +75,10 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 - [ ] **Legal review (Quebec).** Privacy policy and terms in French (Law 25, Bill 96), CASL opt-out (ARRÊT/STOP), the 911 warning text. See the open questions in `docs/PRD.md`.
 
 ## Later (after launch is fine)
+
+- [ ] **Voicemail greeting in the handyman's own voice.** The Twilio plan (`docs/plans/twilio-sms-intake.md`) only has a typed greeting read by a fr-CA text-to-speech voice (`organization.voicemail_greeting`). Done when: he can record his greeting either by calling his Twilio number from his verified cell (« appuyez sur 1 pour enregistrer »), or in the browser (microphone + upload, which needs file storage, ideally in Canada). The recorded audio is played with `<Play>` instead of `<Say>`, with the typed greeting as a fallback. Its own plan, to be written later.
+- [ ] **No voicemail transcription.** The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
+- [ ] **Urgent alerts (rest of PRD feature 2).** Urgent leads only get "URGENT" in the summary SMS. Done when: urgent leads trigger repeated SMS + automated voice calls to the handyman until he replies "OK".
 
 - [ ] **Account deletion is not one transaction.** `beforeDelete` (in `backend/src/lib/auth.ts`) deletes the owned organizations, then Better Auth deletes the user separately. If the second step fails, the business is gone but the user remains. Done when: both happen atomically (e.g. delete through our own service in one transaction), or a retry/cleanup job exists.
 - [ ] **Teams:** `membership.role` has `admin`/`member`, but v1 only creates `owner` and allows one organization per user. Done when: invitations, a role management UI, and choosing the active organization if a user belongs to several. Consider Better Auth's organization plugin.
