@@ -1,0 +1,144 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import type { LeadResponse } from 'backend/src/contracts/lead'
+import { FormAlert } from '#/components/form/form-alert'
+import { PageSection } from '#/components/page-section'
+import { Badge } from '#/components/ui/badge'
+import { Button } from '#/components/ui/button'
+import { ApiError, leadVoicemailUrl } from '#/lib/api'
+import { t } from '#/lib/i18n'
+import { formatPhoneNumber, telHref } from '#/lib/phone'
+import { leadQuery } from '#/lib/queries'
+
+// Opened from the lead summary SMS (mobile first).
+export const Route = createFileRoute('/_authed/leads/$leadId')({
+  head: () => ({
+    meta: [{ title: `${t.lead.title} · ${t.common.appName}` }],
+  }),
+  component: LeadPage,
+})
+
+const dateFormat = new Intl.DateTimeFormat('fr-CA', {
+  dateStyle: 'long',
+  timeStyle: 'short',
+  timeZone: 'America/Toronto',
+})
+
+function LeadPage() {
+  const { leadId } = Route.useParams()
+  const lead = useQuery({ ...leadQuery(leadId), retry: false })
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Link to="/" className="text-muted-foreground text-sm underline">
+        {t.lead.backToDashboard}
+      </Link>
+      {lead.isPending ? (
+        <p className="text-sm">{t.common.loading}</p>
+      ) : lead.isError ? (
+        <FormAlert>
+          {lead.error instanceof ApiError &&
+          (lead.error.status === 404 || lead.error.status === 400)
+            ? t.lead.notFound
+            : t.lead.loadError}
+        </FormAlert>
+      ) : (
+        <LeadDetails lead={lead.data} />
+      )}
+    </div>
+  )
+}
+
+function LeadDetails({ lead }: { lead: LeadResponse }) {
+  const name = lead.callerName ?? formatPhoneNumber(lead.callerPhone)
+  const rows = [
+    { label: t.lead.name, value: lead.callerName },
+    { label: t.lead.area, value: lead.address },
+    { label: t.lead.job, value: lead.jobDescription },
+    { label: t.lead.callback, value: lead.callbackTime },
+  ]
+
+  return (
+    <>
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold">{name}</h1>
+          {lead.urgent && <Badge variant="destructive">{t.lead.urgent}</Badge>}
+          {lead.safetyFlag && (
+            <Badge variant="destructive">⚠️ {t.lead.safety}</Badge>
+          )}
+          {lead.intakeStatus === 'in_progress' && (
+            <Badge variant="secondary">{t.lead.inProgress}</Badge>
+          )}
+          {lead.intakeStatus === 'abandoned' && (
+            <Badge variant="outline">{t.lead.incomplete}</Badge>
+          )}
+        </div>
+        <p className="text-muted-foreground text-sm">
+          {t.lead.receivedOn(dateFormat.format(new Date(lead.createdAt)))}
+        </p>
+        <Button asChild size="lg" className="mt-2 self-start">
+          <a href={telHref(lead.callerPhone)}>
+            {t.lead.call} {formatPhoneNumber(lead.callerPhone)}
+          </a>
+        </Button>
+      </div>
+
+      <PageSection title={t.lead.title}>
+        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
+          {rows.map((row) => (
+            <div key={row.label} className="contents">
+              <dt className="text-muted-foreground text-sm">{row.label}</dt>
+              <dd>{row.value ?? t.lead.notGiven}</dd>
+            </div>
+          ))}
+        </dl>
+      </PageSection>
+
+      {lead.hasVoicemail && (
+        <PageSection
+          title={t.lead.voicemail}
+          description={
+            lead.voicemailDurationSeconds === null
+              ? undefined
+              : t.lead.voicemailDuration(lead.voicemailDurationSeconds)
+          }
+        >
+          {/* The session cookie goes with the request; the backend checks the organization. */}
+          <audio
+            controls
+            preload="metadata"
+            src={leadVoicemailUrl(lead.id)}
+            className="w-full"
+          />
+        </PageSection>
+      )}
+
+      <PageSection title={t.lead.conversation}>
+        {lead.messages.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t.lead.noMessages}</p>
+        ) : (
+          <ol className="flex flex-col gap-3">
+            {lead.messages.map((message, index) => (
+              <li
+                key={`${message.createdAt}-${index}`}
+                className={
+                  message.direction === 'inbound'
+                    ? 'bg-muted mr-8 rounded-lg p-3'
+                    : 'bg-primary text-primary-foreground ml-8 rounded-lg p-3'
+                }
+              >
+                <span className="block text-xs opacity-70">
+                  {message.direction === 'inbound'
+                    ? t.lead.fromCaller
+                    : t.lead.fromAssistant}
+                </span>
+                <span className="whitespace-pre-line">{message.body}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </PageSection>
+    </>
+  )
+}

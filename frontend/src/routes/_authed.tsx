@@ -20,7 +20,11 @@ export const Route = createFileRoute('/_authed')({
       .ensureQueryData(meQuery)
       .catch((err: unknown) => {
         if (isUnauthorized(err)) {
-          throw redirect({ to: '/auth', search: { mode: 'login' } })
+          // Come back here after login (e.g. a lead link from an SMS).
+          throw redirect({
+            to: '/auth',
+            search: { mode: 'login', redirect: location.href },
+          })
         }
         throw err
       })
@@ -52,6 +56,9 @@ function AuthedLayout() {
             <>
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/">{t.nav.dashboard}</Link>
+              </Button>
+              <Button variant="ghost" size="sm" asChild>
+                <Link to="/phone">{t.nav.phone}</Link>
               </Button>
               <Button variant="ghost" size="sm" asChild>
                 <Link to="/settings">{t.nav.settings}</Link>

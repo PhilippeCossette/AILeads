@@ -1,10 +1,18 @@
 import type { ErrorResponse } from 'backend/src/contracts/error'
+import type { LeadResponse } from 'backend/src/contracts/lead'
 import type { MeResponse } from 'backend/src/contracts/me'
 import type {
   CreateOrganizationInput,
   OrganizationResponse,
   UpdateOrganizationInput,
 } from 'backend/src/contracts/organization'
+import type {
+  AlertPhoneInput,
+  PhoneNumberResponse,
+  ProvisionPhoneNumberInput,
+  VerifyAlertPhoneInput,
+  VoicemailGreetingInput,
+} from 'backend/src/contracts/phone-number'
 import { BACKEND_URL } from './config'
 
 export const API_URL = `${BACKEND_URL}/api`
@@ -20,7 +28,7 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
 }
 
@@ -46,6 +54,7 @@ async function request<T>(
       data?.error ?? `Request failed (${res.status})`,
     )
   }
+  if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
 
@@ -70,3 +79,31 @@ export const updateOrganization = (input: UpdateOrganizationInput) =>
     method: 'PATCH',
     body: input,
   })
+
+export const getPhoneNumber = () =>
+  request<PhoneNumberResponse>('/phone-number')
+
+export const provisionPhoneNumber = (input: ProvisionPhoneNumberInput) =>
+  request<PhoneNumberResponse>('/phone-number', { method: 'POST', body: input })
+
+export const requestAlertPhoneCode = (input: AlertPhoneInput) =>
+  request<void>('/phone-number/alert-phone', { method: 'POST', body: input })
+
+export const verifyAlertPhone = (input: VerifyAlertPhoneInput) =>
+  request<PhoneNumberResponse>('/phone-number/alert-phone/verify', {
+    method: 'POST',
+    body: input,
+  })
+
+export const updateVoicemailGreeting = (input: VoicemailGreetingInput) =>
+  request<PhoneNumberResponse>('/phone-number/voicemail-greeting', {
+    method: 'PUT',
+    body: input,
+  })
+
+export const getLead = (leadId: string) =>
+  request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`)
+
+// For <audio src>: the browser sends the session cookie itself.
+export const leadVoicemailUrl = (leadId: string) =>
+  `${API_URL}/leads/${encodeURIComponent(leadId)}/voicemail`

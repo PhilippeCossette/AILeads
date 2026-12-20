@@ -6,7 +6,10 @@ import {
   getMe,
   getOrganization,
   isUnauthorized,
+  leadVoicemailUrl,
+  requestAlertPhoneCode,
   updateOrganization,
+  updateVoicemailGreeting,
 } from './api'
 
 function mockFetch(response: Response) {
@@ -59,6 +62,28 @@ describe('api', () => {
     const fetchMock = mockFetch(Response.json(org))
     await updateOrganization({ name: 'Nouveau' })
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PATCH')
+  })
+
+  it('requestAlertPhoneCode: handles 204 No Content', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }))
+    await expect(
+      requestAlertPhoneCode({ phone: '514 555-1234' }),
+    ).resolves.toBeUndefined()
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      `${API_URL}/phone-number/alert-phone`,
+    )
+  })
+
+  it('updateVoicemailGreeting: PUT JSON body', async () => {
+    const fetchMock = mockFetch(Response.json({}))
+    await updateVoicemailGreeting({ greeting: null })
+    const init = fetchMock.mock.calls[0]?.[1]
+    expect(init?.method).toBe('PUT')
+    expect(init?.body).toBe(JSON.stringify({ greeting: null }))
+  })
+
+  it('leadVoicemailUrl: encodes the id', () => {
+    expect(leadVoicemailUrl('a/b')).toBe(`${API_URL}/leads/a%2Fb/voicemail`)
   })
 
   it('throws ApiError with the backend status and message', async () => {

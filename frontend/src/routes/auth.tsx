@@ -11,20 +11,27 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import { t } from '#/lib/i18n'
 import { meQuery } from '#/lib/queries'
+import { safeRedirectPath } from '#/lib/redirect'
 
 type AuthMode = 'login' | 'signup'
+type AuthSearch = { mode: AuthMode; redirect?: string }
 
 export const Route = createFileRoute('/auth')({
   ssr: false, // the session cookie is only visible from the browser
   // ?mode=signup opens the sign-up tab, so links can target either one.
-  validateSearch: (search: Record<string, unknown>): { mode: AuthMode } => ({
-    mode: search.mode === 'signup' ? 'signup' : 'login',
-  }),
-  beforeLoad: async ({ context }) => {
+  // ?redirect=/leads/… is where to go after login (same-site paths only).
+  validateSearch: (search: Record<string, unknown>): AuthSearch => {
+    const redirectTo = safeRedirectPath(search.redirect)
+    return {
+      mode: search.mode === 'signup' ? 'signup' : 'login',
+      ...(redirectTo ? { redirect: redirectTo } : {}),
+    }
+  },
+  beforeLoad: async ({ context, search }) => {
     const me = await context.queryClient
       .ensureQueryData(meQuery)
       .catch(() => null)
-    if (me) throw redirect({ to: '/' })
+    if (me) throw redirect({ href: search.redirect ?? '/' })
   },
   head: () => ({
     meta: [{ title: `${t.auth.tabs.login} · ${t.common.appName}` }],
@@ -33,7 +40,7 @@ export const Route = createFileRoute('/auth')({
 })
 
 function AuthPage() {
-  const { mode } = Route.useSearch()
+  const { mode, redirect: redirectTo } = Route.useSearch()
   const navigate = Route.useNavigate()
 
   return (
@@ -48,7 +55,10 @@ function AuthPage() {
             value={mode}
             onValueChange={(value) =>
               navigate({
-                search: { mode: value === 'signup' ? 'signup' : 'login' },
+                search: (prev) => ({
+                  ...prev,
+                  mode: value === 'signup' ? 'signup' : 'login',
+                }),
                 replace: true,
               })
             }
@@ -58,7 +68,7 @@ function AuthPage() {
               <TabsTrigger value="signup">{t.auth.tabs.signup}</TabsTrigger>
             </TabsList>
             <TabsContent value="login">
-              <LoginForm />
+              <LoginForm redirectTo={redirectTo} />
             </TabsContent>
             <TabsContent value="signup">
               <SignupForm />

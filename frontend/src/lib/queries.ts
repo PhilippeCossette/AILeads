@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { getMe, getOrganization } from './api'
+import { getLead, getMe, getOrganization, getPhoneNumber } from './api'
 
 export const meQuery = queryOptions({
   queryKey: ['me'],
@@ -11,3 +11,14 @@ export const organizationQuery = queryOptions({
   queryKey: ['organization'],
   queryFn: getOrganization,
 })
+
+export const phoneNumberQuery = queryOptions({
+  queryKey: ['phone-number'],
+  queryFn: getPhoneNumber,
+})
+
+export const leadQuery = (leadId: string) =>
+  queryOptions({
+    queryKey: ['lead', leadId],
+    queryFn: () => getLead(leadId),
+  })

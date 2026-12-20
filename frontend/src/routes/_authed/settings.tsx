@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import type { ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -9,7 +8,7 @@ import { DeleteAccountDialog } from '#/components/account/delete-account-dialog'
 import { NameForm } from '#/components/account/name-form'
 import { FormAlert } from '#/components/form/form-alert'
 import { OrganizationForm } from '#/components/organization/organization-form'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import { PageSection } from '#/components/page-section'
 import { Separator } from '#/components/ui/separator'
 import { updateOrganization } from '#/lib/api'
 import { authErrorMessage } from '#/lib/auth-errors'
@@ -29,17 +28,6 @@ export const Route = createFileRoute('/_authed/settings')({
   }),
   component: SettingsPage,
 })
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">{children}</CardContent>
-    </Card>
-  )
-}
 
 // Email-change link result → toast, then clean the URL so a refresh doesn't repeat it.
 function useEmailChangeToast() {
@@ -69,7 +57,7 @@ function SettingsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold">{t.settings.title}</h1>
 
-      <Section title={t.settings.account}>
+      <PageSection title={t.settings.account}>
         {me.isPending ? (
           <p className="text-sm">{t.common.loading}</p>
         ) : me.isError ? (
@@ -83,18 +71,18 @@ function SettingsPage() {
             <ChangePasswordForm />
           </>
         )}
-      </Section>
+      </PageSection>
 
-      <Section title={t.settings.business}>
+      <PageSection title={t.settings.business}>
         <BusinessSettings />
-      </Section>
+      </PageSection>
 
-      <Section title={t.settings.danger}>
+      <PageSection title={t.settings.danger}>
         <p className="text-muted-foreground text-sm">
           {t.settings.deleteDescription}
         </p>
         <DeleteAccountDialog />
-      </Section>
+      </PageSection>
     </div>
   )
 }

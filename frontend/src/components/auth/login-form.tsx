@@ -11,7 +11,8 @@ import { loginSchema } from '#/lib/forms/auth'
 import { t } from '#/lib/i18n'
 import { meQuery } from '#/lib/queries'
 
-export function LoginForm() {
+// redirectTo: a same-site path checked by the /auth route (safeRedirectPath).
+export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [error, setError] = useState<string | null>(null)
@@ -35,7 +36,7 @@ export function LoginForm() {
         return
       }
       await queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
-      await navigate({ to: '/' })
+      await navigate({ href: redirectTo ?? '/' })
     },
   })
 
