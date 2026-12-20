@@ -3,8 +3,20 @@
 
 // --- Better Auth tables (generated with `pnpm dlx auth generate`; keep in sync
 // with the Better Auth config in src/lib/auth.ts) ---
-import { relations } from 'drizzle-orm'
-import { pgTable, text, timestamp, boolean, index } from 'drizzle-orm/pg-core'
+import { relations, sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  time,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -94,5 +106,101 @@ export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
     fields: [account.userId],
     references: [user.id],
+  }),
+}))
+
+// --- App tables ---
+
+export const planEnum = pgEnum('plan', ['base', 'pro'])
+export const membershipRoleEnum = pgEnum('membership_role', [
+  'owner',
+  'admin',
+  'member',
+])
+
+// The business. Stripe fields stay null until the billing feature.
+export const organization = pgTable('organization', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  timezone: text('timezone').notNull().default('America/Toronto'),
+  stripeCustomerId: text('stripe_customer_id').unique(),
+  plan: planEnum('plan'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+})
+
+// Links a user to an organization with a role. v1: one owner membership per user.
+export const membership = pgTable(
+  'membership',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    role: membershipRoleEnum('role').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    // Also serves lookups by user_id (leading column).
+    unique('membership_user_org_unique').on(table.userId, table.organizationId),
+    index('membership_organization_id_idx').on(table.organizationId),
+  ],
+)
+
+// One opening range per day. A closed day has no row. day_of_week: 1 = Monday … 7 = Sunday.
+export const businessHours = pgTable(
+  'business_hours',
+  {
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    dayOfWeek: smallint('day_of_week').notNull(),
+    opensAt: time('opens_at').notNull(),
+    closesAt: time('closes_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.dayOfWeek] }),
+    check(
+      'business_hours_day_of_week_check',
+      sql`${table.dayOfWeek} BETWEEN 1 AND 7`,
+    ),
+    check(
+      'business_hours_range_check',
+      sql`${table.closesAt} > ${table.opensAt}`,
+    ),
+  ],
+)
+
+export const organizationRelations = relations(organization, ({ many }) => ({
+  memberships: many(membership),
+  businessHours: many(businessHours),
+}))
+
+export const membershipRelations = relations(membership, ({ one }) => ({
+  user: one(user, { fields: [membership.userId], references: [user.id] }),
+  organization: one(organization, {
+    fields: [membership.organizationId],
+    references: [organization.id],
+  }),
+}))
+
+export const businessHoursRelations = relations(businessHours, ({ one }) => ({
+  organization: one(organization, {
+    fields: [businessHours.organizationId],
+    references: [organization.id],
   }),
 }))

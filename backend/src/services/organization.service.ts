@@ -1,0 +1,142 @@
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import type {
+  BusinessHoursEntry,
+  CreateOrganizationInput,
+  MembershipRole,
+  OrganizationResponse,
+  UpdateOrganizationInput,
+} from '../contracts/organization.js'
+import { db } from '../db/index.js'
+import { businessHours, membership, organization, user } from '../db/schema.js'
+import { HttpError } from '../lib/http-error.js'
+import { toHHMM } from '../lib/time.js'
+
+// What requireOrg puts on the request: the logged-in user's organization + role.
+export type OrgContext = { id: string; name: string; role: MembershipRole }
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+// v1: a user has at most one membership.
+export async function getMembershipForUser(
+  userId: string,
+): Promise<OrgContext | null> {
+  const [row] = await db
+    .select({
+      id: organization.id,
+      name: organization.name,
+      role: membership.role,
+    })
+    .from(membership)
+    .innerJoin(organization, eq(membership.organizationId, organization.id))
+    .where(eq(membership.userId, userId))
+    .limit(1)
+  return row ?? null
+}
+
+async function loadOrganization(
+  executor: Tx | typeof db,
+  orgId: string,
+  role: MembershipRole,
+): Promise<OrganizationResponse> {
+  const [org] = await executor
+    .select()
+    .from(organization)
+    .where(eq(organization.id, orgId))
+  if (!org) throw new HttpError(404, 'No organization')
+  const hours = await executor
+    .select()
+    .from(businessHours)
+    .where(eq(businessHours.organizationId, orgId))
+    .orderBy(asc(businessHours.dayOfWeek))
+  return {
+    id: org.id,
+    name: org.name,
+    timezone: org.timezone,
+    plan: org.plan,
+    role,
+    hours: hours.map((h) => ({
+      dayOfWeek: h.dayOfWeek,
+      opensAt: toHHMM(h.opensAt),
+      closesAt: toHHMM(h.closesAt),
+    })),
+  }
+}
+
+async function replaceHours(
+  tx: Tx,
+  orgId: string,
+  hours: BusinessHoursEntry[],
+): Promise<void> {
+  await tx.delete(businessHours).where(eq(businessHours.organizationId, orgId))
+  if (hours.length > 0) {
+    await tx
+      .insert(businessHours)
+      .values(hours.map((h) => ({ ...h, organizationId: orgId })))
+  }
+}
+
+export function getOrganization(
+  org: OrgContext,
+): Promise<OrganizationResponse> {
+  return loadOrganization(db, org.id, org.role)
+}
+
+// Onboarding: org + owner membership + hours, all or nothing.
+export function createOrganization(
+  userId: string,
+  input: CreateOrganizationInput,
+): Promise<OrganizationResponse> {
+  return db.transaction(async (tx) => {
+    // Lock the user row so two parallel submits can't create two organizations.
+    await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, userId))
+      .for('update')
+    const [existing] = await tx
+      .select({ id: membership.id })
+      .from(membership)
+      .where(eq(membership.userId, userId))
+      .limit(1)
+    if (existing) throw new HttpError(409, 'Organization already exists')
+
+    const [org] = await tx
+      .insert(organization)
+      .values({ name: input.name })
+      .returning({ id: organization.id })
+    if (!org) throw new Error('Organization insert returned no row')
+    await tx
+      .insert(membership)
+      .values({ userId, organizationId: org.id, role: 'owner' })
+    await replaceHours(tx, org.id, input.hours)
+    return loadOrganization(tx, org.id, 'owner')
+  })
+}
+
+export function updateOrganization(
+  org: OrgContext,
+  input: UpdateOrganizationInput,
+): Promise<OrganizationResponse> {
+  return db.transaction(async (tx) => {
+    if (input.name !== undefined) {
+      await tx
+        .update(organization)
+        .set({ name: input.name })
+        .where(eq(organization.id, org.id))
+    }
+    if (input.hours !== undefined) {
+      await replaceHours(tx, org.id, input.hours)
+    }
+    return loadOrganization(tx, org.id, org.role)
+  })
+}
+
+// Account deletion: remove organizations this user owns (memberships and
+// hours cascade). Stripe/Twilio cleanup: see docs/reminders.
+export async function deleteOwnedOrganizations(userId: string): Promise<void> {
+  const owned = db
+    .select({ id: membership.organizationId })
+    .from(membership)
+    .where(and(eq(membership.userId, userId), eq(membership.role, 'owner')))
+  await db.delete(organization).where(inArray(organization.id, owned))
+}
