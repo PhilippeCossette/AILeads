@@ -1,10 +1,60 @@
 import { Readable } from 'node:stream'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import type { Request, Response } from 'express'
-import type { LeadIdParams, LeadResponse } from '../contracts/lead.js'
+import type {
+  LeadIdParams,
+  LeadListResponse,
+  LeadResponse,
+  LeadSummaryResponse,
+  UpdateLeadInput,
+} from '../contracts/lead.js'
+import { leadListQuerySchema } from '../contracts/lead.js'
+import { HttpError } from '../lib/http-error.js'
+import { decodeLeadCursor } from '../lib/lead-cursor.js'
 import { currentOrg } from '../middleware/require-org.js'
 import * as leadService from '../services/lead.service.js'
 import * as twilioService from '../services/twilio.service.js'
+
+export async function listLeads(req: Request, res: Response<LeadListResponse>) {
+  // Already validated by the route; parsed again only to get its type
+  // (Express types req.query as strings). Same result, never throws here.
+  const query = leadListQuerySchema.parse(req.query)
+  const cursor = query.cursor ? decodeLeadCursor(query.cursor) : null
+  if (query.cursor && !cursor) throw new HttpError(400, 'Invalid cursor')
+  res.json(
+    await leadService.listLeadsForOrg(currentOrg(req).id, {
+      status: query.status,
+      q: query.q,
+      cursor,
+      limit: query.limit,
+    }),
+  )
+}
+
+export async function getSummary(
+  req: Request,
+  res: Response<LeadSummaryResponse>,
+) {
+  res.json(await leadService.getLeadSummary(currentOrg(req).id))
+}
+
+export async function updateLead(
+  req: Request<LeadIdParams, LeadResponse, UpdateLeadInput>,
+  res: Response<LeadResponse>,
+) {
+  res.json(
+    await leadService.updateLeadStatus(
+      currentOrg(req).id,
+      req.params.leadId,
+      req.body.status,
+    ),
+  )
+}
+
+export async function deleteLead(req: Request<LeadIdParams>, res: Response) {
+  await leadService.deleteLead(currentOrg(req).id, req.params.leadId)
+  res.status(204).end()
+}
 
 export async function getLead(
   req: Request<LeadIdParams>,

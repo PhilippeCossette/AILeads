@@ -1,0 +1,1 @@
+CREATE INDEX "lead_organization_status_created_idx" ON "lead" USING btree ("organization_id","status","created_at");

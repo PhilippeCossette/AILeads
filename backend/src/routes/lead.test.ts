@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import app from '../app.js'
 import type { LeadResponse } from '../contracts/lead.js'
 import { HttpError } from '../lib/http-error.js'
+import { encodeLeadCursor } from '../lib/lead-cursor.js'
 import * as leadService from '../services/lead.service.js'
 import * as organizationService from '../services/organization.service.js'
 import * as twilioService from '../services/twilio.service.js'
@@ -44,6 +45,13 @@ describe('/api/leads', () => {
     })
     leads.getLeadForOrg.mockResolvedValue(leadResponse)
     leads.getVoicemailSid.mockResolvedValue('RE1')
+    leads.listLeadsForOrg.mockResolvedValue({ leads: [], nextCursor: null })
+    leads.getLeadSummary.mockResolvedValue({
+      monthCount: 3,
+      byStatus: { new: 1, contacted: 1, won: 1, lost: 0 },
+    })
+    leads.updateLeadStatus.mockResolvedValue({ ...leadResponse, status: 'won' })
+    leads.deleteLead.mockResolvedValue()
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -51,8 +59,136 @@ describe('/api/leads', () => {
 
   it('401 without a session', async () => {
     vi.restoreAllMocks()
-    const res = await request(app).get(`/api/leads/${LEAD_ID}`)
-    expect(res.status).toBe(401)
+    const responses = await Promise.all([
+      request(app).get(`/api/leads/${LEAD_ID}`),
+      request(app).get('/api/leads'),
+      request(app).get('/api/leads/summary'),
+      request(app).patch(`/api/leads/${LEAD_ID}`).send({ status: 'won' }),
+      request(app).delete(`/api/leads/${LEAD_ID}`),
+    ])
+    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401, 401])
+  })
+
+  describe('GET /api/leads', () => {
+    it('lists within the SESSION organization with the parsed options', async () => {
+      const res = await request(app)
+        .get('/api/leads')
+        .query({ status: 'won', q: '  Marie ', limit: '5' })
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual({ leads: [], nextCursor: null })
+      expect(leads.listLeadsForOrg).toHaveBeenCalledWith('org_1', {
+        status: 'won',
+        q: 'Marie',
+        cursor: null,
+        limit: 5,
+      })
+    })
+
+    it('defaults to 20 leads, all statuses', async () => {
+      await request(app).get('/api/leads')
+      expect(leads.listLeadsForOrg).toHaveBeenCalledWith('org_1', {
+        status: undefined,
+        q: undefined,
+        cursor: null,
+        limit: 20,
+      })
+    })
+
+    it('decodes the cursor', async () => {
+      const cursor = {
+        createdAt: '2026-12-20T14:03:07.123456Z',
+        id: LEAD_ID,
+      }
+      await request(app)
+        .get('/api/leads')
+        .query({ cursor: encodeLeadCursor(cursor) })
+      expect(leads.listLeadsForOrg).toHaveBeenCalledWith(
+        'org_1',
+        expect.objectContaining({ cursor }),
+      )
+    })
+
+    it.each([
+      ['a bad status', { status: 'archived' }],
+      ['limit 0', { limit: '0' }],
+      ['limit 51', { limit: '51' }],
+      ['a 1-char search', { q: 'a' }],
+      ['a 101-char search', { q: 'a'.repeat(101) }],
+      ['a bad cursor', { cursor: 'not-a-cursor' }],
+    ])('400 for %s', async (_label, query) => {
+      const res = await request(app).get('/api/leads').query(query)
+      expect(res.status).toBe(400)
+      expect(leads.listLeadsForOrg).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('GET /api/leads/summary', () => {
+    it('is not caught by /:leadId and uses the SESSION organization', async () => {
+      const res = await request(app).get('/api/leads/summary')
+      expect(res.status).toBe(200)
+      expect(res.body.monthCount).toBe(3)
+      expect(leads.getLeadSummary).toHaveBeenCalledWith('org_1')
+      expect(leads.getLeadForOrg).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('PATCH /api/leads/:leadId', () => {
+    it('updates the status within the SESSION organization', async () => {
+      const res = await request(app)
+        .patch(`/api/leads/${LEAD_ID}`)
+        .send({ status: 'won' })
+      expect(res.status).toBe(200)
+      expect(res.body.status).toBe('won')
+      expect(leads.updateLeadStatus).toHaveBeenCalledWith(
+        'org_1',
+        LEAD_ID,
+        'won',
+      )
+    })
+
+    it.each([
+      ['a bad status', LEAD_ID, { status: 'archived' }],
+      ['an empty body', LEAD_ID, {}],
+      ['a non-uuid id', 'not-a-uuid', { status: 'won' }],
+    ])('400 for %s', async (_label, id, body) => {
+      const res = await request(app).patch(`/api/leads/${id}`).send(body)
+      expect(res.status).toBe(400)
+      expect(leads.updateLeadStatus).not.toHaveBeenCalled()
+    })
+
+    it("404 for another organization's lead", async () => {
+      leads.updateLeadStatus.mockRejectedValue(
+        new HttpError(404, 'Lead not found'),
+      )
+      const res = await request(app)
+        .patch(`/api/leads/${LEAD_ID}`)
+        .send({ status: 'won' })
+      expect(res.status).toBe(404)
+    })
+  })
+
+  describe('DELETE /api/leads/:leadId', () => {
+    it('deletes within the SESSION organization', async () => {
+      const res = await request(app).delete(`/api/leads/${LEAD_ID}`)
+      expect(res.status).toBe(204)
+      expect(leads.deleteLead).toHaveBeenCalledWith('org_1', LEAD_ID)
+    })
+
+    it('403 for a member who is not the owner', async () => {
+      orgService.getMembershipForUser.mockResolvedValue({
+        id: 'org_1',
+        name: 'Rénovations Tremblay',
+        role: 'member',
+      })
+      const res = await request(app).delete(`/api/leads/${LEAD_ID}`)
+      expect(res.status).toBe(403)
+      expect(leads.deleteLead).not.toHaveBeenCalled()
+    })
+
+    it('400 for a non-uuid id', async () => {
+      const res = await request(app).delete('/api/leads/not-a-uuid')
+      expect(res.status).toBe(400)
+    })
   })
 
   it('400 for an id that is not a uuid', async () => {

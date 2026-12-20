@@ -22,6 +22,13 @@
       "when": 1797747082895,
       "tag": "0002_legal_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797751882904,
+      "tag": "0003_mighty_black_bird",
+      "breakpoints": true
     }
   ]
 }

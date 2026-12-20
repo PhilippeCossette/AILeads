@@ -283,6 +283,11 @@ export const lead = pgTable(
       table.organizationId,
       table.createdAt,
     ),
+    index('lead_organization_status_created_idx').on(
+      table.organizationId,
+      table.status,
+      table.createdAt,
+    ),
     index('lead_organization_caller_idx').on(
       table.organizationId,
       table.callerPhone,
