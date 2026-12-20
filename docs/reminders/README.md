@@ -29,6 +29,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 - [ ] **Rate limits are kept in memory.**
   - Where: Better Auth `rateLimit` in `backend/src/lib/auth.ts`.
   - Done when: in production, rate limits use the database or Redis, so they work with more than one server instance and survive restarts.
+  - Also: Better Auth limits per client IP. Behind a proxy/load balancer, configure `advanced.ipAddress` (trusted `x-forwarded-for`) or every user shares one limit.
   - When: before deploying.
 
 - [ ] **Production cookies and domains.**
@@ -40,6 +41,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 ## Later (after launch is fine)
 
+- [ ] **Account deletion is not one transaction.** `beforeDelete` (in `backend/src/lib/auth.ts`) deletes the owned organizations, then Better Auth deletes the user separately. If the second step fails, the business is gone but the user remains. Done when: both happen atomically (e.g. delete through our own service in one transaction), or a retry/cleanup job exists.
 - [ ] **Teams:** `membership.role` has `admin`/`member`, but v1 only creates `owner` and allows one organization per user. Done when: invitations, a role management UI, and choosing the active organization if a user belongs to several. Consider Better Auth's organization plugin.
 - [ ] **English version:** all text is in `frontend/src/lib/i18n/fr.ts` (French only). Done when: `en.ts` exists, users have a stored language preference, and emails and SMS are also translated.
 - [ ] **Cleanup:** `frontend/src/lib/utils.ts` (old `cn` helper) has been unused since the shadcn components switched to the `cn` package. Delete it and the `clsx` / `tailwind-merge` dependencies if nothing uses them.

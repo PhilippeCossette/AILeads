@@ -1,6 +1,6 @@
 # Plan: Sign-up + onboarding (organization), email verification, account settings
 
-Status: **draft v3, open questions answered; waiting for the go-ahead**. No code written yet.
+Status: **built on `feat/onboarding-account`**; the migration and the manual run-through are still to do.
 Replaces the earlier `auth-profile` draft, based on your answers of 2026-12-20.
 
 ## Goal
