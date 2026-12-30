@@ -4,13 +4,16 @@ import twilio from 'twilio'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { twilioWebhookUrl } from './twilio.service.js'
 
-// ElevenLabs voice that Twilio lists for Canadian French. ElevenLabs in <Say>
-// is a public beta: if it fails or sounds wrong, go back to
-// 'Google.fr-CA-Chirp3-HD-Kore' (beta) or 'Polly.Gabrielle-Neural'.
-const VOICE = 'ElevenLabs.IPgYtHTNLjC7Bq7IPHrm'
+// Google voice for Canadian French: the one used in the real-call tests of
+// 2026-12-29. The ElevenLabs voice tried after it left a silence of a few
+// seconds before the greeting. Fallback: 'Polly.Gabrielle-Neural'.
+const VOICE = 'Google.fr-CA-Chirp3-HD-Kore'
 const SPEECH = { language: 'fr-CA', voice: VOICE } as const
 const MAX_VOICEMAIL_SECONDS = 120
 const MAX_GREETING_SECONDS = 60
+// Seconds of silence that end a voicemail or a dictation: long enough for a
+// pause to think, short enough not to record a caller who forgot to hang up.
+const VOICEMAIL_SILENCE_SECONDS = 10
 
 export function voicemailTwiml(org: {
   name: string
@@ -63,7 +66,7 @@ function recordAndTranscribe(
     method: 'POST',
     playBeep: true,
     maxLength: MAX_VOICEMAIL_SECONDS,
-    timeout: 5,
+    timeout: VOICEMAIL_SILENCE_SECONDS,
     finishOnKey: '#',
     recordingStatusCallback: twilioWebhookUrl('recording'),
     recordingStatusCallbackMethod: 'POST',
