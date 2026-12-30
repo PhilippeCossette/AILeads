@@ -4,6 +4,7 @@ import app from '../app.js'
 import type { LeadResponse } from '../contracts/lead.js'
 import { HttpError } from '../lib/http-error.js'
 import { encodeLeadCursor } from '../lib/lead-cursor.js'
+import * as leadDraftService from '../services/lead-draft.service.js'
 import * as leadService from '../services/lead.service.js'
 import * as organizationService from '../services/organization.service.js'
 import * as twilioService from '../services/twilio.service.js'
@@ -11,15 +12,18 @@ import { mockLoggedIn } from '../test/session.js'
 
 vi.mock('../services/organization.service.js')
 vi.mock('../services/lead.service.js')
+vi.mock('../services/lead-draft.service.js')
 vi.mock('../services/twilio.service.js')
 const orgService = vi.mocked(organizationService)
 const leads = vi.mocked(leadService)
+const drafts = vi.mocked(leadDraftService)
 const twilio = vi.mocked(twilioService)
 
 const LEAD_ID = '6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60'
 
 const leadResponse: LeadResponse = {
   id: LEAD_ID,
+  source: 'phone',
   callerPhone: '+15145550001',
   callerName: 'Marie Tremblay',
   address: 'Laval',
@@ -36,6 +40,16 @@ const leadResponse: LeadResponse = {
   messages: [],
 }
 
+const leadInput = {
+  callerPhone: '514 555-0001',
+  callerName: 'Marie',
+  address: 'Laval',
+  jobDescription: 'fuite',
+  callbackTime: null,
+  urgent: false,
+}
+const draft = { ...leadInput, callerPhone: '+15145550001', toCheck: [] }
+
 describe('/api/leads', () => {
   beforeEach(() => {
     mockLoggedIn('user_1')
@@ -51,8 +65,10 @@ describe('/api/leads', () => {
       monthCount: 3,
       byStatus: { new: 1, contacted: 1, won: 1, lost: 0 },
     })
-    leads.updateLeadStatus.mockResolvedValue({ ...leadResponse, status: 'won' })
+    leads.updateLeadForOrg.mockResolvedValue({ ...leadResponse, status: 'won' })
     leads.deleteLead.mockResolvedValue()
+    leads.createLeadForOrg.mockResolvedValue(leadResponse)
+    drafts.draftLeadForOrg.mockResolvedValue(draft)
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -66,8 +82,10 @@ describe('/api/leads', () => {
       request(app).get('/api/leads/summary'),
       request(app).patch(`/api/leads/${LEAD_ID}`).send({ status: 'won' }),
       request(app).delete(`/api/leads/${LEAD_ID}`),
+      request(app).post('/api/leads').send(leadInput),
+      request(app).post('/api/leads/draft').send({ text: 'Marie' }),
     ])
-    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401, 401])
+    expect(responses.map((r) => r.status)).toEqual(Array(7).fill(401))
   })
 
   describe('GET /api/leads', () => {
@@ -140,31 +158,88 @@ describe('/api/leads', () => {
         .send({ status: 'won' })
       expect(res.status).toBe(200)
       expect(res.body.status).toBe('won')
-      expect(leads.updateLeadStatus).toHaveBeenCalledWith(
-        'org_1',
-        LEAD_ID,
-        'won',
-      )
+      expect(leads.updateLeadForOrg).toHaveBeenCalledWith('org_1', LEAD_ID, {
+        status: 'won',
+      })
+    })
+
+    it('changes only the fields sent, empty ones as null', async () => {
+      const res = await request(app)
+        .patch(`/api/leads/${LEAD_ID}`)
+        .send({ callerName: ' Paul ', address: '  ', organizationId: 'org_x' })
+      expect(res.status).toBe(200)
+      expect(leads.updateLeadForOrg).toHaveBeenCalledWith('org_1', LEAD_ID, {
+        callerName: 'Paul',
+        address: null,
+      })
     })
 
     it.each([
       ['a bad status', LEAD_ID, { status: 'archived' }],
       ['an empty body', LEAD_ID, {}],
+      ['a foreign number', LEAD_ID, { callerPhone: '212 555-0001' }],
       ['a non-uuid id', 'not-a-uuid', { status: 'won' }],
     ])('400 for %s', async (_label, id, body) => {
       const res = await request(app).patch(`/api/leads/${id}`).send(body)
       expect(res.status).toBe(400)
-      expect(leads.updateLeadStatus).not.toHaveBeenCalled()
+      expect(leads.updateLeadForOrg).not.toHaveBeenCalled()
     })
 
     it("404 for another organization's lead", async () => {
-      leads.updateLeadStatus.mockRejectedValue(
+      leads.updateLeadForOrg.mockRejectedValue(
         new HttpError(404, 'Lead not found'),
       )
       const res = await request(app)
         .patch(`/api/leads/${LEAD_ID}`)
         .send({ status: 'won' })
       expect(res.status).toBe(404)
+    })
+  })
+
+  describe('POST /api/leads', () => {
+    it('creates in the SESSION organization, not the one in the body', async () => {
+      const res = await request(app)
+        .post('/api/leads')
+        .send({ ...leadInput, organizationId: 'org_x', status: 'won' })
+      expect(res.status).toBe(201)
+      expect(leads.createLeadForOrg).toHaveBeenCalledWith('org_1', leadInput)
+    })
+
+    it.each([
+      ['no phone', { ...leadInput, callerPhone: '' }],
+      ['a foreign phone', { ...leadInput, callerPhone: '212 555-0001' }],
+      [
+        'a name that is too long',
+        { ...leadInput, callerName: 'a'.repeat(121) },
+      ],
+    ])('400 for %s', async (_label, body) => {
+      const res = await request(app).post('/api/leads').send(body)
+      expect(res.status).toBe(400)
+      expect(leads.createLeadForOrg).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('POST /api/leads/draft', () => {
+    it('returns the draft and saves nothing', async () => {
+      const res = await request(app)
+        .post('/api/leads/draft')
+        .send({ text: ' Marie à Laval ' })
+      expect(res.status).toBe(200)
+      expect(res.body).toEqual(draft)
+      expect(drafts.draftLeadForOrg).toHaveBeenCalledWith(
+        'org_1',
+        'Marie à Laval',
+      )
+      expect(leads.createLeadForOrg).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['an empty text', { text: '  ' }],
+      ['a text that is too long', { text: 'a'.repeat(2001) }],
+    ])('400 for %s', async (_label, body) => {
+      const res = await request(app).post('/api/leads/draft').send(body)
+      expect(res.status).toBe(400)
+      expect(drafts.draftLeadForOrg).not.toHaveBeenCalled()
     })
   })
 

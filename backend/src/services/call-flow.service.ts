@@ -1,6 +1,7 @@
 // A missed call, forwarded by the handyman's cell to the organization's number:
 // his greeting → voicemail → a lead. Every call here is one he already
-// missed, so his cell is never rung.
+// missed, so his cell is never rung. The exception is his own cell calling: he
+// dictates a lead (owner-lead.service.ts).
 import { and, eq, isNotNull } from 'drizzle-orm'
 import type {
   CallStatusWebhook,
@@ -11,8 +12,10 @@ import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { isCallEnded } from './call-rules.js'
+import { isOwnerCell } from './owner-lead.service.js'
 import { findRecentLead } from './recent-lead.js'
 import {
+  dictationTwiml,
   hangupTwiml,
   sayAndHangupTwiml,
   voicemailTwiml,
@@ -55,19 +58,26 @@ export async function handleIncomingCall(
   // Our own call to his cell (greeting recording), unanswered and forwarded back.
   if (incoming.From === incoming.To) return hangupTwiml()
   const [number] = await db
-    .select({ organizationId: phoneNumber.organizationId })
+    .select({
+      organizationId: phoneNumber.organizationId,
+      alertPhone: organization.alertPhone,
+      alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
+    })
     .from(phoneNumber)
+    .innerJoin(organization, eq(organization.id, phoneNumber.organizationId))
     .where(eq(phoneNumber.e164, incoming.To))
   if (!number) return hangupTwiml()
+  const fromOwner = isOwnerCell(number, incoming.From)
   await db
     .insert(phoneCall)
     .values({
       organizationId: number.organizationId,
       callSid: incoming.CallSid,
       callerPhone: isTextableNumber(incoming.From) ? incoming.From : null,
-      outcome: 'missed',
+      outcome: fromOwner ? null : 'missed',
     })
     .onConflictDoNothing({ target: phoneCall.callSid }) // Twilio retried
+  if (fromOwner) return dictationTwiml()
   const found = await findCall(incoming.CallSid)
   if (!found) return hangupTwiml()
   const { call, org } = found

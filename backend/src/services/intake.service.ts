@@ -23,6 +23,7 @@ import { localDateTime, toHHMM } from '../lib/time.js'
 import { runIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
+import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
 import { findRecentLead } from './recent-lead.js'
 import { sendLeadSummary, sendVoicemailNotice } from './lead-summary.service.js'
 import { recordOptOut, sendToCaller } from './sms.service.js'
@@ -36,6 +37,8 @@ type Org = {
   name: string
   timezone: string
   number: string
+  alertPhone: string | null
+  alertPhoneVerifiedAt: Date | null
 }
 
 // The organization is always found from the number that was called/texted.
@@ -46,6 +49,8 @@ async function findOrgByNumber(to: string): Promise<Org | null> {
       name: organization.name,
       timezone: organization.timezone,
       number: phoneNumber.e164,
+      alertPhone: organization.alertPhone,
+      alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
     })
     .from(phoneNumber)
     .innerJoin(organization, eq(organization.id, phoneNumber.organizationId))
@@ -119,6 +124,18 @@ export async function handleInboundSms(sms: SmsWebhook): Promise<void> {
     return
   }
 
+  // The handyman himself: he is adding a lead, not asking for one.
+  if (isOwnerCell(org, sms.From)) {
+    runInBackground('owner text', () =>
+      handleOwnerMessage(org, {
+        sid: sms.MessageSid,
+        from: sms.From,
+        text: sms.Body,
+      }),
+    )
+    return
+  }
+
   if (recent && recent.intakeStatus !== 'in_progress') {
     await storeInbound(recent.id, sms)
     await replyAlreadyForwarded(org, recent.id, sms.From)
@@ -182,8 +199,11 @@ async function closeLead(
 
 const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
 
-async function describeHours(orgId: string): Promise<string> {
-  const rows = await db
+async function describeHours(
+  executor: Pick<typeof db, 'select'>,
+  orgId: string,
+): Promise<string> {
+  const rows = await executor
     .select()
     .from(businessHours)
     .where(eq(businessHours.organizationId, orgId))
@@ -237,7 +257,7 @@ export async function runAiTurn(leadId: string): Promise<void> {
       {
         businessName: org.name,
         localNow,
-        businessHours: await describeHours(org.id),
+        businessHours: await describeHours(tx, org.id),
         firstMessage: textedIn
           ? '(none: the caller texted first)'
           : (history.find((m) => m.direction === 'outbound')?.body ??

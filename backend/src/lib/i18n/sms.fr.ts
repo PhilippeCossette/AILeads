@@ -15,6 +15,8 @@ export type SummaryLead = {
   intakeStatus: 'in_progress' | 'completed' | 'abandoned'
 }
 
+const JOB_PREVIEW_MAX = 100
+
 const NOT_GIVEN = 'non précisé'
 
 export type MissingDetail =
@@ -25,6 +27,20 @@ const MISSING_LABELS: Record<MissingDetail, string> = {
   address: 'votre secteur',
   jobDescription: 'la raison des travaux',
   callbackTime: 'le meilleur moment pour vous rappeler',
+}
+
+// Same details, said to the handyman about his customer.
+const OWNER_LABELS: Record<MissingDetail, string> = {
+  callerName: 'le nom',
+  address: 'le secteur',
+  jobDescription: 'les travaux',
+  callbackTime: 'le moment du rappel',
+}
+
+function shorten(text: string): string {
+  return text.length > JOB_PREVIEW_MAX
+    ? `${text.slice(0, JOB_PREVIEW_MAX - 1).trimEnd()}…`
+    : text
 }
 
 // ["a", "b", "c"] → "a, b et c"
@@ -73,6 +89,50 @@ export const smsFr = {
   // Asked once when the callback time is past or doesn't exist.
   impossibleTime:
     'Merci! Ce moment est déjà passé ou ne semble pas possible. Quel jour et à quelle heure peut-on vous rappeler?',
+
+  // --- To the handyman, when he adds a lead by text or phone ---
+
+  ownerLeadSaved: (input: {
+    created: boolean
+    lead: Pick<SummaryLead, MissingDetail | 'callerPhone'>
+    missing: MissingDetail[]
+    toCheck: MissingDetail[]
+    leadUrl: string
+  }) => {
+    const { lead } = input
+    const details = [
+      lead.callerName,
+      formatPhone(lead.callerPhone),
+      lead.address,
+      lead.jobDescription && shorten(lead.jobDescription),
+      lead.callbackTime && `rappel ${lead.callbackTime}`,
+    ].filter(Boolean)
+    const names = (keys: MissingDetail[]) =>
+      listFr(keys.map((key) => OWNER_LABELS[key]))
+    return [
+      `${input.created ? 'Demande créée' : 'Demande mise à jour'} : ${details.join(', ')}.`,
+      input.toCheck.length > 0 ? `À vérifier : ${names(input.toCheck)}.` : null,
+      input.missing.length > 0
+        ? `Il manque : ${names(input.missing)}. Répondez à ce texto pour compléter.`
+        : null,
+      `Modifier : ${input.leadUrl}`,
+    ]
+      .filter((line) => line !== null)
+      .join('\n')
+  },
+
+  ownerNeedsPhone: 'Quel est le numéro de téléphone du client?',
+
+  ownerHelp:
+    'Pour ajouter une demande, textez-moi le nom du client, son numéro, son secteur et les travaux.',
+
+  ownerUnreadable: (newLeadUrl: string) =>
+    `Je n'ai pas pu lire votre demande. Ajoutez-la ici : ${newLeadUrl}`,
+
+  ownerDictation: 'Après le bip, dictez votre demande, puis raccrochez.',
+
+  dailyReminder:
+    "Avez-vous répondu à des appels aujourd'hui? Répondez à ce texto avec les détails (nom, numéro, secteur, travaux) pour créer une demande.",
 
   emergencyPrefix: "S'il s'agit d'une urgence, appelez le 911 immédiatement.",
 

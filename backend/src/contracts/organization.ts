@@ -41,10 +41,12 @@ export const updateOrganizationInputSchema = z
   .object({
     name: organizationNameSchema.optional(),
     hours: businessHoursSchema.optional(),
+    dailyReminder: z.boolean().optional(),
   })
-  .refine((input) => input.name !== undefined || input.hours !== undefined, {
-    message: 'Nothing to update',
-  })
+  .refine(
+    (input) => Object.values(input).some((value) => value !== undefined),
+    { message: 'Nothing to update' },
+  )
 
 export const organizationResponseSchema = z.object({
   id: z.string(),
@@ -52,6 +54,8 @@ export const organizationResponseSchema = z.object({
   timezone: z.string(),
   plan: z.enum(plans).nullable(),
   role: z.enum(membershipRoles),
+  // End-of-day SMS asking for the calls he answered himself.
+  dailyReminder: z.boolean(),
   hours: z.array(
     z.object({
       dayOfWeek: z.number().int(),

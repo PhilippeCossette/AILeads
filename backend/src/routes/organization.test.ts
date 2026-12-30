@@ -15,6 +15,7 @@ const orgResponse: OrganizationResponse = {
   timezone: 'America/Toronto',
   plan: null,
   role: 'owner',
+  dailyReminder: true,
   hours: [{ dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' }],
 }
 const validInput = {
@@ -138,6 +139,19 @@ describe('/api/organization', () => {
       })
       const res = await request(app).patch('/api/organization').send({})
       expect(res.status).toBe(400)
+    })
+
+    it('turns the daily reminder off', async () => {
+      mockLoggedIn()
+      const membership = { id: 'org_1', name: 'R', role: 'owner' as const }
+      service.getMembershipForUser.mockResolvedValue(membership)
+      const res = await request(app)
+        .patch('/api/organization')
+        .send({ dailyReminder: false })
+      expect(res.status).toBe(200)
+      expect(service.updateOrganization).toHaveBeenCalledWith(membership, {
+        dailyReminder: false,
+      })
     })
 
     it('updates the organization from the membership, not the body', async () => {

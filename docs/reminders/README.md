@@ -92,6 +92,11 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 ## Later (after launch is fine)
 
+- [ ] **Automatic lead for each call he answers (second line).** Today the app never sees a call answered on his private number. Idea: his private number forwards *all* calls to Twilio, and Twilio rings a second line (eSIM) on the same phone, so customers keep calling the same number.
+  - First: test it on the owner's phone and carrier (unconditional forwarding, caller ID shown, no voicemail on the second line).
+  - Done when: an answered call creates a lead with the customer's number, date and time, and a text asks him for the details. No recording.
+  - Risks: personal calls go through Twilio too, and calls are missed if the app is down. The code that rang his cell was removed: see commit `2875bf7`.
+
 - [ ] **Let the user decide which channels to track.** Today leads only come from missed calls (phone + SMS). Done when, in his settings, he turns on the channels he wants, each creating leads in the same dashboard:
   - **Phone with SMS** (today's flow).
   - **Custom chatbot on his website**: a small script he pastes on his site; the same AI intake collects the job details in the chat.

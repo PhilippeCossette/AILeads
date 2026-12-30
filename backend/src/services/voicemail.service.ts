@@ -9,6 +9,7 @@ import { mentionsDanger } from '../lib/safety.js'
 import { localDateTime } from '../lib/time.js'
 import { analyzeTranscript } from './call-analysis.service.js'
 import { sendLeadSummary } from './lead-summary.service.js'
+import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
 import { sendToCaller } from './sms.service.js'
 import {
   mergeAnalysis,
@@ -40,13 +41,42 @@ export async function handleTranscription(
         await new Promise((resolve) =>
           setTimeout(resolve, LAST_SENTENCE_WAIT_MS),
         )
+        if (await processDictation(event.CallSid)) return
         await processVoicemail(event.CallSid)
       })
       return
     case 'transcription-error':
       // The standard first SMS goes out on time.
       console.error('Voicemail transcription failed', event.CallSid)
+      // The handyman is waiting for a confirmation: tell him it failed.
+      runInBackground('dictation', () => processDictation(event.CallSid))
   }
+}
+
+// A call from the handyman's own cell: what he dictated becomes a lead.
+// Returns false for any other call.
+export async function processDictation(callSid: string): Promise<boolean> {
+  const [row] = await db
+    .select({
+      id: organization.id,
+      timezone: organization.timezone,
+      number: phoneNumber.e164,
+      alertPhone: organization.alertPhone,
+      alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
+      callerPhone: phoneCall.callerPhone,
+      transcript: phoneCall.transcript,
+    })
+    .from(phoneCall)
+    .innerJoin(organization, eq(organization.id, phoneCall.organizationId))
+    .innerJoin(phoneNumber, eq(phoneNumber.organizationId, organization.id))
+    .where(eq(phoneCall.callSid, callSid))
+  if (!row?.callerPhone || !isOwnerCell(row, row.callerPhone)) return false
+  await handleOwnerMessage(row, {
+    sid: callSid,
+    from: row.callerPhone,
+    text: row.transcript ?? '',
+  })
+  return true
 }
 
 export async function processVoicemail(callSid: string): Promise<void> {

@@ -63,6 +63,7 @@ async function loadOrganization(
     timezone: org.timezone,
     plan: org.plan,
     role,
+    dailyReminder: org.dailyReminder,
     hours: hours.map((h) => ({
       dayOfWeek: h.dayOfWeek,
       opensAt: toHHMM(h.opensAt),
@@ -127,10 +128,11 @@ export function updateOrganization(
   input: UpdateOrganizationInput,
 ): Promise<OrganizationResponse> {
   return db.transaction(async (tx) => {
-    if (input.name !== undefined) {
+    if (input.name !== undefined || input.dailyReminder !== undefined) {
       await tx
         .update(organization)
-        .set({ name: input.name })
+        // Drizzle skips undefined fields.
+        .set({ name: input.name, dailyReminder: input.dailyReminder })
         .where(eq(organization.id, org.id))
     }
     if (input.hours !== undefined) {

@@ -1,5 +1,7 @@
 import { Router } from 'express'
 import {
+  createLeadInputSchema,
+  leadDraftInputSchema,
   leadIdParamsSchema,
   leadListQuerySchema,
   updateLeadInputSchema,
@@ -18,6 +20,16 @@ leadRouter.get(
   '/',
   validate({ query: leadListQuerySchema }),
   controller.listLeads,
+)
+leadRouter.post(
+  '/',
+  validate({ body: createLeadInputSchema }),
+  controller.createLead,
+)
+leadRouter.post(
+  '/draft',
+  validate({ body: leadDraftInputSchema }),
+  controller.draftLead,
 )
 // Before /:leadId, which would reject "summary" as a non-uuid.
 leadRouter.get('/summary', controller.getSummary)

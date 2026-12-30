@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { toCanadianE164 } from '../lib/phone.js'
 
 export const leadIntakeStatuses = [
   'in_progress',
@@ -6,6 +7,8 @@ export const leadIntakeStatuses = [
   'abandoned',
 ] as const
 export const leadStatuses = ['new', 'contacted', 'won', 'lost'] as const
+// phone = missed call or text from a customer. manual = added by the handyman.
+export const leadSources = ['phone', 'manual'] as const
 export const messageDirections = ['inbound', 'outbound'] as const
 
 // /api/leads/:leadId and /api/leads/:leadId/voicemail
@@ -21,6 +24,7 @@ export const leadMessageSchema = z.object({
 
 export const leadResponseSchema = z.object({
   id: z.string(),
+  source: z.enum(leadSources),
   callerPhone: z.string(),
   callerName: z.string().nullable(),
   address: z.string().nullable(),
@@ -49,6 +53,7 @@ export const leadListQuerySchema = z.object({
 
 export const leadListItemSchema = z.object({
   id: z.string(),
+  source: z.enum(leadSources),
   callerPhone: z.string(),
   callerName: z.string().nullable(),
   address: z.string().nullable(),
@@ -78,9 +83,54 @@ export const leadSummaryResponseSchema = z.object({
   }),
 })
 
-// PATCH /api/leads/:leadId
-export const updateLeadInputSchema = z.object({
-  status: z.enum(leadStatuses),
+// An empty field is saved as null (« Non précisé »).
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .transform((value) => value || null)
+
+// POST /api/leads: a lead the handyman adds himself.
+export const createLeadInputSchema = z.object({
+  callerPhone: z
+    .string()
+    .max(40)
+    .refine((phone) => toCanadianE164(phone) !== null, {
+      message: 'Enter a Canadian phone number',
+    }),
+  callerName: optionalText(120),
+  address: optionalText(200),
+  jobDescription: optionalText(2000),
+  callbackTime: optionalText(200),
+  urgent: z.boolean(),
+})
+
+// PATCH /api/leads/:leadId: only the fields sent are changed.
+export const updateLeadInputSchema = createLeadInputSchema
+  .extend({ status: z.enum(leadStatuses) })
+  .partial()
+  .refine(
+    (input) => Object.values(input).some((value) => value !== undefined),
+    { message: 'Nothing to update' },
+  )
+
+// POST /api/leads/draft: what he said → a filled form. Saves nothing.
+export const LEAD_DRAFT_TEXT_MAX = 2000
+export const leadDraftInputSchema = z.object({
+  text: z.string().trim().min(1).max(LEAD_DRAFT_TEXT_MAX),
+})
+export const draftChecks = ['address', 'callbackTime'] as const
+export const leadDraftSchema = z.object({
+  callerPhone: z.string().nullable(),
+  callerName: z.string().nullable(),
+  address: z.string().nullable(),
+  jobDescription: z.string().nullable(),
+  callbackTime: z.string().nullable(),
+  urgent: z.boolean(),
+  // Details that look wrong (unknown city, past time): kept, but to verify.
+  toCheck: z.array(z.enum(draftChecks)),
 })
 
 export type LeadStatus = (typeof leadStatuses)[number]
@@ -88,6 +138,10 @@ export type LeadListQuery = z.infer<typeof leadListQuerySchema>
 export type LeadListItem = z.infer<typeof leadListItemSchema>
 export type LeadListResponse = z.infer<typeof leadListResponseSchema>
 export type LeadSummaryResponse = z.infer<typeof leadSummaryResponseSchema>
+export type CreateLeadInput = z.infer<typeof createLeadInputSchema>
+export type LeadDraftInput = z.infer<typeof leadDraftInputSchema>
+export type LeadDraft = z.infer<typeof leadDraftSchema>
+export type DraftCheck = (typeof draftChecks)[number]
 export type UpdateLeadInput = z.infer<typeof updateLeadInputSchema>
 export type LeadIntakeStatus = (typeof leadIntakeStatuses)[number]
 export type LeadIdParams = z.infer<typeof leadIdParamsSchema>

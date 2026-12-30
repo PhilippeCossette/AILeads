@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  dictationTwiml,
   greetingIntroTwiml,
   greetingRecordTwiml,
   hangupTwiml,
@@ -58,6 +59,14 @@ describe('voicemailTwiml: own voice and transcription', () => {
     expect(xml).toContain('transcriptionEngine="google"')
     expect(xml).toContain('languageCode="fr-CA"')
     expect(xml).toMatch(/<\/Play><Start><Transcription.*<\/Start><Record/)
+  })
+})
+
+describe('dictationTwiml', () => {
+  it('asks for the lead, then transcribes like a voicemail', () => {
+    const xml = dictationTwiml()
+    expect(xml).toContain('dictez votre demande')
+    expect(xml).toMatch(/<\/Say><Start><Transcription.*<\/Start><Record/)
   })
 })
 

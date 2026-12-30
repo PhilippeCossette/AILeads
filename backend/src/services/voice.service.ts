@@ -27,6 +27,21 @@ export function voicemailTwiml(org: {
         smsFr.defaultVoicemailGreeting({ businessName: org.name }),
     )
   }
+  recordAndTranscribe(response)
+  return response.toString()
+}
+
+// The handyman calls his own number to add a lead.
+export function dictationTwiml(): string {
+  const response = new twilio.twiml.VoiceResponse()
+  response.say(SPEECH, smsFr.ownerDictation)
+  recordAndTranscribe(response)
+  return response.toString()
+}
+
+function recordAndTranscribe(
+  response: InstanceType<typeof twilio.twiml.VoiceResponse>,
+): void {
   // Starts after the greeting and runs until the caller hangs up. Settings from
   // Twilio's own fr-CA example: this model has no punctuation or profanity
   // filter. The engine is explicit because 'auto' may use another provider.
@@ -54,7 +69,6 @@ export function voicemailTwiml(org: {
     recordingStatusCallbackMethod: 'POST',
   })
   response.hangup()
-  return response.toString()
 }
 
 // --- The handyman records his greeting (we called his cell) ---
