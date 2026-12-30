@@ -4,6 +4,7 @@ import {
   updateOrganizationInputSchema,
 } from '../contracts/organization.js'
 import {
+  completeOnboarding,
   createOrganization,
   getOrganization,
   updateOrganization,
@@ -29,4 +30,12 @@ organizationRouter.patch(
   requireOrgRole('owner', 'admin'),
   validate({ body: updateOrganizationInputSchema }),
   updateOrganization,
+)
+// End of the setup wizard. No body.
+organizationRouter.post(
+  '/onboarding/complete',
+  requireAuth,
+  requireOrg,
+  requireOrgRole('owner', 'admin'),
+  completeOnboarding,
 )

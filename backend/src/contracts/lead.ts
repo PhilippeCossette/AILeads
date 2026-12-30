@@ -72,9 +72,11 @@ export const leadListResponseSchema = z.object({
 })
 
 // GET /api/leads/summary. monthCount: leads created since the 1st of the
-// month in the organization's timezone. byStatus: all time.
+// month in the organization's timezone. missedCallsMonth: the phone leads
+// among them (missed calls and texts that became a lead). byStatus: all time.
 export const leadSummaryResponseSchema = z.object({
   monthCount: z.number().int(),
+  missedCallsMonth: z.number().int(),
   byStatus: z.object({
     new: z.number().int(),
     contacted: z.number().int(),

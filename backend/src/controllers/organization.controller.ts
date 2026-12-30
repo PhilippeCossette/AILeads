@@ -28,6 +28,13 @@ export async function getOrganization(
   res.json(await organizationService.getOrganization(currentOrg(req)))
 }
 
+export async function completeOnboarding(
+  req: Request,
+  res: Response<OrganizationResponse>,
+) {
+  res.json(await organizationService.completeOnboarding(currentOrg(req)))
+}
+
 export async function updateOrganization(
   req: Request<Params, OrganizationResponse, UpdateOrganizationInput>,
   res: Response<OrganizationResponse>,

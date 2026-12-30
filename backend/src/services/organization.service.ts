@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
+import type { MeResponse } from '../contracts/me.js'
 import type {
   BusinessHoursEntry,
   CreateOrganizationInput,
@@ -41,6 +42,26 @@ export async function getMembershipForUser(
   return row ?? null
 }
 
+// /api/me: the membership plus whether the setup wizard is finished.
+export async function getMeOrganization(
+  userId: string,
+): Promise<MeResponse['organization']> {
+  const [row] = await db
+    .select({
+      id: organization.id,
+      name: organization.name,
+      role: membership.role,
+      onboardingCompletedAt: organization.onboardingCompletedAt,
+    })
+    .from(membership)
+    .innerJoin(organization, eq(membership.organizationId, organization.id))
+    .where(eq(membership.userId, userId))
+    .limit(1)
+  if (!row) return null
+  const { onboardingCompletedAt, ...org } = row
+  return { ...org, onboardingCompleted: onboardingCompletedAt !== null }
+}
+
 async function loadOrganization(
   executor: Tx | typeof db,
   orgId: string,
@@ -63,6 +84,8 @@ async function loadOrganization(
     plan: org.plan,
     role,
     dailyReminder: org.dailyReminder,
+    phoneSetup: org.phoneSetup,
+    onboardingCompletedAt: org.onboardingCompletedAt?.toISOString() ?? null,
     hours: hours.map((h) => ({
       dayOfWeek: h.dayOfWeek,
       opensAt: toHHMM(h.opensAt),
@@ -111,7 +134,8 @@ export function createOrganization(
 
     const [org] = await tx
       .insert(organization)
-      .values({ name: input.name })
+      // The wizard goes on after this step (the column defaults to now()).
+      .values({ name: input.name, onboardingCompletedAt: null })
       .returning({ id: organization.id })
     if (!org) throw new Error('Organization insert returned no row')
     await tx
@@ -127,18 +151,39 @@ export function updateOrganization(
   input: UpdateOrganizationInput,
 ): Promise<OrganizationResponse> {
   return db.transaction(async (tx) => {
-    if (input.name !== undefined || input.dailyReminder !== undefined) {
+    const { hours, ...fields } = input
+    if (Object.values(fields).some((value) => value !== undefined)) {
       await tx
         .update(organization)
         // Drizzle skips undefined fields.
-        .set({ name: input.name, dailyReminder: input.dailyReminder })
+        .set({
+          name: fields.name,
+          dailyReminder: fields.dailyReminder,
+          phoneSetup: fields.phoneSetup,
+        })
         .where(eq(organization.id, org.id))
     }
-    if (input.hours !== undefined) {
-      await replaceHours(tx, org.id, input.hours)
+    if (hours !== undefined) {
+      await replaceHours(tx, org.id, hours)
     }
     return loadOrganization(tx, org.id, org.role)
   })
+}
+
+// End of the setup wizard. Calling it again keeps the first date.
+export async function completeOnboarding(
+  org: OrgContext,
+): Promise<OrganizationResponse> {
+  await db
+    .update(organization)
+    .set({ onboardingCompletedAt: new Date() })
+    .where(
+      and(
+        eq(organization.id, org.id),
+        isNull(organization.onboardingCompletedAt),
+      ),
+    )
+  return loadOrganization(db, org.id, org.role)
 }
 
 // Account deletion: remove organizations this user owns (memberships and

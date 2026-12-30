@@ -119,6 +119,12 @@ export const membershipRoleEnum = pgEnum('membership_role', [
   'admin',
   'member',
 ])
+// forward = customers call his cell, missed calls forward to the Twilio
+// number. business_number = the Twilio number is the one he publishes.
+export const phoneSetupEnum = pgEnum('phone_setup', [
+  'forward',
+  'business_number',
+])
 
 // The business. Stripe fields stay null until the billing feature.
 export const organization = pgTable('organization', {
@@ -144,6 +150,13 @@ export const organization = pgTable('organization', {
   dailyReminder: boolean('daily_reminder').notNull().default(true),
   // Local day it last went out, so it is sent once a day at most.
   reminderSentOn: date('reminder_sent_on'),
+  // Chosen during onboarding or in settings. Null = not chosen yet.
+  phoneSetup: phoneSetupEnum('phone_setup'),
+  // Null while the setup wizard is open. The default only fills the rows
+  // that existed when the column was added; createOrganization inserts null.
+  onboardingCompletedAt: timestamp('onboarding_completed_at', {
+    withTimezone: true,
+  }).defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
     .notNull(),

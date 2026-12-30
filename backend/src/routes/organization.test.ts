@@ -16,6 +16,8 @@ const orgResponse: OrganizationResponse = {
   plan: null,
   role: 'owner',
   dailyReminder: true,
+  phoneSetup: null,
+  onboardingCompletedAt: null,
   hours: [{ dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' }],
 }
 const validInput = {
@@ -29,6 +31,10 @@ describe('/api/organization', () => {
     service.createOrganization.mockResolvedValue(orgResponse)
     service.getOrganization.mockResolvedValue(orgResponse)
     service.updateOrganization.mockResolvedValue(orgResponse)
+    service.completeOnboarding.mockResolvedValue({
+      ...orgResponse,
+      onboardingCompletedAt: '2026-12-30T15:00:00.000Z',
+    })
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -154,6 +160,33 @@ describe('/api/organization', () => {
       })
     })
 
+    it('saves the phone setup choice', async () => {
+      mockLoggedIn()
+      const membership = { id: 'org_1', name: 'R', role: 'owner' as const }
+      service.getMembershipForUser.mockResolvedValue(membership)
+      const res = await request(app)
+        .patch('/api/organization')
+        .send({ phoneSetup: 'business_number' })
+      expect(res.status).toBe(200)
+      expect(service.updateOrganization).toHaveBeenCalledWith(membership, {
+        phoneSetup: 'business_number',
+      })
+    })
+
+    it('400 on an unknown phone setup', async () => {
+      mockLoggedIn()
+      service.getMembershipForUser.mockResolvedValue({
+        id: 'org_1',
+        name: 'R',
+        role: 'owner',
+      })
+      const res = await request(app)
+        .patch('/api/organization')
+        .send({ phoneSetup: 'pigeon' })
+      expect(res.status).toBe(400)
+      expect(service.updateOrganization).not.toHaveBeenCalled()
+    })
+
     it('updates the organization from the membership, not the body', async () => {
       mockLoggedIn()
       const membership = { id: 'org_1', name: 'R', role: 'admin' as const }
@@ -165,6 +198,42 @@ describe('/api/organization', () => {
       expect(service.updateOrganization).toHaveBeenCalledWith(membership, {
         name: 'Nouveau',
       })
+    })
+  })
+
+  describe('POST /onboarding/complete', () => {
+    const url = '/api/organization/onboarding/complete'
+
+    it('401 without a session', async () => {
+      expect((await request(app).post(url)).status).toBe(401)
+      expect(service.completeOnboarding).not.toHaveBeenCalled()
+    })
+
+    it('404 before the business exists', async () => {
+      mockLoggedIn()
+      expect((await request(app).post(url)).status).toBe(404)
+      expect(service.completeOnboarding).not.toHaveBeenCalled()
+    })
+
+    it('403 for a plain member', async () => {
+      mockLoggedIn()
+      service.getMembershipForUser.mockResolvedValue({
+        id: 'org_1',
+        name: 'R',
+        role: 'member',
+      })
+      expect((await request(app).post(url)).status).toBe(403)
+      expect(service.completeOnboarding).not.toHaveBeenCalled()
+    })
+
+    it("completes the session user's organization", async () => {
+      mockLoggedIn('user_1')
+      const membership = { id: 'org_1', name: 'R', role: 'owner' as const }
+      service.getMembershipForUser.mockResolvedValue(membership)
+      const res = await request(app).post(url).send({ id: 'org_other' })
+      expect(res.status).toBe(200)
+      expect(res.body.onboardingCompletedAt).toBe('2026-12-30T15:00:00.000Z')
+      expect(service.completeOnboarding).toHaveBeenCalledWith(membership)
     })
   })
 })

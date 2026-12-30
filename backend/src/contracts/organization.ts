@@ -3,6 +3,9 @@ import { HH_MM, toMinutes } from '../lib/time.js'
 
 export const membershipRoles = ['owner', 'admin', 'member'] as const
 export const plans = ['base', 'pro'] as const
+// forward = keeps his cell, missed calls forward to us.
+// business_number = publishes the number we gave him.
+export const phoneSetups = ['forward', 'business_number'] as const
 
 const timeSchema = z.string().regex(HH_MM, 'Time must be HH:MM (24h)')
 
@@ -42,6 +45,7 @@ export const updateOrganizationInputSchema = z
     name: organizationNameSchema.optional(),
     hours: businessHoursSchema.optional(),
     dailyReminder: z.boolean().optional(),
+    phoneSetup: z.enum(phoneSetups).optional(),
   })
   .refine(
     (input) => Object.values(input).some((value) => value !== undefined),
@@ -56,6 +60,9 @@ export const organizationResponseSchema = z.object({
   role: z.enum(membershipRoles),
   // End-of-day SMS asking for the calls he answered himself.
   dailyReminder: z.boolean(),
+  phoneSetup: z.enum(phoneSetups).nullable(),
+  // null while the setup wizard isn't finished.
+  onboardingCompletedAt: z.string().nullable(),
   hours: z.array(
     z.object({
       dayOfWeek: z.number().int(),
@@ -74,3 +81,5 @@ export type UpdateOrganizationInput = z.infer<
 >
 export type OrganizationResponse = z.infer<typeof organizationResponseSchema>
 export type MembershipRole = (typeof membershipRoles)[number]
+export type PhoneSetup = (typeof phoneSetups)[number]
+export type Plan = (typeof plans)[number]

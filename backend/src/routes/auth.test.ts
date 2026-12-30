@@ -9,6 +9,7 @@ vi.mock('../services/organization.service.js')
 describe('auth', () => {
   beforeEach(() => {
     vi.mocked(organizationService.getMembershipForUser).mockResolvedValue(null)
+    vi.mocked(organizationService.getMeOrganization).mockResolvedValue(null)
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -39,23 +40,24 @@ describe('auth', () => {
       organization: null,
     })
     expect(getSession).toHaveBeenCalledOnce()
-    expect(organizationService.getMembershipForUser).toHaveBeenCalledWith(
-      'user_1',
-    )
+    expect(organizationService.getMeOrganization).toHaveBeenCalledWith('user_1')
   })
 
-  it('GET /api/me includes the organization after onboarding', async () => {
-    mockLoggedIn()
-    vi.mocked(organizationService.getMembershipForUser).mockResolvedValue({
-      id: 'org_1',
-      name: 'Rénovations Tremblay',
-      role: 'owner',
-    })
-    const res = await request(app).get('/api/me')
-    expect(res.body.organization).toEqual({
-      id: 'org_1',
-      name: 'Rénovations Tremblay',
-      role: 'owner',
-    })
-  })
+  it.each([true, false])(
+    'GET /api/me includes the organization (wizard finished: %s)',
+    async (onboardingCompleted) => {
+      mockLoggedIn()
+      const organization = {
+        id: 'org_1',
+        name: 'Rénovations Tremblay',
+        role: 'owner' as const,
+        onboardingCompleted,
+      }
+      vi.mocked(organizationService.getMeOrganization).mockResolvedValue(
+        organization,
+      )
+      const res = await request(app).get('/api/me')
+      expect(res.body.organization).toEqual(organization)
+    },
+  )
 })

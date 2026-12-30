@@ -63,6 +63,7 @@ describe('/api/leads', () => {
     leads.listLeadsForOrg.mockResolvedValue({ leads: [], nextCursor: null })
     leads.getLeadSummary.mockResolvedValue({
       monthCount: 3,
+      missedCallsMonth: 2,
       byStatus: { new: 1, contacted: 1, won: 1, lost: 0 },
     })
     leads.updateLeadForOrg.mockResolvedValue({ ...leadResponse, status: 'won' })

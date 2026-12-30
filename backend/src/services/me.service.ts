@@ -1,6 +1,6 @@
 import type { MeResponse } from '../contracts/me.js'
 import type { AuthUser } from '../lib/auth.js'
-import { getMembershipForUser } from './organization.service.js'
+import { getMeOrganization } from './organization.service.js'
 
 export async function getMe(user: AuthUser): Promise<MeResponse> {
   return {
@@ -8,6 +8,6 @@ export async function getMe(user: AuthUser): Promise<MeResponse> {
     email: user.email,
     name: user.name,
     emailVerified: user.emailVerified,
-    organization: await getMembershipForUser(user.id),
+    organization: await getMeOrganization(user.id),
   }
 }

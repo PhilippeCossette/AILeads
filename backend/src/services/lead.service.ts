@@ -153,11 +153,11 @@ export async function getLeadSummary(
 ): Promise<LeadSummaryResponse> {
   const count = (condition: SQL) =>
     sql<number>`count(${lead.id}) filter (where ${condition})`.mapWith(Number)
+  const thisMonth = sql`${lead.createdAt} >= date_trunc('month', now() at time zone ${organization.timezone}) at time zone ${organization.timezone}`
   const [row] = await db
     .select({
-      monthCount: count(
-        sql`${lead.createdAt} >= date_trunc('month', now() at time zone ${organization.timezone}) at time zone ${organization.timezone}`,
-      ),
+      monthCount: count(thisMonth),
+      missedCallsMonth: count(sql`${thisMonth} and ${lead.source} = 'phone'`),
       new: count(sql`${lead.status} = 'new'`),
       contacted: count(sql`${lead.status} = 'contacted'`),
       won: count(sql`${lead.status} = 'won'`),
@@ -170,6 +170,7 @@ export async function getLeadSummary(
   if (!row) throw new HttpError(404, 'No organization')
   return {
     monthCount: row.monthCount,
+    missedCallsMonth: row.missedCallsMonth,
     byStatus: {
       new: row.new,
       contacted: row.contacted,

@@ -50,6 +50,13 @@
       "when": 1798666416979,
       "tag": "0006_smiling_micromacro",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798673810619,
+      "tag": "0007_neat_agent_zero",
+      "breakpoints": true
     }
   ]
 }
