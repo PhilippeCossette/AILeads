@@ -129,10 +129,16 @@ export async function processVoicemail(callSid: string): Promise<void> {
     return {
       completed,
       to: current.callerPhone,
-      reply:
-        open && current.firstSmsDueAt !== null
-          ? voicemailReply({ businessName: org.name, missing, danger })
-          : null,
+      reply: open
+        ? voicemailReply({
+            businessName: org.name,
+            // Already texted (standard first SMS, or a conversation in
+            // progress): the conversation asks for what is missing.
+            missing: current.firstSmsDueAt === null ? [] : missing,
+            // A danger word always gets the 911 warning, whatever was sent.
+            danger,
+          })
+        : null,
     }
   })
   if (!outcome) return
