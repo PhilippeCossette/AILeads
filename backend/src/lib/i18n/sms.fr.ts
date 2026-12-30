@@ -24,7 +24,7 @@ export const smsFr = {
     "L'appel peut être enregistré. Pour refuser, appuyez sur le 9.",
 
   defaultVoicemailGreeting: ({ businessName }: Business) =>
-    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre adresse et décrivez les travaux dont vous avez besoin. Nous vous enverrons ensuite un texto.`,
+    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur et la raison des travaux. Nous vous enverrons ensuite un texto.`,
 
   // The caller refused the recording, so there is no voicemail either.
   missedWithoutVoicemail: ({ businessName }: Business) =>
@@ -35,7 +35,7 @@ export const smsFr = {
     `${businessName} n'a pas pu répondre à votre appel. Comme votre numéro est masqué, nous ne pouvons pas vous texter. Veuillez rappeler en affichant votre numéro. Merci, au revoir.`,
 
   firstMessage: ({ businessName }: Business) =>
-    `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom et de quoi avez-vous besoin? Répondez ARRÊT pour ne plus recevoir de messages.`,
+    `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom, votre secteur et la raison des travaux? Répondez ARRÊT pour ne plus recevoir de messages.`,
 
   // Added before the first AI reply when the caller texted without calling.
   aiNotice: ({ businessName }: Business) =>
