@@ -28,6 +28,7 @@ export const fr = {
     closesAfterOpens: 'L’heure de fermeture doit être après l’ouverture.',
     phone: 'Entrez un numéro à 10 chiffres, par exemple 514 555-1234.',
     code: 'Le code contient 6 chiffres.',
+    textMax: (max: number) => `Maximum ${max} caractères.`,
     greetingMax: (max: number) => `Maximum ${max} caractères.`,
   },
   auth: {
@@ -187,7 +188,7 @@ export const fr = {
     greetingSaved: 'Message d’accueil enregistré.',
     alertSection: 'Cellulaire pour les alertes',
     alertDescription:
-      'Nous vous texterons le résumé de chaque demande à ce numéro.',
+      'Nous vous texterons le résumé de chaque demande à ce numéro. Une fois vérifié, textez ou appelez votre numéro de transfert depuis ce cellulaire pour ajouter une demande vous-même.',
     alertPhoneLabel: 'Votre cellulaire',
     alertPhonePlaceholder: '514 555-1234',
     sendCode: 'Envoyer le code',
@@ -232,6 +233,48 @@ export const fr = {
     fromCaller: 'Client',
     fromAssistant: 'Assistant',
     receivedOn: (date: string) => `Reçue le ${date}`,
+    addedOn: (date: string) => `Ajoutée le ${date}`,
+    edit: 'Modifier',
+    editTitle: 'Modifier la demande',
+    updated: 'Demande mise à jour.',
+  },
+  leadForm: {
+    add: 'Ajouter une demande',
+    byVoice: 'Par la voix',
+    byHand: 'Manuellement',
+    title: 'Nouvelle demande',
+    phone: 'Téléphone du client',
+    phonePlaceholder: '514 555-1234',
+    phoneLocked:
+      'Le numéro ne peut pas être modifié pendant la conversation par texto.',
+    callbackPlaceholder: 'Demain matin',
+    urgent: 'Urgent',
+    toCheckArea: 'À vérifier : ce secteur n’est pas reconnu.',
+    toCheckTime: 'À vérifier : ce moment est passé ou semble impossible.',
+    created: 'Demande ajoutée.',
+    invalidPhone: 'Entrez un numéro de téléphone canadien.',
+    conversationOpen:
+      'Une conversation par texto est en cours. Réessayez de changer le numéro dans quelques minutes.',
+    dictationTitle: 'Dites-nous la demande',
+    dictationHint:
+      'Nom, numéro, secteur, travaux et moment du rappel. Vous pourrez tout vérifier avant d’enregistrer.',
+    dictationNoMic:
+      'Votre navigateur ne permet pas la dictée ici. Écrivez la demande, ou utilisez le micro de votre clavier.',
+    dictationLabel: 'Votre demande',
+    dictationPlaceholder:
+      'Marie à Laval, fuite sous l’évier, 514 555-1234, rappeler demain matin',
+    micStart: 'Parler',
+    micStop: 'Arrêter',
+    micListening: 'Nous vous écoutons…',
+    micBlocked:
+      'Le micro est bloqué. Autorisez-le dans votre navigateur, ou écrivez la demande.',
+    micError: 'La dictée ne fonctionne pas. Écrivez la demande.',
+    fill: 'Remplir la demande',
+    filling: 'Lecture…',
+    filled: 'Vérifiez les détails, puis enregistrez.',
+    draftError:
+      'Nous n’avons pas pu lire votre demande. Remplissez le formulaire ci-dessous.',
+    draftTooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
   },
   leads: {
     // French uses the singular for 0 and 1.
@@ -283,6 +326,11 @@ export const fr = {
     account: 'Mon compte',
     business: 'Mon entreprise',
     danger: 'Zone dangereuse',
+    reminder: 'Rappel de fin de journée',
+    reminderDescription:
+      'À la fermeture, nous vous textons pour vous rappeler d’ajouter les appels auxquels vous avez répondu. Répondez au texto avec les détails pour créer la demande.',
+    reminderLabel: 'Recevoir le rappel les jours ouvrables',
+    reminderError: 'Impossible de changer ce réglage. Veuillez réessayer.',
     nameSection: 'Nom',
     emailSection: 'Adresse courriel',
     currentEmail: (email: string) => `Adresse actuelle : ${email}`,

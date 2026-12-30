@@ -4,8 +4,10 @@ import {
   Outlet,
   createFileRoute,
   redirect,
+  useLocation,
   useNavigate,
 } from '@tanstack/react-router'
+import { AddLeadButton } from '#/components/add-lead-button'
 import { Button } from '#/components/ui/button'
 import { isUnauthorized } from '#/lib/api'
 import { authClient } from '#/lib/auth-client'
@@ -36,7 +38,11 @@ export const Route = createFileRoute('/_authed')({
   component: AuthedLayout,
 })
 
+// Pages where the « + » button would be in the way.
+const WITHOUT_ADD_BUTTON = ['/onboarding', '/leads/new']
+
 function AuthedLayout() {
+  const { pathname } = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: me } = useQuery(meQuery)
@@ -46,6 +52,9 @@ function AuthedLayout() {
     queryClient.clear()
     await navigate({ to: '/auth', search: { mode: 'login' } })
   }
+
+  const showAddButton =
+    Boolean(me?.organization) && !WITHOUT_ADD_BUTTON.includes(pathname)
 
   return (
     <div className="min-h-svh">
@@ -70,9 +79,10 @@ function AuthedLayout() {
           </Button>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-3xl p-4 sm:p-8">
+      <main className="mx-auto w-full max-w-3xl p-4 pb-28 sm:p-8 sm:pb-28">
         <Outlet />
       </main>
+      {showAddButton && <AddLeadButton />}
     </div>
   )
 }

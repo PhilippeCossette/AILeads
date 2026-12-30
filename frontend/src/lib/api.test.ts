@@ -3,8 +3,10 @@ import {
   API_URL,
   ApiError,
   callToRecordGreeting,
+  createLead,
   createOrganization,
   deleteLead,
+  draftLead,
   getLeadSummary,
   getMe,
   getOrganization,
@@ -132,6 +134,30 @@ describe('api', () => {
     expect(String(input)).toBe(`${API_URL}/leads/a%2Fb`)
     expect(init?.method).toBe('PATCH')
     expect(init?.body).toBe(JSON.stringify({ status: 'contacted' }))
+  })
+
+  it('createLead and draftLead: POST JSON body', async () => {
+    const fetchMock = mockFetch(Response.json({}))
+    const input = {
+      callerPhone: '514 555-1234',
+      callerName: null,
+      address: null,
+      jobDescription: null,
+      callbackTime: null,
+      urgent: false,
+    }
+    await createLead(input)
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`${API_URL}/leads`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify(input))
+
+    const draftMock = mockFetch(Response.json({}))
+    await draftLead({ text: 'Marie à Laval' })
+    const [draftUrl, draftInit] = draftMock.mock.calls[0] ?? []
+    expect(String(draftUrl)).toBe(`${API_URL}/leads/draft`)
+    expect(draftInit?.method).toBe('POST')
+    expect(draftInit?.body).toBe(JSON.stringify({ text: 'Marie à Laval' }))
   })
 
   it('deleteLead: DELETE, handles 204 No Content', async () => {

@@ -53,7 +53,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Toaster richColors position="top-center" />
         <TanStackDevtools
           config={{
-            position: 'bottom-right',
+            position: 'bottom-left',
           }}
           plugins={[
             {

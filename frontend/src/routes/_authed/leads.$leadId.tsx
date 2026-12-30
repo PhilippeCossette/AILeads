@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Link,
   createFileRoute,
@@ -6,17 +7,20 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import type { LeadResponse } from 'backend/src/contracts/lead'
+import { toast } from 'sonner'
 import { FormAlert } from '#/components/form/form-alert'
 import { DeleteLeadDialog } from '#/components/leads/delete-lead-dialog'
+import { LeadForm } from '#/components/leads/lead-form'
 import { Transcript } from '#/components/leads/transcript'
 import { LeadBadges } from '#/components/leads/lead-badges'
 import { LeadStatusSelect } from '#/components/leads/lead-status-select'
 import { PageSection } from '#/components/page-section'
 import { Button } from '#/components/ui/button'
-import { ApiError, leadVoicemailUrl } from '#/lib/api'
+import { ApiError, leadVoicemailUrl, updateLead } from '#/lib/api'
+import { toLeadChanges } from '#/lib/forms/lead'
 import { t } from '#/lib/i18n'
 import { formatPhoneNumber, telHref } from '#/lib/phone'
-import { leadQuery } from '#/lib/queries'
+import { leadKeys, leadQuery } from '#/lib/queries'
 
 // Opened from the lead summary SMS (mobile first).
 export const Route = createFileRoute('/_authed/leads/$leadId')({
@@ -80,6 +84,9 @@ function BackLink() {
 }
 
 function LeadDetails({ lead }: { lead: LeadResponse }) {
+  const [editing, setEditing] = useState(false)
+  const createdOn = dateFormat.format(new Date(lead.createdAt))
+  const manual = lead.source === 'manual'
   const name = lead.callerName ?? formatPhoneNumber(lead.callerPhone)
   const rows = [
     { label: t.lead.name, value: lead.callerName },
@@ -96,7 +103,7 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
           <LeadBadges {...lead} />
         </div>
         <p className="text-muted-foreground text-sm">
-          {t.lead.receivedOn(dateFormat.format(new Date(lead.createdAt)))}
+          {manual ? t.lead.addedOn(createdOn) : t.lead.receivedOn(createdOn)}
         </p>
         <Button asChild size="lg" className="mt-2 self-start">
           <a href={telHref(lead.callerPhone)}>
@@ -108,16 +115,27 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
         </div>
       </div>
 
-      <PageSection title={t.lead.title}>
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
-          {rows.map((row) => (
-            <div key={row.label} className="contents">
-              <dt className="text-muted-foreground text-sm">{row.label}</dt>
-              <dd>{row.value ?? t.lead.notGiven}</dd>
-            </div>
-          ))}
-        </dl>
-      </PageSection>
+      {editing ? (
+        <EditLead lead={lead} onClose={() => setEditing(false)} />
+      ) : (
+        <PageSection title={t.lead.title}>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_1fr] sm:gap-x-6">
+            {rows.map((row) => (
+              <div key={row.label} className="contents">
+                <dt className="text-muted-foreground text-sm">{row.label}</dt>
+                <dd>{row.value ?? t.lead.notGiven}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button
+            variant="outline"
+            className="self-start"
+            onClick={() => setEditing(true)}
+          >
+            {t.lead.edit}
+          </Button>
+        </PageSection>
+      )}
 
       {lead.hasVoicemail && (
         <PageSection
@@ -141,33 +159,61 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
         </PageSection>
       )}
 
-      <PageSection title={t.lead.conversation}>
-        {lead.messages.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t.lead.noMessages}</p>
-        ) : (
-          <ol className="flex flex-col gap-3">
-            {lead.messages.map((message, index) => (
-              <li
-                key={`${message.createdAt}-${index}`}
-                className={
-                  message.direction === 'inbound'
-                    ? 'bg-muted mr-8 rounded-lg p-3'
-                    : 'bg-primary text-primary-foreground ml-8 rounded-lg p-3'
-                }
-              >
-                <span className="block text-xs opacity-70">
-                  {message.direction === 'inbound'
-                    ? t.lead.fromCaller
-                    : t.lead.fromAssistant}
-                </span>
-                <span className="whitespace-pre-line">{message.body}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </PageSection>
+      {/* A lead he added himself has no conversation. */}
+      {!manual && (
+        <PageSection title={t.lead.conversation}>
+          {lead.messages.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t.lead.noMessages}</p>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {lead.messages.map((message, index) => (
+                <li
+                  key={`${message.createdAt}-${index}`}
+                  className={
+                    message.direction === 'inbound'
+                      ? 'bg-muted mr-8 rounded-lg p-3'
+                      : 'bg-primary text-primary-foreground ml-8 rounded-lg p-3'
+                  }
+                >
+                  <span className="block text-xs opacity-70">
+                    {message.direction === 'inbound'
+                      ? t.lead.fromCaller
+                      : t.lead.fromAssistant}
+                  </span>
+                  <span className="whitespace-pre-line">{message.body}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </PageSection>
+      )}
 
       <DeleteLeadDialog leadId={lead.id} />
     </>
+  )
+}
+
+function EditLead({
+  lead,
+  onClose,
+}: {
+  lead: LeadResponse
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
+  return (
+    <PageSection title={t.lead.editTitle}>
+      <LeadForm
+        lead={lead}
+        onCancel={onClose}
+        onSubmit={async (values) => {
+          const updated = await updateLead(lead.id, toLeadChanges(values, lead))
+          queryClient.setQueryData(leadQuery(lead.id).queryKey, updated)
+          toast.success(t.lead.updated)
+          onClose()
+          await queryClient.invalidateQueries({ queryKey: leadKeys.lists })
+        }}
+      />
+    </PageSection>
   )
 }

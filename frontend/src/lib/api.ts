@@ -1,5 +1,8 @@
 import type { ErrorResponse } from 'backend/src/contracts/error'
 import type {
+  CreateLeadInput,
+  LeadDraft,
+  LeadDraftInput,
   LeadListQuery,
   LeadListResponse,
   LeadResponse,
@@ -136,6 +139,13 @@ export const getLeadSummary = () =>
 
 export const getLead = (leadId: string) =>
   request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`)
+
+export const createLead = (input: CreateLeadInput) =>
+  request<LeadResponse>('/leads', { method: 'POST', body: input })
+
+// AI reads what he said. Saves nothing.
+export const draftLead = (input: LeadDraftInput) =>
+  request<LeadDraft>('/leads/draft', { method: 'POST', body: input })
 
 export const updateLead = (leadId: string, input: UpdateLeadInput) =>
   request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`, {

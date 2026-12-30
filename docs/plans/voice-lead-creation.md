@@ -1,6 +1,6 @@
 # Plan: Add and edit leads, by hand or by voice
 
-Status: **approved on 2026-12-29, being built.**
+Status: **built on 2026-12-29. Real-phone tests still to do (step 14).**
 
 ## Goal
 
@@ -84,9 +84,9 @@ All use `requireAuth` + `requireOrg`. The organization always comes from the ses
 | PATCH | `/api/organization` (changed) | adds `dailyReminder` | `OrganizationResponse` |
 
 - **`LeadDraft`:** `callerName`, `callerPhone`, `address`, `jobDescription`, `callbackTime` (all nullable), `urgent`, `toCheck: ('address' | 'callbackTime')[]`.
-- **`CreateLeadInput`:** `callerPhone` (required, any common Canadian format), the other fields nullable with length limits, `urgent`, `status`.
+- **`CreateLeadInput`:** `callerPhone` (required, any common Canadian format), the other fields nullable with length limits, `urgent`. The status is always « Contactée » at first.
 - **`LeadResponse` and `LeadListItem`:** add `source`.
-- **Errors:** draft: 429 after 20 per 10 minutes per organization, 502 if AI fails. Create and edit: 400 for a non-Canadian phone number.
+- **Errors:** draft: 429 after 20 per 10 minutes per organization, 502 if AI fails. Create and edit: 400 for a non-Canadian phone number. Edit: 409 for a new phone number while the assistant is texting that customer.
 
 ### Twilio webhooks (existing, signature required)
 
@@ -129,21 +129,21 @@ All use `requireAuth` + `requireOrg`. The organization always comes from the ses
 Each part can be used on its own and gets its own commit.
 
 **Backend**
-1. [ ] Schema; generate the migration, show the SQL, ask before running it on the dev branch.
-2. [ ] `findRecentLead` ignores manual leads.
-3. [ ] Contracts, `POST /api/leads`, `PATCH /api/leads/:leadId` + tests.
-4. [ ] Draft service, rate limit, `POST /api/leads/draft` + tests. About 10 French examples through the real AI (a few cents).
-5. [ ] Leads by text + tests.
-6. [ ] Leads by phone + tests.
-7. [ ] Daily reminder and its setting + tests.
+1. [x] Schema; generate the migration, show the SQL, ask before running it on the dev branch.
+2. [x] `findRecentLead` ignores manual leads.
+3. [x] Contracts, `POST /api/leads`, `PATCH /api/leads/:leadId` + tests.
+4. [x] Draft service, rate limit, `POST /api/leads/draft` + tests. About 10 French examples through the real AI (a few cents).
+5. [x] Leads by text + tests.
+6. [x] Leads by phone + tests.
+7. [x] Daily reminder and its setting + tests.
 
 **Frontend**
-8. [ ] `api.ts` functions, French texts, lead form.
-9. [ ] « + » button, menu, « Manuellement » page.
-10. [ ] « Modifier » on the lead's page.
-11. [ ] Dictation, « Par la voix ».
-12. [ ] Reminder setting.
-13. [ ] Docs, then `pnpm typecheck && pnpm lint && pnpm test`.
+8. [x] `api.ts` functions, French texts, lead form.
+9. [x] « + » button, menu, « Manuellement » page.
+10. [x] « Modifier » on the lead's page.
+11. [x] Dictation, « Par la voix ».
+12. [x] Reminder setting.
+13. [x] Docs, then `pnpm typecheck && pnpm lint && pnpm test`.
 14. [ ] Real tests: add, edit, text, call, reminder, dictation on his phone.
 
 ## Tests to add
@@ -160,7 +160,7 @@ Each part can be used on its own and gets its own commit.
 
 ## Open questions
 
-1. **Reminder:** one text at the end of the day instead of one per answered call. Recommended: yes, it is the only version that works with his private number.
-2. **Do manual leads count toward the 100 / 300 monthly leads?** Recommended: no. The dashboard's monthly count would still include them.
+1. **Reminder (approved):** one text at the end of the day instead of one per answered call.
+2. **Do manual leads count toward the 100 / 300 monthly leads?** No (approved). The dashboard's monthly count would still include them.
 3. **Hearing his own greeting:** today he can call his Twilio number from his cell to hear it. After section 4 that call becomes dictation. He can still hear it by calling from another phone, or listen to his recording in « Mon numéro ».
 4. **Testing dictation on a phone needs HTTPS.** The ngrok tunnel only covers the backend. Test on the computer first.

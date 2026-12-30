@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useId } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ChangeEmailForm } from '#/components/account/change-email-form'
@@ -9,7 +9,9 @@ import { NameForm } from '#/components/account/name-form'
 import { FormAlert } from '#/components/form/form-alert'
 import { OrganizationForm } from '#/components/organization/organization-form'
 import { PageSection } from '#/components/page-section'
+import { Label } from '#/components/ui/label'
 import { Separator } from '#/components/ui/separator'
+import { Switch } from '#/components/ui/switch'
 import { updateOrganization } from '#/lib/api'
 import { authErrorMessage } from '#/lib/auth-errors'
 import { t } from '#/lib/i18n'
@@ -77,12 +79,51 @@ function SettingsPage() {
         <BusinessSettings />
       </PageSection>
 
+      <PageSection
+        title={t.settings.reminder}
+        description={t.settings.reminderDescription}
+      >
+        <DailyReminderSwitch />
+      </PageSection>
+
       <PageSection title={t.settings.danger}>
         <p className="text-muted-foreground text-sm">
           {t.settings.deleteDescription}
         </p>
         <DeleteAccountDialog />
       </PageSection>
+    </div>
+  )
+}
+
+function DailyReminderSwitch() {
+  const id = useId()
+  const queryClient = useQueryClient()
+  const org = useQuery(organizationQuery)
+  const mutation = useMutation({
+    mutationFn: (dailyReminder: boolean) =>
+      updateOrganization({ dailyReminder }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(organizationQuery.queryKey, updated)
+      toast.success(t.common.saved)
+    },
+    onError: () => toast.error(t.settings.reminderError),
+  })
+
+  if (org.isPending) return <p className="text-sm">{t.common.loading}</p>
+  if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
+
+  return (
+    <div className="flex items-center gap-3">
+      <Switch
+        id={id}
+        checked={
+          mutation.isPending ? mutation.variables : org.data.dailyReminder
+        }
+        disabled={mutation.isPending}
+        onCheckedChange={(checked) => mutation.mutate(checked)}
+      />
+      <Label htmlFor={id}>{t.settings.reminderLabel}</Label>
     </div>
   )
 }

@@ -7,7 +7,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 ## Must do before launch
 
 - [ ] **Twilio and AI work runs in-process, not in a job queue.**
-  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` and the first SMS sweep `startFirstSmsSweep()` in `backend/src/services/first-sms.service.ts` (`setInterval`).
+  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` the first SMS sweep `startFirstSmsSweep()` in `backend/src/services/first-sms.service.ts` and the end-of-day reminder `startDailyReminderSweep()` in `backend/src/services/daily-reminder.service.ts` (`setInterval`).
   - Risk: a server restart mid-turn loses that reply. With several server instances, every instance runs the sweep (the summary is still sent once thanks to `summary_sent_at`, but work is duplicated).
   - Done when: a durable queue (e.g. pg-boss on Neon, or the host's queue) runs these jobs with retries, and the sweep runs once per cluster.
   - When: before the first real user.
@@ -25,7 +25,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **No usage counting or 120% pause.**
   - Every missed call / text-in creates a lead with no limit.
-  - Done when: leads are counted per billing period, the 80 / 100 / 120% emails and banners exist, and at 120% the caller gets the single fixed SMS with no AI (see `docs/PRD.md` → Usage limits).
+  - Done when: leads are counted per billing period (only `lead.source = 'phone'`, not the ones he adds himself), the 80 / 100 / 120% emails and banners exist, and at 120% the caller gets the single fixed SMS with no AI (see `docs/PRD.md` → Usage limits).
   - When: billing feature.
 
 - [ ] **Law 25: Anthropic and Twilio process caller data outside Quebec.**
@@ -63,7 +63,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - When: billing feature.
 
 - [ ] **Rate limits are kept in memory.**
-  - Where: Better Auth `rateLimit` in `backend/src/lib/auth.ts`.
+  - Where: Better Auth `rateLimit` in `backend/src/lib/auth.ts`, and `createRateLimit` in `backend/src/lib/rate-limit.ts` (AI lead drafts).
   - Done when: in production, rate limits use the database or Redis, so they work with more than one server instance and survive restarts.
   - Also: Better Auth limits per client IP. Behind a proxy/load balancer, configure `advanced.ipAddress` (trusted `x-forwarded-for`) or every user shares one limit.
   - When: before deploying.
@@ -80,6 +80,11 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - Done when: it is in the privacy policy and the Law 25 transfer assessment, Twilio's AI terms are reviewed, its quality is checked on real Quebec calls, and its price is confirmed (Twilio lists real-time transcription at $0.027 per minute).
   - When: before launch.
 
+- [ ] **Dictation in the app may send his voice to Google or Apple.**
+  - Where: `frontend/src/hooks/use-dictation.ts` uses the browser's own speech recognition. The app never receives the audio, but the browser may send it to its maker. What he says about a customer is then read by Claude.
+  - Done when: it is in the privacy policy, and it was tried on a real iPhone and Android (needs HTTPS).
+  - When: before launch.
+
 - [ ] **Callers are not told that AI analyses their voicemail.**
   - Where: `defaultVoicemailGreeting` in `backend/src/lib/i18n/sms.fr.ts`, and any greeting the user types or records. The recording notice was removed on 2026-12-29.
   - Done when: a Quebec lawyer says whether Law 25 requires telling callers (in the greeting, the first text or the privacy policy), and it is done.
@@ -87,7 +92,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **No automated tests for the call flow's database steps.**
   - Where: `call-flow`, `first-sms` and `voicemail` services in `backend/src/services/`. The rules, TwiML and routes are tested; the database steps (one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
-  - Done when: those checks are in the test suite (e.g. PGlite as a dev dependency).
+  - Done when: those checks are in the test suite. The tool is ready: `createTestDb()` in `backend/src/test/db.ts`, used by `owner-lead.test.ts`.
   - When: before launch.
 
 ## Later (after launch is fine)

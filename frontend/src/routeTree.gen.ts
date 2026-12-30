@@ -19,6 +19,7 @@ import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboardin
 import { Route as AuthedPhoneRouteImport } from './routes/_authed/phone'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedLeadsLeadIdRouteImport } from './routes/_authed/leads.$leadId'
+import { Route as AuthedLeadsNewRouteImport } from './routes/_authed/leads.new'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -69,6 +70,11 @@ const AuthedLeadsLeadIdRoute = AuthedLeadsLeadIdRouteImport.update({
   path: '/leads/$leadId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedLeadsNewRoute = AuthedLeadsNewRouteImport.update({
+  id: '/leads/new',
+  path: '/leads/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/phone': typeof AuthedPhoneRoute
   '/settings': typeof AuthedSettingsRoute
   '/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/leads/new': typeof AuthedLeadsNewRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
   '/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/leads/new': typeof AuthedLeadsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/_authed/leads/new': typeof AuthedLeadsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/phone'
     | '/settings'
     | '/leads/$leadId'
+    | '/leads/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/'
     | '/leads/$leadId'
+    | '/leads/new'
   id:
     | '__root__'
     | '/_authed'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authed/settings'
     | '/_authed/'
     | '/_authed/leads/$leadId'
+    | '/_authed/leads/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -222,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedLeadsLeadIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/leads/new': {
+      id: '/_authed/leads/new'
+      path: '/leads/new'
+      fullPath: '/leads/new'
+      preLoaderRoute: typeof AuthedLeadsNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -231,6 +250,7 @@ interface AuthedRouteChildren {
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedLeadsLeadIdRoute: typeof AuthedLeadsLeadIdRoute
+  AuthedLeadsNewRoute: typeof AuthedLeadsNewRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -239,6 +259,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedLeadsLeadIdRoute: AuthedLeadsLeadIdRoute,
+  AuthedLeadsNewRoute: AuthedLeadsNewRoute,
 }
 
 const AuthedRouteWithChildren =
