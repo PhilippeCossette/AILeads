@@ -11,7 +11,6 @@ export default defineConfig({
       TWILIO_ACCOUNT_SID: 'ACtest',
       TWILIO_AUTH_TOKEN: 'test-twilio-token',
       PUBLIC_API_URL: 'https://api.test',
-      DEEPGRAM_API_KEY: 'test-deepgram-key',
       ANTHROPIC_API_KEY: 'test-anthropic-key',
       ANTHROPIC_MODEL: 'test-model',
     },

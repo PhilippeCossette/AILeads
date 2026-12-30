@@ -19,6 +19,7 @@ export async function getPhoneNumberSettings(
       alertPhone: organization.alertPhone,
       alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
       voicemailGreeting: organization.voicemailGreeting,
+      greetingRecordingId: organization.greetingAudioId,
       e164: phoneNumber.e164,
       numberCreatedAt: phoneNumber.createdAt,
     })
@@ -35,6 +36,7 @@ export async function getPhoneNumberSettings(
       ? { e164: row.alertPhone, verified: row.alertPhoneVerifiedAt !== null }
       : null,
     voicemailGreeting: row.voicemailGreeting,
+    greetingRecordingId: row.greetingRecordingId,
     defaultVoicemailGreeting: smsFr.defaultVoicemailGreeting({
       businessName: row.name,
     }),

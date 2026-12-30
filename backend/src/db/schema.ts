@@ -337,9 +337,10 @@ export const phoneCall = pgTable(
     callerPhone: text('caller_phone'), // null = hidden caller ID
     recordingConsent: recordingConsentEnum('recording_consent'),
     outcome: callOutcomeEnum('outcome'),
-    // The recorded conversation, only when the caller accepted and he answered.
+    // Not used anymore (recorded conversations). Old ones are still deleted.
     recordingSid: text('recording_sid'),
     recordingDurationSeconds: integer('recording_duration_seconds'),
+    // The voicemail, filled sentence by sentence while the caller speaks.
     transcript: text('transcript'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()

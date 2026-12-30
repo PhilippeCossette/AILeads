@@ -168,7 +168,19 @@ export const fr = {
       'Pour tester : appelez votre cellulaire d’un autre téléphone et ne répondez pas.',
     greetingSection: 'Message d’accueil de la boîte vocale',
     greetingDescription:
-      'Ce message est lu par une voix québécoise quand vous ne répondez pas. Appelez votre numéro pour l’entendre.',
+      'Vos clients entendent ce message quand vous ne répondez pas. Enregistrez-le avec votre voix ou utilisez la voix intégrée.',
+    ownVoice: 'Votre voix',
+    ownVoiceIntro:
+      'Nous appelons votre cellulaire. Appuyez sur le 1, parlez après le bip, puis appuyez sur le carré (#).',
+    ownVoiceActive: 'Vos clients entendent cet enregistrement.',
+    ownVoiceCall: 'M’appeler pour enregistrer',
+    ownVoiceAgain: 'Réenregistrer',
+    ownVoiceDelete: 'Supprimer et utiliser la voix intégrée',
+    ownVoiceWaiting:
+      'Nous vous appelons. Votre enregistrement s’affichera ici dans quelques secondes après l’appel.',
+    ownVoiceSaved: 'Votre message d’accueil est enregistré.',
+    ownVoiceDeleted: 'Enregistrement supprimé.',
+    builtInVoice: 'Voix intégrée',
     greetingLabel: 'Message d’accueil',
     greetingCount: (count: number, max: number) => `${count} / ${max}`,
     greetingReset: 'Revenir au message par défaut',
@@ -192,6 +204,8 @@ export const fr = {
       invalidPhone: 'Entrez un numéro de cellulaire canadien.',
       invalidCode: 'Code invalide ou expiré.',
       tooManyCodes: 'Trop de codes envoyés. Réessayez dans quelques minutes.',
+      cellNotVerified: 'Vérifiez d’abord votre cellulaire ci-dessus.',
+      callTooSoon: 'Attendez une minute avant le prochain appel.',
     },
   },
   lead: {

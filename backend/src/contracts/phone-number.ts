@@ -41,6 +41,9 @@ export const phoneNumberResponseSchema = z.object({
   alertPhone: z.object({ e164: z.string(), verified: z.boolean() }).nullable(),
   voicemailGreeting: z.string().nullable(),
   defaultVoicemailGreeting: z.string(),
+  // Greeting in his own voice, played instead of the typed one. A new recording
+  // gets a new id. Audio: GET /api/phone-number/greeting-recording.
+  greetingRecordingId: z.uuid().nullable(),
 })
 
 export type QuebecAreaCode = (typeof quebecAreaCodes)[number]

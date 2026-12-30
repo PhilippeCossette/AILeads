@@ -8,7 +8,9 @@ import type {
 } from '../contracts/phone-number.js'
 import { currentOrg } from '../middleware/require-org.js'
 import * as alertPhoneService from '../services/alert-phone.service.js'
+import * as greetingService from '../services/greeting.service.js'
 import * as phoneNumberService from '../services/phone-number.service.js'
+import { streamRecording } from './stream-recording.js'
 
 type Params = Record<string, string>
 
@@ -66,4 +68,21 @@ export async function updateVoicemailGreeting(
       req.body.greeting,
     ),
   )
+}
+
+export async function callToRecordGreeting(req: Request, res: Response) {
+  await greetingService.callToRecordGreeting(currentOrg(req).id)
+  res.sendStatus(204)
+}
+
+export async function getGreetingRecording(req: Request, res: Response) {
+  const sid = await greetingService.getGreetingSid(currentOrg(req).id)
+  await streamRecording(sid, res)
+}
+
+export async function deleteGreetingRecording(
+  req: Request,
+  res: Response<PhoneNumberResponse>,
+) {
+  res.json(await greetingService.deleteGreetingRecording(currentOrg(req).id))
 }

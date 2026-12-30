@@ -3,6 +3,7 @@ import type { CallAnalysis } from './call-analysis.service.js'
 import {
   mergeAnalysis,
   missingDetails,
+  transcribedText,
   voicemailReply,
 } from './voicemail-rules.js'
 import type { CallFields } from './voicemail-rules.js'
@@ -23,6 +24,19 @@ const full: CallAnalysis = {
   urgent: false,
 }
 const businessName = 'Rénovations Tremblay'
+
+describe('transcribedText', () => {
+  it('reads what was said', () => {
+    expect(transcribedText('{"transcript":" allô ","confidence":0.9}')).toBe(
+      'allô',
+    )
+  })
+  it('is null for silence or anything unexpected', () => {
+    for (const data of ['', '{"transcript":""}', '{}', 'null', 'oops']) {
+      expect(transcribedText(data), data).toBeNull()
+    }
+  })
+})
 
 describe('mergeAnalysis', () => {
   it('fills what is empty and never replaces what is known', () => {

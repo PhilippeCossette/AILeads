@@ -25,7 +25,6 @@ import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
 import { findRecentLead } from './recent-lead.js'
 import { sendLeadSummary, sendVoicemailNotice } from './lead-summary.service.js'
-import { processVoicemail } from './voicemail.service.js'
 import { recordOptOut, sendToCaller } from './sms.service.js'
 import * as twilioService from './twilio.service.js'
 
@@ -88,9 +87,6 @@ export async function handleRecording(rec: RecordingWebhook): Promise<void> {
     .update(lead)
     .set({ firstSmsDueAt: new Date(Date.now() + ANALYSIS_TIME_MS) })
     .where(and(eq(lead.id, row.id), isNotNull(lead.firstSmsDueAt)))
-  runInBackground('voicemail analysis', () =>
-    processVoicemail(row.id, rec.RecordingSid),
-  )
 }
 
 // --- Caller SMS -----------------------------------------------------------------

@@ -1,5 +1,6 @@
 // Pure rules after a voicemail was analysed: what to save on the lead and
 // what to text the caller. No I/O here, so they are unit-tested directly.
+import { z } from 'zod'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import type { MissingDetail } from '../lib/i18n/sms.fr.js'
 import type { CallAnalysis } from './call-analysis.service.js'
@@ -15,6 +16,18 @@ const DETAILS: MissingDetail[] = [
   'jobDescription',
   'callbackTime',
 ]
+
+const transcriptionDataSchema = z.object({ transcript: z.string() })
+
+// Twilio's TranscriptionData, e.g. {"transcript":"allô","confidence":0.9}
+export function transcribedText(data: string): string | null {
+  try {
+    const parsed = transcriptionDataSchema.safeParse(JSON.parse(data))
+    return (parsed.data?.transcript.trim() ?? '') || null
+  } catch {
+    return null
+  }
+}
 
 // Only fills what is empty: details already on the lead are never replaced.
 export function mergeAnalysis(

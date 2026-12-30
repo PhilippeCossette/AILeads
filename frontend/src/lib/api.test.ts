@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   API_URL,
   ApiError,
+  callToRecordGreeting,
   createOrganization,
   deleteLead,
   getLeadSummary,
@@ -84,6 +85,15 @@ describe('api', () => {
     const init = fetchMock.mock.calls[0]?.[1]
     expect(init?.method).toBe('PUT')
     expect(init?.body).toBe(JSON.stringify({ greeting: null }))
+  })
+
+  it('callToRecordGreeting: POST without a body', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }))
+    await expect(callToRecordGreeting()).resolves.toBeUndefined()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/phone-number/greeting-recording`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeUndefined()
   })
 
   it('leadVoicemailUrl: encodes the id', () => {

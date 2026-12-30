@@ -1,39 +1,71 @@
-// A voicemail was left: transcribe it, fill the lead, then text the caller
-// only for what is missing.
-import { eq } from 'drizzle-orm'
+// Twilio transcribes the voicemail while the caller speaks. Once the call is
+// over: fill the lead, then text the caller only for what is missing.
+import { eq, sql } from 'drizzle-orm'
+import type { TranscriptionWebhook } from '../contracts/twilio-webhook.js'
 import { db } from '../db/index.js'
-import { lead, organization, phoneNumber } from '../db/schema.js'
+import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
+import { runInBackground } from '../lib/background.js'
 import { mentionsDanger } from '../lib/safety.js'
 import { localDateTime } from '../lib/time.js'
 import { analyzeTranscript } from './call-analysis.service.js'
 import { sendLeadSummary } from './lead-summary.service.js'
 import { sendToCaller } from './sms.service.js'
-import { transcribeRecording } from './transcription.service.js'
 import {
   mergeAnalysis,
   missingDetails,
+  transcribedText,
   voicemailReply,
 } from './voicemail-rules.js'
 
-export async function processVoicemail(
-  leadId: string,
-  recordingSid: string,
+// The last sentence can arrive just after the "stopped" event.
+const LAST_SENTENCE_WAIT_MS = 2_000
+
+export async function handleTranscription(
+  event: TranscriptionWebhook,
 ): Promise<void> {
+  switch (event.TranscriptionEvent) {
+    case 'transcription-content': {
+      const text = transcribedText(event.TranscriptionData)
+      if (!text) return
+      await db
+        .update(phoneCall)
+        .set({
+          transcript: sql`concat_ws(' ', ${phoneCall.transcript}, ${text}::text)`,
+        })
+        .where(eq(phoneCall.callSid, event.CallSid))
+      return
+    }
+    case 'transcription-stopped':
+      runInBackground('voicemail analysis', async () => {
+        await new Promise((resolve) =>
+          setTimeout(resolve, LAST_SENTENCE_WAIT_MS),
+        )
+        await processVoicemail(event.CallSid)
+      })
+      return
+    case 'transcription-error':
+      // The standard first SMS goes out on time.
+      console.error('Voicemail transcription failed', event.CallSid)
+  }
+}
+
+export async function processVoicemail(callSid: string): Promise<void> {
   const [org] = await db
     .select({
       id: organization.id,
       name: organization.name,
       timezone: organization.timezone,
       number: phoneNumber.e164,
+      leadId: phoneCall.leadId,
+      transcript: phoneCall.transcript,
     })
-    .from(lead)
-    .innerJoin(organization, eq(organization.id, lead.organizationId))
+    .from(phoneCall)
+    .innerJoin(organization, eq(organization.id, phoneCall.organizationId))
     .innerJoin(phoneNumber, eq(phoneNumber.organizationId, organization.id))
-    .where(eq(lead.id, leadId))
-  if (!org) return
-
-  const transcript = await transcribeRecording(recordingSid)
-  if (!transcript) return // the standard first SMS goes out on time
+    .where(eq(phoneCall.callSid, callSid))
+  // Nothing said: the standard first SMS goes out on time.
+  if (!org?.leadId || !org.transcript) return
+  const { leadId, transcript } = org
   const danger = mentionsDanger(transcript)
   const analysis = await analyzeTranscript(
     transcript,
@@ -48,7 +80,7 @@ export async function processVoicemail(
       .from(lead)
       .where(eq(lead.id, leadId))
       .for('update')
-    if (!current || current.voicemailRecordingSid !== recordingSid) return null
+    if (!current || current.callSid !== callSid) return null
     const fields = mergeAnalysis(current, analysis, danger)
     const missing = missingDetails(fields)
     const open = current.intakeStatus === 'in_progress'

@@ -16,6 +16,12 @@ export type TwilioWebhook =
   | 'voice/consent'
   | 'voice/status'
   | 'voicemail-done'
+  | 'transcription'
+  | 'greeting/start'
+  | 'greeting/record'
+  | 'greeting/done'
+  | `greeting/recording/${string}`
+  | `greeting-audio/${string}`
   | 'sms'
   | 'recording'
 
@@ -74,6 +80,21 @@ export async function sendSms(
 ): Promise<string> {
   const message = await twilioClient().messages.create({ from, to, body })
   return message.sid
+}
+
+// Calls someone. Twilio asks the webhook what to say once they pick up.
+export async function startCall(
+  from: string,
+  to: string,
+  webhook: TwilioWebhook,
+): Promise<void> {
+  await twilioClient().calls.create({
+    from,
+    to,
+    url: twilioWebhookUrl(webhook),
+    method: 'POST',
+    timeout: 25,
+  })
 }
 
 export async function deleteRecording(sid: string): Promise<void> {

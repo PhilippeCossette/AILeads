@@ -19,8 +19,6 @@ const envSchema = z.object({
   TWILIO_AUTH_TOKEN: z.string().min(1, 'TWILIO_AUTH_TOKEN is not set'),
   // Public URL Twilio calls (dev: the ngrok tunnel to this server). No trailing slash.
   PUBLIC_API_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
-  // Voice to text. Empty = no transcription: callers get the standard texts.
-  DEEPGRAM_API_KEY: z.string().default(''),
   ANTHROPIC_API_KEY: z.string().min(1, 'ANTHROPIC_API_KEY is not set'),
   ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5-6'),
 })

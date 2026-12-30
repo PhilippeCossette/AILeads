@@ -4,6 +4,7 @@ import { FormAlert } from '#/components/form/form-alert'
 import { PageSection } from '#/components/page-section'
 import { AlertPhoneForm } from '#/components/phone/alert-phone-form'
 import { ForwardingInstructions } from '#/components/phone/forwarding-instructions'
+import { GreetingRecording } from '#/components/phone/greeting-recording'
 import { ProvisionNumberForm } from '#/components/phone/provision-number-form'
 import { VoicemailGreetingForm } from '#/components/phone/voicemail-greeting-form'
 import { t } from '#/lib/i18n'
@@ -62,10 +63,21 @@ function PhonePage() {
             title={t.phone.greetingSection}
             description={t.phone.greetingDescription}
           >
-            <VoicemailGreetingForm
-              voicemailGreeting={settings.data.voicemailGreeting}
-              defaultVoicemailGreeting={settings.data.defaultVoicemailGreeting}
+            <GreetingRecording
+              recordingId={settings.data.greetingRecordingId}
             />
+            {/* His recording replaces the typed text. */}
+            {settings.data.greetingRecordingId === null && (
+              <div className="flex flex-col gap-3 border-t pt-4">
+                <h3 className="font-medium">{t.phone.builtInVoice}</h3>
+                <VoicemailGreetingForm
+                  voicemailGreeting={settings.data.voicemailGreeting}
+                  defaultVoicemailGreeting={
+                    settings.data.defaultVoicemailGreeting
+                  }
+                />
+              </div>
+            )}
           </PageSection>
         </>
       )}

@@ -175,7 +175,11 @@ async function releaseTwilioResources(orgIds: string[]): Promise<void> {
         isNotNull(phoneCall.recordingSid),
       ),
     )
-  for (const { sid } of [...recordings, ...callRecordings]) {
+  const greetings = await db
+    .select({ sid: organization.greetingRecordingSid })
+    .from(organization)
+    .where(inArray(organization.id, orgIds))
+  for (const { sid } of [...recordings, ...callRecordings, ...greetings]) {
     if (sid) await twilioService.deleteRecording(sid)
   }
   const numbers = await db

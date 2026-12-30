@@ -107,6 +107,19 @@ export const updateVoicemailGreeting = (input: VoicemailGreetingInput) =>
     body: input,
   })
 
+// Calls the user's verified cell to record the greeting.
+export const callToRecordGreeting = () =>
+  request<void>('/phone-number/greeting-recording', { method: 'POST' })
+
+export const deleteGreetingRecording = () =>
+  request<PhoneNumberResponse>('/phone-number/greeting-recording', {
+    method: 'DELETE',
+  })
+
+// For <audio src>. The id only makes the browser load a new recording.
+export const greetingRecordingUrl = (recordingId: string) =>
+  `${API_URL}/phone-number/greeting-recording?v=${encodeURIComponent(recordingId)}`
+
 export type LeadListParams = Pick<LeadListQuery, 'status' | 'q' | 'cursor'>
 
 export function listLeads(params: LeadListParams) {

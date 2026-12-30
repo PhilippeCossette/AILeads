@@ -43,3 +43,14 @@ phoneNumberRouter.put(
   validate({ body: voicemailGreetingInputSchema }),
   controller.updateVoicemailGreeting,
 )
+phoneNumberRouter.get('/greeting-recording', controller.getGreetingRecording)
+phoneNumberRouter.post(
+  '/greeting-recording',
+  ownerOnly,
+  controller.callToRecordGreeting,
+)
+phoneNumberRouter.delete(
+  '/greeting-recording',
+  ownerOnly,
+  controller.deleteGreetingRecording,
+)

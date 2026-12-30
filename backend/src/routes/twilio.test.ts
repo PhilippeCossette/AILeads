@@ -3,10 +3,14 @@ import twilio from 'twilio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import app from '../app.js'
 import * as callFlowService from '../services/call-flow.service.js'
+import * as greetingService from '../services/greeting.service.js'
 import * as intakeService from '../services/intake.service.js'
+import * as voicemailService from '../services/voicemail.service.js'
 
 vi.mock('../services/call-flow.service.js')
+vi.mock('../services/greeting.service.js')
 vi.mock('../services/intake.service.js')
+vi.mock('../services/voicemail.service.js')
 const callFlow = vi.mocked(callFlowService)
 const intake = vi.mocked(intakeService)
 
@@ -120,13 +124,51 @@ describe('/api/twilio', () => {
   })
 
   it('403 on every call webhook without a signature', async () => {
-    for (const path of ['voice/consent', 'voice/status']) {
+    for (const path of [
+      'voice/consent',
+      'voice/status',
+      'transcription',
+      'greeting/start',
+      'greeting/record',
+      'greeting/done',
+      'greeting/recording/org_1',
+    ]) {
       const res = await request(app)
         .post(`/api/twilio/${path}`)
         .type('form')
         .send({ CallSid: 'CA1' })
       expect(res.status).toBe(403)
     }
+  })
+
+  it('transcription: passes the event', async () => {
+    const event = {
+      CallSid: 'CA1',
+      TranscriptionEvent: 'transcription-content',
+      TranscriptionData: '{"transcript":"allô"}',
+    }
+    const res = await signedPost('/api/twilio/transcription', event)
+    expect(res.status).toBe(204)
+    expect(voicemailService.handleTranscription).toHaveBeenCalledWith(event)
+  })
+
+  it('greeting/recording: saves it for the organization in the URL', async () => {
+    const res = await signedPost('/api/twilio/greeting/recording/org_1', {
+      CallSid: 'CA1',
+      RecordingSid: 'RE1',
+      RecordingStatus: 'completed',
+      RecordingDuration: '9',
+    })
+    expect(res.status).toBe(204)
+    expect(greetingService.saveGreetingRecording).toHaveBeenCalledWith(
+      'org_1',
+      expect.objectContaining({ RecordingSid: 'RE1', RecordingDuration: 9 }),
+    )
+  })
+
+  it('greeting-audio: 400 when the id is not a uuid', async () => {
+    const res = await request(app).get('/api/twilio/greeting-audio/org_1')
+    expect(res.status).toBe(400)
   })
 
   it('voicemail-done: hangs up', async () => {

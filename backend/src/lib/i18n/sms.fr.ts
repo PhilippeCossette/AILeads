@@ -42,6 +42,17 @@ export const smsFr = {
   defaultVoicemailGreeting: ({ businessName }: Business) =>
     `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur, la raison des travaux et le meilleur moment pour vous rappeler.`,
 
+  // Words the transcription should expect (never heard by anyone).
+  transcriptionHints:
+    'Laval, Montréal, Longueuil, Québec, Gatineau, Sherbrooke, Terrebonne, Brossard, Trois-Rivières, Repentigny, Saint-Jérôme, Saint-Hubert, plombier, robinet, toilette, chauffe-eau, prise électrique, fuite, plancher, toiture, peinture, rappelez-moi',
+
+  // The call where the handyman records his own greeting.
+  greetingIntro:
+    "Bonjour. Pour enregistrer votre message d'accueil, appuyez sur le 1.",
+  greetingInstructions:
+    'Après le bip, dites votre message, puis appuyez sur le carré.',
+  greetingSaved: "Merci. Votre message d'accueil est enregistré. Au revoir.",
+
   // The caller refused the recording, so there is no voicemail either.
   missedWithoutVoicemail: ({ businessName }: Business) =>
     `${businessName} n'a pas pu répondre à votre appel. Nous vous enverrons un texto pour prendre les détails de votre demande. Merci, au revoir.`,

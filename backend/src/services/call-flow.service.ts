@@ -25,7 +25,11 @@ const FIRST_SMS_FALLBACK_MS = 5 * 60_000
 const FIRST_SMS_AFTER_CALL_MS = 30_000
 
 type Call = typeof phoneCall.$inferSelect
-type Org = { name: string; voicemailGreeting: string | null }
+type Org = {
+  name: string
+  voicemailGreeting: string | null
+  greetingAudioId: string | null
+}
 
 async function findCall(
   callSid: string,
@@ -36,6 +40,7 @@ async function findCall(
       org: {
         name: organization.name,
         voicemailGreeting: organization.voicemailGreeting,
+        greetingAudioId: organization.greetingAudioId,
       },
     })
     .from(phoneCall)
@@ -49,6 +54,8 @@ async function findCall(
 export async function handleIncomingCall(
   incoming: VoiceWebhook,
 ): Promise<string> {
+  // Our own call to his cell (greeting recording), unanswered and forwarded back.
+  if (incoming.From === incoming.To) return hangupTwiml()
   const [number] = await db
     .select({ organizationId: phoneNumber.organizationId })
     .from(phoneNumber)
