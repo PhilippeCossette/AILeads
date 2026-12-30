@@ -13,6 +13,7 @@ export const fr = {
   },
   nav: {
     dashboard: 'Tableau de bord',
+    leads: 'Demandes',
     phone: 'Mon numéro',
     settings: 'Paramètres',
     signOut: 'Se déconnecter',

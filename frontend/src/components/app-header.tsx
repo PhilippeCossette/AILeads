@@ -1,6 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import type { MeResponse } from 'backend/src/contracts/me'
-import { LayoutDashboard, LogOut, Phone, Settings } from 'lucide-react'
+import {
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  Phone,
+  Settings,
+} from 'lucide-react'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import {
@@ -24,7 +30,7 @@ const NAV = [
 type Props = { me: MeResponse | undefined; onSignOut: () => void }
 
 // Wide screens show the page links in the bar; phones have them in the
-// profile menu.
+// profile menu, plus a shortcut to the leads.
 export function AppHeader({ me, onSignOut }: Props) {
   const hasBusiness = Boolean(me?.organization)
   return (
@@ -52,7 +58,25 @@ export function AppHeader({ me, onSignOut }: Props) {
           ))}
         </nav>
       )}
-      {me && <ProfileMenu me={me} onSignOut={onSignOut} />}
+      <div className="ml-auto flex items-center gap-1">
+        {hasBusiness && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-full md:hidden"
+            asChild
+          >
+            <Link
+              to="/"
+              aria-label={t.nav.leads}
+              className="text-muted-foreground data-[status=active]:text-foreground"
+            >
+              <ClipboardList className="size-5" />
+            </Link>
+          </Button>
+        )}
+        {me && <ProfileMenu me={me} onSignOut={onSignOut} />}
+      </div>
     </header>
   )
 }
@@ -71,7 +95,7 @@ function ProfileMenu({
           variant="ghost"
           size="icon"
           aria-label={t.nav.profile}
-          className="ml-auto size-10 rounded-full"
+          className="size-10 rounded-full"
         >
           <Avatar className="size-9">
             <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
