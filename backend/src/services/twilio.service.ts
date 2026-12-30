@@ -11,7 +11,15 @@ function twilioClient(): twilio.Twilio {
   return client
 }
 
-export type TwilioWebhook = 'voice' | 'voicemail-done' | 'sms' | 'recording'
+export type TwilioWebhook =
+  | 'voice'
+  | 'voice/consent'
+  | `voice/answered-by/${string}`
+  | 'voice/dial-result'
+  | 'voice/status'
+  | 'voicemail-done'
+  | 'sms'
+  | 'recording'
 
 // The exact URL Twilio calls. Signatures are computed on it, so it must match
 // what Twilio sees (the public tunnel/host), not localhost.
@@ -47,6 +55,8 @@ export async function buyLocalNumber(
     phoneNumber: available.phoneNumber,
     voiceUrl: twilioWebhookUrl('voice'),
     voiceMethod: 'POST',
+    statusCallback: twilioWebhookUrl('voice/status'),
+    statusCallbackMethod: 'POST',
     smsUrl: twilioWebhookUrl('sms'),
     smsMethod: 'POST',
   })
@@ -55,6 +65,20 @@ export async function buyLocalNumber(
 
 export async function releaseNumber(sid: string): Promise<void> {
   await twilioClient().incomingPhoneNumbers(sid).remove()
+}
+
+export async function hangUpCall(callSid: string): Promise<void> {
+  await twilioClient().calls(callSid).update({ status: 'completed' })
+}
+
+// Did anyone pick up the leg we dialed from this call?
+export async function wasDialedLegAnswered(
+  parentCallSid: string,
+): Promise<boolean> {
+  const legs = await twilioClient().calls.list({ parentCallSid, limit: 5 })
+  return legs.some(
+    (leg) => leg.status === 'in-progress' || leg.status === 'completed',
+  )
 }
 
 // Returns the Twilio message SID. Callers must check opt-outs first

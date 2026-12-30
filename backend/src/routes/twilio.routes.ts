@@ -1,5 +1,10 @@
 import express, { Router } from 'express'
 import {
+  answeredByParamsSchema,
+  answeredByWebhookSchema,
+  callStatusWebhookSchema,
+  consentWebhookSchema,
+  dialResultWebhookSchema,
   recordingWebhookSchema,
   smsWebhookSchema,
   voiceWebhookSchema,
@@ -21,6 +26,26 @@ twilioRouter.post(
   '/voice',
   validate({ body: voiceWebhookSchema }),
   twilioController.voice,
+)
+twilioRouter.post(
+  '/voice/consent',
+  validate({ body: consentWebhookSchema }),
+  twilioController.consent,
+)
+twilioRouter.post(
+  '/voice/answered-by/:callId',
+  validate({ params: answeredByParamsSchema, body: answeredByWebhookSchema }),
+  twilioController.answeredBy,
+)
+twilioRouter.post(
+  '/voice/dial-result',
+  validate({ body: dialResultWebhookSchema }),
+  twilioController.dialResult,
+)
+twilioRouter.post(
+  '/voice/status',
+  validate({ body: callStatusWebhookSchema }),
+  twilioController.callStatus,
 )
 twilioRouter.post('/voicemail-done', twilioController.voicemailDone)
 twilioRouter.post(

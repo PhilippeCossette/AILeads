@@ -18,8 +18,20 @@ export type SummaryLead = {
 const NOT_GIVEN = 'non précisé'
 
 export const smsFr = {
+  // Fixed wording (not editable by the user): it asks for consent.
+  recordingNotice: ({ businessName }: Business) =>
+    `Bonjour, vous avez joint ${businessName}. Cet appel peut être enregistré et analysé par un système automatisé pour traiter votre demande. Pour refuser l'enregistrement, appuyez sur le 9.`,
+
   defaultVoicemailGreeting: ({ businessName }: Business) =>
-    `Bonjour, vous avez joint ${businessName}. Nous ne pouvons pas répondre en ce moment. Laissez un message après le bip; vous recevrez aussi un texto pour nous donner les détails.`,
+    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre adresse et décrivez les travaux dont vous avez besoin. Nous vous enverrons ensuite un texto.`,
+
+  // The caller refused the recording, so there is no voicemail either.
+  missedWithoutVoicemail: ({ businessName }: Business) =>
+    `${businessName} n'a pas pu répondre à votre appel. Nous vous enverrons un texto pour prendre les détails de votre demande. Merci, au revoir.`,
+
+  // Hidden caller ID: we can't text back.
+  missedHiddenNumber: ({ businessName }: Business) =>
+    `${businessName} n'a pas pu répondre à votre appel. Comme votre numéro est masqué, nous ne pouvons pas vous texter. Veuillez rappeler en affichant votre numéro. Merci, au revoir.`,
 
   firstMessage: ({ businessName }: Business) =>
     `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom et de quoi avez-vous besoin? Répondez ARRÊT pour ne plus recevoir de messages.`,

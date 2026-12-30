@@ -1,10 +1,10 @@
-// Missed call → voicemail + first SMS → AI conversation → lead closed →
-// summary to the handyman. Called by the Twilio webhooks.
+// Voicemail and caller SMS → AI conversation → lead closed → summary to the
+// handyman. Called by the Twilio webhooks. The call itself (notice, ringing,
+// missed call) is in call-flow.service.ts.
 import { and, asc, desc, eq, gt } from 'drizzle-orm'
 import type {
   RecordingWebhook,
   SmsWebhook,
-  VoiceWebhook,
 } from '../contracts/twilio-webhook.js'
 import { db } from '../db/index.js'
 import {
@@ -26,7 +26,6 @@ import type { ConversationMessage } from './intake-ai.service.js'
 import { sendLeadSummary, sendVoicemailNotice } from './lead-summary.service.js'
 import { recordOptOut, sendToCaller } from './sms.service.js'
 import * as twilioService from './twilio.service.js'
-import { hangupTwiml, voicemailTwiml } from './voice.service.js'
 
 const REUSE_LEAD_WITHIN_MS = 24 * 60 * 60_000
 const MIN_VOICEMAIL_SECONDS = 2
@@ -35,7 +34,6 @@ type Org = {
   id: string
   name: string
   timezone: string
-  voicemailGreeting: string | null
   number: string
 }
 
@@ -46,7 +44,6 @@ async function findOrgByNumber(to: string): Promise<Org | null> {
       id: organization.id,
       name: organization.name,
       timezone: organization.timezone,
-      voicemailGreeting: organization.voicemailGreeting,
       number: phoneNumber.e164,
     })
     .from(phoneNumber)
@@ -56,7 +53,7 @@ async function findOrgByNumber(to: string): Promise<Org | null> {
 }
 
 // The caller's most recent lead with this organization in the last 24 h.
-async function findRecentLead(orgId: string, callerPhone: string) {
+export async function findRecentLead(orgId: string, callerPhone: string) {
   const [row] = await db
     .select()
     .from(lead)
@@ -70,56 +67,6 @@ async function findRecentLead(orgId: string, callerPhone: string) {
     .orderBy(desc(lead.createdAt))
     .limit(1)
   return row ?? null
-}
-
-// --- Missed call -----------------------------------------------------------
-
-// Returns the TwiML to answer with. SMS work happens in the background so the
-// caller hears the greeting right away.
-export async function handleMissedCall(call: VoiceWebhook): Promise<string> {
-  const org = await findOrgByNumber(call.To)
-  if (!org) return hangupTwiml()
-  const twiml = voicemailTwiml(org)
-  if (!isTextableNumber(call.From)) return twiml // blocked caller ID: voicemail only
-
-  // Twilio retried this webhook: the lead already exists.
-  const [sameCall] = await db
-    .select({ id: lead.id })
-    .from(lead)
-    .where(eq(lead.callSid, call.CallSid))
-  if (sameCall) return twiml
-
-  const recent = await findRecentLead(org.id, call.From)
-  if (recent?.intakeStatus === 'in_progress') {
-    // Calling again during the conversation: same lead, no second greeting.
-    await db
-      .update(lead)
-      .set({ callSid: call.CallSid, lastMessageAt: new Date() })
-      .where(eq(lead.id, recent.id))
-    return twiml
-  }
-
-  const [created] = await db
-    .insert(lead)
-    .values({
-      organizationId: org.id,
-      callerPhone: call.From,
-      callSid: call.CallSid,
-    })
-    .onConflictDoNothing({ target: lead.callSid })
-    .returning({ id: lead.id })
-  if (created) {
-    runInBackground('first SMS', () =>
-      sendToCaller({
-        orgId: org.id,
-        leadId: created.id,
-        from: org.number,
-        to: call.From,
-        body: smsFr.firstMessage({ businessName: org.name }),
-      }),
-    )
-  }
-  return twiml
 }
 
 // --- Voicemail recording ------------------------------------------------------
@@ -206,7 +153,8 @@ async function storeInbound(leadId: string, sms: SmsWebhook) {
     .onConflictDoNothing({ target: leadMessage.twilioSid })
   await db
     .update(lead)
-    .set({ lastMessageAt: new Date() })
+    // The AI answers this text, so the standard first SMS is not needed.
+    .set({ lastMessageAt: new Date(), firstSmsDueAt: null })
     .where(eq(lead.id, leadId))
 }
 
@@ -301,7 +249,7 @@ export async function runAiTurn(leadId: string): Promise<void> {
       .where(eq(organization.id, current.organizationId))
     if (!org) return null
     const business = { businessName: org.name }
-    const textedIn = current.callSid === null && lastOutbound === -1
+    const textedIn = lastOutbound === -1
 
     const danger = unanswered.some((m) => mentionsDanger(m.body))
     const turn = await runIntakeTurn(

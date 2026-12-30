@@ -7,7 +7,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 ## Must do before launch
 
 - [ ] **Twilio and AI work runs in-process, not in a job queue.**
-  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) and the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` (a `setInterval`).
+  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` and the first SMS sweep `startFirstSmsSweep()` in `backend/src/services/first-sms.service.ts` (`setInterval`).
   - Risk: a server restart mid-turn loses that reply. With several server instances, every instance runs the sweep (the summary is still sent once thanks to `summary_sent_at`, but work is duplicated).
   - Done when: a durable queue (e.g. pg-boss on Neon, or the host's queue) runs these jobs with retries, and the sweep runs once per cluster.
   - When: before the first real user.
@@ -74,6 +74,11 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - When: before deploying.
 
 - [ ] **Legal review (Quebec).** Privacy policy and terms in French (Law 25, Bill 96), CASL opt-out (ARRÊT/STOP), the 911 warning text. See the open questions in `docs/PRD.md`.
+
+- [ ] **No automated tests for the call flow's database steps.**
+  - Where: `backend/src/services/call-flow.service.ts` and `first-sms.service.ts`. The rules, TwiML and routes are tested; the database steps (loop check, one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
+  - Done when: those checks are in the test suite (e.g. PGlite as a dev dependency).
+  - When: before launch.
 
 ## Later (after launch is fine)
 

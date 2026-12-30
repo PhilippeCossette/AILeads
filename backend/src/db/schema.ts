@@ -8,6 +8,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -16,6 +17,7 @@ import {
   time,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
@@ -134,6 +136,10 @@ export const organization = pgTable('organization', {
   }),
   // Typed voicemail greeting read by Twilio. Null = default from i18n.
   voicemailGreeting: text('voicemail_greeting'),
+  // Greeting in his own voice (Twilio recording). Wins over the typed one.
+  greetingRecordingSid: text('greeting_recording_sid'),
+  // Unguessable id of the public URL Twilio plays it from. New per recording.
+  greetingAudioId: uuid('greeting_audio_id').unique(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -265,6 +271,10 @@ export const lead = pgTable(
     aiTurns: smallint('ai_turns').notNull().default(0),
     voicemailRecordingSid: text('voicemail_recording_sid'),
     voicemailDurationSeconds: smallint('voicemail_duration_seconds'),
+    voicemailTranscript: text('voicemail_transcript'),
+    // When to send the standard first SMS. Null = already sent, or replaced
+    // by the text written from the voicemail.
+    firstSmsDueAt: timestamp('first_sms_due_at', { withTimezone: true }),
     lastMessageAt: timestamp('last_message_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -297,6 +307,51 @@ export const lead = pgTable(
       table.intakeStatus,
       table.lastMessageAt,
     ),
+    index('lead_first_sms_due_idx').on(table.firstSmsDueAt),
+  ],
+)
+
+export const recordingConsentEnum = pgEnum('recording_consent', [
+  'accepted',
+  'declined',
+])
+export const callOutcomeEnum = pgEnum('call_outcome', [
+  'ringing',
+  'answered',
+  'missed',
+])
+
+// One call to the organization's Twilio number, answered or not. Also the
+// record of the caller's choice about being recorded.
+export const phoneCall = pgTable(
+  'phone_call',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    leadId: text('lead_id').references(() => lead.id, { onDelete: 'set null' }),
+    callSid: text('call_sid').notNull().unique(),
+    callerPhone: text('caller_phone'), // null = hidden caller ID
+    recordingConsent: recordingConsentEnum('recording_consent'),
+    outcome: callOutcomeEnum('outcome'),
+    // The recorded conversation, only when the caller accepted and he answered.
+    recordingSid: text('recording_sid'),
+    recordingDurationSeconds: integer('recording_duration_seconds'),
+    transcript: text('transcript'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('phone_call_organization_caller_idx').on(
+      table.organizationId,
+      table.callerPhone,
+      table.createdAt,
+    ),
+    index('phone_call_lead_idx').on(table.leadId),
   ],
 )
 

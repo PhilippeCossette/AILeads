@@ -2,9 +2,12 @@ import request from 'supertest'
 import twilio from 'twilio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import app from '../app.js'
+import * as callFlowService from '../services/call-flow.service.js'
 import * as intakeService from '../services/intake.service.js'
 
+vi.mock('../services/call-flow.service.js')
 vi.mock('../services/intake.service.js')
+const callFlow = vi.mocked(callFlowService)
 const intake = vi.mocked(intakeService)
 
 // Same values as vitest.config.ts.
@@ -33,7 +36,7 @@ const voiceParams = {
 
 describe('/api/twilio', () => {
   beforeEach(() => {
-    intake.handleMissedCall.mockResolvedValue(
+    callFlow.handleIncomingCall.mockResolvedValue(
       '<Response><Say>Bonjour</Say></Response>',
     )
     intake.handleInboundSms.mockResolvedValue()
@@ -50,7 +53,7 @@ describe('/api/twilio', () => {
         .type('form')
         .send(voiceParams)
       expect(res.status).toBe(403)
-      expect(intake.handleMissedCall).not.toHaveBeenCalled()
+      expect(callFlow.handleIncomingCall).not.toHaveBeenCalled()
     })
 
     it('403 when the body was changed after signing', async () => {
@@ -65,16 +68,16 @@ describe('/api/twilio', () => {
         .set('X-Twilio-Signature', signature)
         .send({ ...voiceParams, To: '+15145558888' })
       expect(res.status).toBe(403)
-      expect(intake.handleMissedCall).not.toHaveBeenCalled()
+      expect(callFlow.handleIncomingCall).not.toHaveBeenCalled()
     })
   })
 
-  it('voice: answers with the TwiML from the intake service', async () => {
+  it('voice: answers with the TwiML from the call flow service', async () => {
     const res = await signedPost('/api/twilio/voice', voiceParams)
     expect(res.status).toBe(200)
     expect(res.type).toBe('text/xml')
     expect(res.text).toContain('<Say>Bonjour</Say>')
-    expect(intake.handleMissedCall).toHaveBeenCalledWith({
+    expect(callFlow.handleIncomingCall).toHaveBeenCalledWith({
       CallSid: 'CA123',
       From: '+15145550001',
       To: '+15145559999',
@@ -84,6 +87,86 @@ describe('/api/twilio', () => {
   it('voice: 400 when a required field is missing', async () => {
     const res = await signedPost('/api/twilio/voice', { From: '+15145550001' })
     expect(res.status).toBe(400)
+  })
+
+  it('voice/consent: passes the key, or an empty one when none was pressed', async () => {
+    callFlow.handleConsent.mockResolvedValue('<Response><Dial/></Response>')
+    const pressed = await signedPost('/api/twilio/voice/consent', {
+      CallSid: 'CA1',
+      Digits: '9',
+    })
+    expect(pressed.text).toContain('<Dial/>')
+    expect(callFlow.handleConsent).toHaveBeenLastCalledWith({
+      CallSid: 'CA1',
+      Digits: '9',
+    })
+    await signedPost('/api/twilio/voice/consent', { CallSid: 'CA1' })
+    expect(callFlow.handleConsent).toHaveBeenLastCalledWith({
+      CallSid: 'CA1',
+      Digits: '',
+    })
+  })
+
+  it('voice/answered-by: passes our call id and the result', async () => {
+    const id = '6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60'
+    const res = await signedPost(`/api/twilio/voice/answered-by/${id}`, {
+      CallSid: 'CAleg',
+      AnsweredBy: 'machine_start',
+    })
+    expect(res.status).toBe(204)
+    expect(callFlow.handleAnsweredBy).toHaveBeenCalledWith(id, {
+      CallSid: 'CAleg',
+      AnsweredBy: 'machine_start',
+    })
+  })
+
+  it('voice/answered-by: 400 when the call id is not a uuid', async () => {
+    const res = await signedPost('/api/twilio/voice/answered-by/nope', {
+      CallSid: 'CAleg',
+    })
+    expect(res.status).toBe(400)
+  })
+
+  it('voice/dial-result: answers with the TwiML', async () => {
+    callFlow.handleDialResult.mockResolvedValue(
+      '<Response><Hangup/></Response>',
+    )
+    const res = await signedPost('/api/twilio/voice/dial-result', {
+      CallSid: 'CA1',
+      DialCallStatus: 'no-answer',
+    })
+    expect(res.type).toBe('text/xml')
+    expect(callFlow.handleDialResult).toHaveBeenCalledWith({
+      CallSid: 'CA1',
+      DialCallStatus: 'no-answer',
+    })
+  })
+
+  it('voice/status: passes the call status', async () => {
+    const res = await signedPost('/api/twilio/voice/status', {
+      CallSid: 'CA1',
+      CallStatus: 'completed',
+    })
+    expect(res.status).toBe(204)
+    expect(callFlow.handleCallStatus).toHaveBeenCalledWith({
+      CallSid: 'CA1',
+      CallStatus: 'completed',
+    })
+  })
+
+  it('403 on every call webhook without a signature', async () => {
+    for (const path of [
+      'voice/consent',
+      'voice/answered-by/6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60',
+      'voice/dial-result',
+      'voice/status',
+    ]) {
+      const res = await request(app)
+        .post(`/api/twilio/${path}`)
+        .type('form')
+        .send({ CallSid: 'CA1' })
+      expect(res.status).toBe(403)
+    }
   })
 
   it('voicemail-done: hangs up', async () => {

@@ -1,12 +1,60 @@
-// TwiML for a forwarded call: read the greeting, then record a voicemail.
-// Built with the Twilio SDK so the greeting is XML-escaped for us.
+// TwiML for each step of a call to the organization's number. Built with the
+// Twilio SDK so every text is XML-escaped for us.
 import twilio from 'twilio'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { twilioWebhookUrl } from './twilio.service.js'
 
-// Quebec French neural voice.
-const VOICE = 'Polly.Gabrielle-Neural'
+// Realistic Canadian French voice. Twilio lists it as a public beta: if it
+// fails or sounds wrong, go back to 'Polly.Gabrielle-Neural'.
+const VOICE = 'Google.fr-CA-Chirp3-HD-Kore'
+const SPEECH = { language: 'fr-CA', voice: VOICE } as const
+const CONSENT_WAIT_SECONDS = 3
+// Short enough to stop before most carriers' voicemail picks up.
+const RING_SECONDS = 20
 const MAX_VOICEMAIL_SECONDS = 120
+
+// Recording notice. Twilio calls voice/consent with the key, or without one
+// when nothing was pressed.
+export function recordingNoticeTwiml(org: { name: string }): string {
+  const response = new twilio.twiml.VoiceResponse()
+  const gather = response.gather({
+    input: ['dtmf'],
+    numDigits: 1,
+    timeout: CONSENT_WAIT_SECONDS,
+    actionOnEmptyResult: true,
+    action: twilioWebhookUrl('voice/consent'),
+    method: 'POST',
+  })
+  gather.say(SPEECH, smsFr.recordingNotice({ businessName: org.name }))
+  return response.toString()
+}
+
+// Rings the handyman's cell, showing the caller's number. No callerId for a
+// hidden number: Twilio then passes on what it received.
+export function ringTwiml(call: {
+  id: string
+  callerPhone: string | null
+  cell: string
+}): string {
+  const response = new twilio.twiml.VoiceResponse()
+  const dial = response.dial({
+    timeout: RING_SECONDS,
+    answerOnBridge: true,
+    ...(call.callerPhone ? { callerId: call.callerPhone } : {}),
+    action: twilioWebhookUrl('voice/dial-result'),
+    method: 'POST',
+  })
+  dial.number(
+    {
+      // Tells us when his carrier's voicemail picked up instead of him.
+      machineDetection: 'Enable',
+      amdStatusCallback: twilioWebhookUrl(`voice/answered-by/${call.id}`),
+      amdStatusCallbackMethod: 'POST',
+    },
+    call.cell,
+  )
+  return response.toString()
+}
 
 export function voicemailTwiml(org: {
   name: string
@@ -14,12 +62,12 @@ export function voicemailTwiml(org: {
 }): string {
   const response = new twilio.twiml.VoiceResponse()
   response.say(
-    { language: 'fr-CA', voice: VOICE },
+    SPEECH,
     org.voicemailGreeting ??
       smsFr.defaultVoicemailGreeting({ businessName: org.name }),
   )
   response.record({
-    // Without an action, Twilio re-requests the voice URL after recording,
+    // Without an action, Twilio re-requests the current URL after recording,
     // which would replay the greeting. This one just hangs up.
     action: twilioWebhookUrl('voicemail-done'),
     method: 'POST',
@@ -34,8 +82,22 @@ export function voicemailTwiml(org: {
   return response.toString()
 }
 
+export function sayAndHangupTwiml(text: string): string {
+  const response = new twilio.twiml.VoiceResponse()
+  response.say(SPEECH, text)
+  response.hangup()
+  return response.toString()
+}
+
 export function hangupTwiml(): string {
   const response = new twilio.twiml.VoiceResponse()
   response.hangup()
+  return response.toString()
+}
+
+// Refuses the call without answering it.
+export function rejectTwiml(): string {
+  const response = new twilio.twiml.VoiceResponse()
+  response.reject({ reason: 'busy' })
   return response.toString()
 }

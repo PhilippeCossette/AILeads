@@ -1,10 +1,16 @@
 import type { Request, Response } from 'express'
 import twilio from 'twilio'
 import type {
+  AnsweredByParams,
+  AnsweredByWebhook,
+  CallStatusWebhook,
+  ConsentWebhook,
+  DialResultWebhook,
   RecordingWebhook,
   SmsWebhook,
   VoiceWebhook,
 } from '../contracts/twilio-webhook.js'
+import * as callFlowService from '../services/call-flow.service.js'
 import * as intakeService from '../services/intake.service.js'
 import { hangupTwiml } from '../services/voice.service.js'
 
@@ -14,7 +20,37 @@ export async function voice(
   req: Request<Params, string, VoiceWebhook>,
   res: Response<string>,
 ) {
-  res.type('text/xml').send(await intakeService.handleMissedCall(req.body))
+  res.type('text/xml').send(await callFlowService.handleIncomingCall(req.body))
+}
+
+export async function consent(
+  req: Request<Params, string, ConsentWebhook>,
+  res: Response<string>,
+) {
+  res.type('text/xml').send(await callFlowService.handleConsent(req.body))
+}
+
+export async function answeredBy(
+  req: Request<AnsweredByParams, unknown, AnsweredByWebhook>,
+  res: Response,
+) {
+  await callFlowService.handleAnsweredBy(req.params.callId, req.body)
+  res.sendStatus(204)
+}
+
+export async function dialResult(
+  req: Request<Params, string, DialResultWebhook>,
+  res: Response<string>,
+) {
+  res.type('text/xml').send(await callFlowService.handleDialResult(req.body))
+}
+
+export async function callStatus(
+  req: Request<Params, unknown, CallStatusWebhook>,
+  res: Response,
+) {
+  await callFlowService.handleCallStatus(req.body)
+  res.sendStatus(204)
 }
 
 export function voicemailDone(_req: Request, res: Response<string>) {
