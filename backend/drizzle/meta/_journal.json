@@ -8,6 +8,27 @@
       "when": 1797716965095,
       "tag": "0000_safe_christian_walker",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797743780068,
+      "tag": "0001_majestic_hercules",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797747082895,
+      "tag": "0002_legal_gravity",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797751882904,
+      "tag": "0003_mighty_black_bird",
+      "breakpoints": true
     }
   ]
 }

@@ -47,4 +47,4 @@ Full product spec: `docs/PRD.md`
 7. If something is unclear, ask before guessing.
 
 ## Gotchas (add a line every time the agent makes a mistake)
-- 
+- Forms use **TanStack Form** (`@tanstack/react-form`) + shadcn/ui, NOT React Hook Form. When a library name is ambiguous, ask instead of guessing.

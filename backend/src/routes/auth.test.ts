@@ -1,32 +1,15 @@
 import request from 'supertest'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import app from '../app.js'
-import { auth } from '../lib/auth.js'
-import type { AuthSession } from '../lib/auth.js'
+import * as organizationService from '../services/organization.service.js'
+import { mockLoggedIn } from '../test/session.js'
 
-const fakeSession: AuthSession = {
-  user: {
-    id: 'user_1',
-    email: 'jean@example.com',
-    name: 'Jean Tremblay',
-    emailVerified: false,
-    image: null,
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  session: {
-    id: 'session_1',
-    token: 'token_1',
-    userId: 'user_1',
-    expiresAt: new Date(Date.now() + 60_000),
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    ipAddress: null,
-    userAgent: null,
-  },
-}
+vi.mock('../services/organization.service.js')
 
 describe('auth', () => {
+  beforeEach(() => {
+    vi.mocked(organizationService.getMembershipForUser).mockResolvedValue(null)
+  })
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -43,21 +26,36 @@ describe('auth', () => {
     expect(res.body).toEqual({ error: 'Unauthorized' })
   })
 
-  it('GET /api/me returns the logged-in user', async () => {
-    const getSession = vi
-      .spyOn(auth.api, 'getSession')
-      .mockResolvedValue(fakeSession)
-
-    const res = await request(app)
-      .get('/api/me')
-      .set('Cookie', 'better-auth.session_token=token_1')
+  it('GET /api/me returns the user with no organization before onboarding', async () => {
+    const getSession = mockLoggedIn()
+    const res = await request(app).get('/api/me')
 
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
       id: 'user_1',
       email: 'jean@example.com',
       name: 'Jean Tremblay',
+      emailVerified: true,
+      organization: null,
     })
     expect(getSession).toHaveBeenCalledOnce()
+    expect(organizationService.getMembershipForUser).toHaveBeenCalledWith(
+      'user_1',
+    )
+  })
+
+  it('GET /api/me includes the organization after onboarding', async () => {
+    mockLoggedIn()
+    vi.mocked(organizationService.getMembershipForUser).mockResolvedValue({
+      id: 'org_1',
+      name: 'Rénovations Tremblay',
+      role: 'owner',
+    })
+    const res = await request(app).get('/api/me')
+    expect(res.body.organization).toEqual({
+      id: 'org_1',
+      name: 'Rénovations Tremblay',
+      role: 'owner',
+    })
   })
 })

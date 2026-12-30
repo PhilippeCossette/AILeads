@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { authErrorMessage } from './auth-errors'
 
 describe('authErrorMessage', () => {
-  it('maps Better Auth codes to French', () => {
-    expect(authErrorMessage({ code: 'INVALID_EMAIL_OR_PASSWORD' })).toBe(
-      'Courriel ou mot de passe invalide.',
-    )
-    expect(authErrorMessage({ code: 'USER_ALREADY_EXISTS' })).toBe(
-      'Un compte existe déjà avec ce courriel.',
-    )
+  it.each([
+    ['INVALID_EMAIL_OR_PASSWORD', 'Courriel ou mot de passe invalide.'],
+    ['USER_ALREADY_EXISTS', 'Un compte existe déjà avec ce courriel.'],
+    [
+      'EMAIL_NOT_VERIFIED',
+      'Vous devez confirmer votre adresse courriel avant de vous connecter.',
+    ],
+    ['INVALID_TOKEN', 'Ce lien n’est pas valide ou a déjà été utilisé.'],
+    ['INVALID_PASSWORD', 'Mot de passe invalide.'],
+  ])('maps %s to French', (code, message) => {
+    expect(authErrorMessage({ code })).toBe(message)
   })
 
   it('handles rate limiting', () => {

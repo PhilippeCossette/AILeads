@@ -3,8 +3,20 @@
 
 // --- Better Auth tables (generated with `pnpm dlx auth generate`; keep in sync
 // with the Better Auth config in src/lib/auth.ts) ---
-import { relations } from 'drizzle-orm'
-import { pgTable, text, timestamp, boolean, index } from 'drizzle-orm/pg-core'
+import { relations, sql } from 'drizzle-orm'
+import {
+  boolean,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  time,
+  timestamp,
+  unique,
+} from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -94,5 +106,250 @@ export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
     fields: [account.userId],
     references: [user.id],
+  }),
+}))
+
+// --- App tables ---
+
+export const planEnum = pgEnum('plan', ['base', 'pro'])
+export const membershipRoleEnum = pgEnum('membership_role', [
+  'owner',
+  'admin',
+  'member',
+])
+
+// The business. Stripe fields stay null until the billing feature.
+export const organization = pgTable('organization', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  name: text('name').notNull(),
+  timezone: text('timezone').notNull().default('America/Toronto'),
+  stripeCustomerId: text('stripe_customer_id').unique(),
+  plan: planEnum('plan'),
+  // Handyman's cell for lead summaries (E.164). Only used once verified.
+  alertPhone: text('alert_phone'),
+  alertPhoneVerifiedAt: timestamp('alert_phone_verified_at', {
+    withTimezone: true,
+  }),
+  // Typed voicemail greeting read by Twilio. Null = default from i18n.
+  voicemailGreeting: text('voicemail_greeting'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+})
+
+// Links a user to an organization with a role. v1: one owner membership per user.
+export const membership = pgTable(
+  'membership',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    role: membershipRoleEnum('role').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    // Also serves lookups by user_id (leading column).
+    unique('membership_user_org_unique').on(table.userId, table.organizationId),
+    index('membership_organization_id_idx').on(table.organizationId),
+  ],
+)
+
+// One opening range per day. A closed day has no row. day_of_week: 1 = Monday … 7 = Sunday.
+export const businessHours = pgTable(
+  'business_hours',
+  {
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    dayOfWeek: smallint('day_of_week').notNull(),
+    opensAt: time('opens_at').notNull(),
+    closesAt: time('closes_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.organizationId, table.dayOfWeek] }),
+    check(
+      'business_hours_day_of_week_check',
+      sql`${table.dayOfWeek} BETWEEN 1 AND 7`,
+    ),
+    check(
+      'business_hours_range_check',
+      sql`${table.closesAt} > ${table.opensAt}`,
+    ),
+  ],
+)
+
+// Pending SMS code to verify organization.alert_phone. One per organization.
+export const phoneVerification = pgTable('phone_verification', {
+  organizationId: text('organization_id')
+    .primaryKey()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  phone: text('phone').notNull(),
+  codeHash: text('code_hash').notNull(), // sha256, never the plain code
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  attempts: smallint('attempts').notNull().default(0),
+  // Recent send times, for the "3 codes per 15 minutes" limit.
+  sentAt: timestamp('sent_at', { withTimezone: true }).array().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+})
+
+// The organization's Twilio number. v1: one per organization.
+export const phoneNumber = pgTable('phone_number', {
+  id: text('id')
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  organizationId: text('organization_id')
+    .notNull()
+    .unique()
+    .references(() => organization.id, { onDelete: 'cascade' }),
+  e164: text('e164').notNull().unique(),
+  twilioSid: text('twilio_sid').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+})
+
+export const leadIntakeStatusEnum = pgEnum('lead_intake_status', [
+  'in_progress',
+  'completed',
+  'abandoned',
+])
+export const leadStatusEnum = pgEnum('lead_status', [
+  'new',
+  'contacted',
+  'won',
+  'lost',
+])
+export const messageDirectionEnum = pgEnum('message_direction', [
+  'inbound',
+  'outbound',
+])
+
+// One missed-call (or texted-in) conversation.
+export const lead = pgTable(
+  'lead',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    callerPhone: text('caller_phone').notNull(),
+    callSid: text('call_sid').unique(),
+    intakeStatus: leadIntakeStatusEnum('intake_status')
+      .notNull()
+      .default('in_progress'),
+    status: leadStatusEnum('status').notNull().default('new'),
+    urgent: boolean('urgent').notNull().default(false),
+    safetyFlag: boolean('safety_flag').notNull().default(false),
+    callerName: text('caller_name'),
+    address: text('address'),
+    jobDescription: text('job_description'),
+    callbackTime: text('callback_time'),
+    aiTurns: smallint('ai_turns').notNull().default(0),
+    voicemailRecordingSid: text('voicemail_recording_sid'),
+    voicemailDurationSeconds: smallint('voicemail_duration_seconds'),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    summarySentAt: timestamp('summary_sent_at', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index('lead_organization_created_idx').on(
+      table.organizationId,
+      table.createdAt,
+    ),
+    index('lead_organization_status_created_idx').on(
+      table.organizationId,
+      table.status,
+      table.createdAt,
+    ),
+    index('lead_organization_caller_idx').on(
+      table.organizationId,
+      table.callerPhone,
+      table.createdAt,
+    ),
+    index('lead_intake_last_message_idx').on(
+      table.intakeStatus,
+      table.lastMessageAt,
+    ),
+  ],
+)
+
+export const leadMessage = pgTable(
+  'lead_message',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    leadId: text('lead_id')
+      .notNull()
+      .references(() => lead.id, { onDelete: 'cascade' }),
+    direction: messageDirectionEnum('direction').notNull(),
+    body: text('body').notNull(),
+    twilioSid: text('twilio_sid').unique(), // dedupes Twilio webhook retries
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('lead_message_lead_idx').on(table.leadId, table.createdAt)],
+)
+
+// Callers who replied ARRÊT/STOP to an organization's number (CASL).
+export const smsOptOut = pgTable(
+  'sms_opt_out',
+  {
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    phone: text('phone').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.phone] })],
+)
+
+export const organizationRelations = relations(organization, ({ many }) => ({
+  memberships: many(membership),
+  businessHours: many(businessHours),
+}))
+
+export const membershipRelations = relations(membership, ({ one }) => ({
+  user: one(user, { fields: [membership.userId], references: [user.id] }),
+  organization: one(organization, {
+    fields: [membership.organizationId],
+    references: [organization.id],
+  }),
+}))
+
+export const businessHoursRelations = relations(businessHours, ({ one }) => ({
+  organization: one(organization, {
+    fields: [businessHours.organizationId],
+    references: [organization.id],
   }),
 }))

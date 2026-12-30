@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express'
 import type { MeResponse } from '../contracts/me.js'
 import { currentUser } from '../middleware/require-auth.js'
+import * as meService from '../services/me.service.js'
 
-export function getMe(req: Request, res: Response<MeResponse>) {
-  const { id, email, name } = currentUser(req)
-  res.json({ id, email, name })
+export async function getMe(req: Request, res: Response<MeResponse>) {
+  res.json(await meService.getMe(currentUser(req)))
 }
