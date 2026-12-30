@@ -40,6 +40,19 @@ export function isValidTwilioSignature(
 
 // Buys a local Canadian number that can do SMS + voice, and points its
 // webhooks at this API.
+// Where Twilio sends a number's calls, call status and texts. Set when the
+// number is bought, and again by syncNumberWebhooks when the URL changes.
+function numberWebhooks() {
+  return {
+    voiceUrl: twilioWebhookUrl('voice'),
+    voiceMethod: 'POST',
+    statusCallback: twilioWebhookUrl('voice/status'),
+    statusCallbackMethod: 'POST',
+    smsUrl: twilioWebhookUrl('sms'),
+    smsMethod: 'POST',
+  } as const
+}
+
 export async function buyLocalNumber(
   areaCode: QuebecAreaCode,
 ): Promise<{ sid: string; e164: string }> {
@@ -56,14 +69,13 @@ export async function buyLocalNumber(
   }
   const bought = await twilioClient().incomingPhoneNumbers.create({
     phoneNumber: available.phoneNumber,
-    voiceUrl: twilioWebhookUrl('voice'),
-    voiceMethod: 'POST',
-    statusCallback: twilioWebhookUrl('voice/status'),
-    statusCallbackMethod: 'POST',
-    smsUrl: twilioWebhookUrl('sms'),
-    smsMethod: 'POST',
+    ...numberWebhooks(),
   })
   return { sid: bought.sid, e164: bought.phoneNumber }
+}
+
+export async function updateNumberWebhooks(sid: string): Promise<void> {
+  await twilioClient().incomingPhoneNumbers(sid).update(numberWebhooks())
 }
 
 export async function releaseNumber(sid: string): Promise<void> {
