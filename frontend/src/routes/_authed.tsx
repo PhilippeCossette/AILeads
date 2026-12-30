@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Link,
   Outlet,
   createFileRoute,
   redirect,
@@ -8,10 +7,9 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import { AddLeadButton } from '#/components/add-lead-button'
-import { Button } from '#/components/ui/button'
+import { AppHeader } from '#/components/app-header'
 import { isUnauthorized } from '#/lib/api'
 import { authClient } from '#/lib/auth-client'
-import { t } from '#/lib/i18n'
 import { meQuery } from '#/lib/queries'
 
 // Guard for every logged-in page: no session → /auth; no business yet → /onboarding.
@@ -58,27 +56,7 @@ function AuthedLayout() {
 
   return (
     <div className="min-h-svh">
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-3">
-        <span className="font-semibold">{t.common.appName}</span>
-        <nav className="flex items-center gap-2">
-          {me?.organization && (
-            <>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/">{t.nav.dashboard}</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/phone">{t.nav.phone}</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/settings">{t.nav.settings}</Link>
-              </Button>
-            </>
-          )}
-          <Button variant="outline" size="sm" onClick={signOut}>
-            {t.nav.signOut}
-          </Button>
-        </nav>
-      </header>
+      <AppHeader me={me} onSignOut={() => void signOut()} />
       <main className="mx-auto w-full max-w-3xl p-4 pb-28 sm:p-8 sm:pb-28">
         <Outlet />
       </main>

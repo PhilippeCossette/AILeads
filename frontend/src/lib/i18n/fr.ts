@@ -16,6 +16,8 @@ export const fr = {
     phone: 'Mon numéro',
     settings: 'Paramètres',
     signOut: 'Se déconnecter',
+    main: 'Navigation principale',
+    profile: 'Menu du profil',
   },
   validation: {
     required: 'Ce champ est obligatoire.',

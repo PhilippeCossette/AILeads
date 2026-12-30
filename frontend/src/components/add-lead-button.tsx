@@ -24,12 +24,16 @@ export function AddLeadButton() {
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="end" sideOffset={10}>
         <DropdownMenuItem asChild className="px-3 py-3 text-base">
-          <Link to="/leads/new" search={{ mode: 'voice' }}>
+          <Link
+            to="/leads/new"
+            search={{ mode: 'voice' }}
+            className="text-foreground"
+          >
             <Mic /> {t.leadForm.byVoice}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="px-3 py-3 text-base">
-          <Link to="/leads/new">
+          <Link to="/leads/new" className="text-foreground">
             <Pencil /> {t.leadForm.byHand}
           </Link>
         </DropdownMenuItem>
