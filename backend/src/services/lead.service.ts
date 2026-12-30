@@ -260,13 +260,6 @@ export async function deleteLead(orgId: string, leadId: string): Promise<void> {
   if (row.voicemailRecordingSid) {
     await deleteRecordingIfExists(row.voicemailRecordingSid)
   }
-  const calls = await db
-    .select({ recordingSid: phoneCall.recordingSid })
-    .from(phoneCall)
-    .where(eq(phoneCall.leadId, row.id))
-  for (const { recordingSid } of calls) {
-    if (recordingSid) await deleteRecordingIfExists(recordingSid)
-  }
   await db.transaction(async (tx) => {
     await tx.delete(phoneCall).where(eq(phoneCall.leadId, row.id))
     await tx

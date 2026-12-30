@@ -12,7 +12,6 @@ import {
   lead,
   membership,
   organization,
-  phoneCall,
   phoneNumber,
   user,
 } from '../db/schema.js'
@@ -168,20 +167,11 @@ async function releaseTwilioResources(orgIds: string[]): Promise<void> {
         isNotNull(lead.voicemailRecordingSid),
       ),
     )
-  const callRecordings = await db
-    .select({ sid: phoneCall.recordingSid })
-    .from(phoneCall)
-    .where(
-      and(
-        inArray(phoneCall.organizationId, orgIds),
-        isNotNull(phoneCall.recordingSid),
-      ),
-    )
   const greetings = await db
     .select({ sid: organization.greetingRecordingSid })
     .from(organization)
     .where(inArray(organization.id, orgIds))
-  for (const { sid } of [...recordings, ...callRecordings, ...greetings]) {
+  for (const { sid } of [...recordings, ...greetings]) {
     if (sid) await twilioService.deleteRecording(sid)
   }
   const numbers = await db

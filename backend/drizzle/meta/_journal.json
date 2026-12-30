@@ -43,6 +43,13 @@
       "when": 1798605828589,
       "tag": "0005_confused_ink",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798666416979,
+      "tag": "0006_smiling_micromacro",
+      "breakpoints": true
     }
   ]
 }

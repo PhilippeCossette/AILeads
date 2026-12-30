@@ -9,7 +9,6 @@ import {
   check,
   date,
   index,
-  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -319,18 +318,8 @@ export const lead = pgTable(
   ],
 )
 
-export const recordingConsentEnum = pgEnum('recording_consent', [
-  'accepted',
-  'declined',
-])
-export const callOutcomeEnum = pgEnum('call_outcome', [
-  'ringing',
-  'answered',
-  'missed',
-])
-
-// One call to the organization's Twilio number, answered or not. Also the
-// record of the caller's choice about being recorded.
+// One call to the organization's Twilio number: a missed call forwarded by
+// his cell, or his own call to dictate a lead.
 export const phoneCall = pgTable(
   'phone_call',
   {
@@ -343,12 +332,6 @@ export const phoneCall = pgTable(
     leadId: text('lead_id').references(() => lead.id, { onDelete: 'set null' }),
     callSid: text('call_sid').notNull().unique(),
     callerPhone: text('caller_phone'), // null = hidden caller ID
-    // Not used anymore: callers are not asked. The greeting asks for a message.
-    recordingConsent: recordingConsentEnum('recording_consent'),
-    outcome: callOutcomeEnum('outcome'),
-    // Not used anymore (recorded conversations). Old ones are still deleted.
-    recordingSid: text('recording_sid'),
-    recordingDurationSeconds: integer('recording_duration_seconds'),
     // The voicemail, filled sentence by sentence while the caller speaks.
     transcript: text('transcript'),
     createdAt: timestamp('created_at', { withTimezone: true })

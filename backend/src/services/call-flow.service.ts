@@ -74,7 +74,6 @@ export async function handleIncomingCall(
       organizationId: number.organizationId,
       callSid: incoming.CallSid,
       callerPhone: isTextableNumber(incoming.From) ? incoming.From : null,
-      outcome: fromOwner ? null : 'missed',
     })
     .onConflictDoNothing({ target: phoneCall.callSid }) // Twilio retried
   if (fromOwner) return dictationTwiml()
