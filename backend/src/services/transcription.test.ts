@@ -10,27 +10,12 @@ describe('toTranscript', () => {
   it('reads a voicemail', () => {
     expect(
       toTranscript({
-        results: { channels: [channel('Allô')], utterances: [] },
+        results: { channels: [channel('Allô')] },
       }),
     ).toBe('Allô')
   })
   it('is null for silence', () => {
-    expect(
-      toTranscript({ results: { channels: [channel(' ')], utterances: [] } }),
-    ).toBeNull()
-  })
-  it('puts both speakers in the order they talked', () => {
-    expect(
-      toTranscript({
-        results: {
-          channels: [channel(''), channel('')],
-          utterances: [
-            { start: 2, channel: 0, transcript: 'Une fuite' },
-            { start: 1, channel: 1, transcript: 'Oui allô' },
-          ],
-        },
-      }),
-    ).toBe('Vous : Oui allô\nClient : Une fuite')
+    expect(toTranscript({ results: { channels: [channel(' ')] } })).toBeNull()
   })
 })
 
@@ -52,7 +37,7 @@ describe('transcribeRecording', () => {
     const fetchMock = mockProvider(
       Response.json({ results: { channels: [channel('Allô')] } }),
     )
-    expect(await transcribeRecording('RE1', { stereo: false })).toBe('Allô')
+    expect(await transcribeRecording('RE1')).toBe('Allô')
     const url = String(fetchMock.mock.calls[0]?.[0])
     expect(url).toContain('language=fr-CA')
     expect(url).toContain('mip_opt_out=true')
@@ -60,6 +45,6 @@ describe('transcribeRecording', () => {
   it('is null when the provider fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mockProvider(new Response('no', { status: 500 }))
-    expect(await transcribeRecording('RE1', { stereo: true })).toBeNull()
+    expect(await transcribeRecording('RE1')).toBeNull()
   })
 })

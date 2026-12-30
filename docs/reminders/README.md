@@ -76,7 +76,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 - [ ] **Legal review (Quebec).** Privacy policy and terms in French (Law 25, Bill 96), CASL opt-out (ARRÊT/STOP), the 911 warning text. See the open questions in `docs/PRD.md`.
 
 - [ ] **Deepgram (voice to text) processes callers' voices outside Quebec.**
-  - Where: `backend/src/services/transcription.service.ts`. Voicemails and answered calls are sent there (training opt-out is on).
+  - Where: `backend/src/services/transcription.service.ts`. Voicemails are sent there (training opt-out is on).
   - Done when: it is in the privacy policy and the Law 25 transfer assessment, its quality is checked on real Quebec calls, its cost per call is noted in `docs/decisions/`, and `DEEPGRAM_API_KEY` is in `backend/.env.example`.
   - When: before launch.
 
@@ -86,7 +86,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - When: before the first real customer.
 
 - [ ] **No automated tests for the call flow's database steps.**
-  - Where: `call-flow`, `first-sms`, `voicemail` and `answered-call` services in `backend/src/services/`. The rules, TwiML and routes are tested; the database steps (loop check, one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
+  - Where: `call-flow`, `first-sms` and `voicemail` services in `backend/src/services/`. The rules, TwiML and routes are tested; the database steps (one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
   - Done when: those checks are in the test suite (e.g. PGlite as a dev dependency).
   - When: before launch.
 
@@ -100,7 +100,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **Let the user choose how his business number works.** Today there is one setup: he keeps his current cell number, and his carrier forwards missed calls to the Twilio number (`frontend/src/routes/_authed/phone.tsx`, forwarding codes). Done when, during setup, he picks one of:
   - **Keep my current number** (today's flow): customers keep calling his cell; unanswered calls are forwarded to Twilio.
-  - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
+  - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. This was built then removed: see commit `2875bf7`. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
   - Later option: port his existing business number to Twilio.
   - Store the choice on the organization (e.g. `call_mode: 'forwarding' | 'business_number'`). The voice webhook branches on it.
 

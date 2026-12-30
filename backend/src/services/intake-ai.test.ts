@@ -12,7 +12,7 @@ const { MAX_REPLY_LENGTH, runIntakeTurn, toClaudeMessages, truncateReply } =
 
 const ctx = {
   businessName: 'Rénovations Tremblay',
-  localTime: 'mardi 14 h 05',
+  localNow: '2026-12-29T14:05',
   businessHours: 'lun 08:00–17:00',
   firstMessage: 'Bonjour, ici l’assistant automatisé…',
   known: {
@@ -27,8 +27,10 @@ const turn = {
   reply: 'Merci! Quelle est votre adresse?',
   callerName: 'Marie',
   address: null,
+  city: null,
   jobDescription: 'fuite',
   callbackTime: null,
+  callbackUntil: null,
   urgent: true,
   complete: false,
 }
@@ -78,11 +80,11 @@ describe('runIntakeTurn', () => {
     parse.mockResolvedValue({ stop_reason: 'end_turn', parsed_output: turn })
     await expect(runIntakeTurn(ctx, history)).resolves.toEqual(turn)
     const params = parse.mock.calls[0]?.[0]
-    expect(params.model).toBe('claude-haiku-5-5')
+    expect(params.model).toBe('test-model')
     expect(params.messages).toEqual([
       { role: 'user', content: "Marie, j'ai une fuite" },
     ])
-    expect(params.output_config.effort).toBe('low')
+    expect(params.output_config.effort).toBe('medium')
   })
 
   it('returns null on a refusal', async () => {

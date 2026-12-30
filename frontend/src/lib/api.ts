@@ -136,6 +136,3 @@ export const deleteLead = (leadId: string) =>
 // For <audio src>: the browser sends the session cookie itself.
 export const leadVoicemailUrl = (leadId: string) =>
   `${API_URL}/leads/${encodeURIComponent(leadId)}/voicemail`
-
-export const leadCallRecordingUrl = (leadId: string, callId: string) =>
-  `${API_URL}/leads/${encodeURIComponent(leadId)}/calls/${encodeURIComponent(callId)}/recording`

@@ -35,11 +35,6 @@ export async function getLeadForOrg(
     .from(leadMessage)
     .where(eq(leadMessage.leadId, row.id))
     .orderBy(asc(leadMessage.createdAt))
-  const calls = await db
-    .select()
-    .from(phoneCall)
-    .where(and(eq(phoneCall.leadId, row.id), eq(phoneCall.outcome, 'answered')))
-    .orderBy(asc(phoneCall.createdAt))
   return {
     id: row.id,
     callerPhone: row.callerPhone,
@@ -60,28 +55,7 @@ export async function getLeadForOrg(
       body: m.body,
       createdAt: m.createdAt.toISOString(),
     })),
-    calls: calls.map((c) => ({
-      id: c.id,
-      createdAt: c.createdAt.toISOString(),
-      hasRecording: c.recordingSid !== null,
-      durationSeconds: c.recordingDurationSeconds,
-      transcript: c.transcript,
-    })),
   }
-}
-
-export async function getCallRecordingSid(
-  orgId: string,
-  leadId: string,
-  callId: string,
-): Promise<string> {
-  const row = await findLead(orgId, leadId)
-  const [call] = await db
-    .select({ sid: phoneCall.recordingSid })
-    .from(phoneCall)
-    .where(and(eq(phoneCall.id, callId), eq(phoneCall.leadId, row.id)))
-  if (!call?.sid) throw new HttpError(404, 'No recording')
-  return call.sid
 }
 
 export async function getVoicemailSid(

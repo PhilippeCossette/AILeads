@@ -1,4 +1,4 @@
-// Pure rules after a phone call was analysed: what to save on the lead and
+// Pure rules after a voicemail was analysed: what to save on the lead and
 // what to text the caller. No I/O here, so they are unit-tested directly.
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import type { MissingDetail } from '../lib/i18n/sms.fr.js'

@@ -34,8 +34,8 @@ function listFr(items: string[]): string {
 }
 
 export const smsFr = {
-  // Fixed wording (not editable by the user): it asks for consent. Kept short
-  // because the handyman's cell only rings after it.
+  // Fixed wording (not editable by the user): it asks for consent. Kept short:
+  // the caller already waited while the handyman's cell rang.
   recordingNotice:
     "Cet appel peut être enregistré et traité de façon automatisée afin d'assurer le suivi de votre demande. Pour refuser, appuyez sur le 9.",
 
@@ -63,6 +63,14 @@ export const smsFr = {
   // Added before the first AI reply when the caller texted without calling.
   aiNotice: ({ businessName }: Business) =>
     `Ici l'assistant automatisé de ${businessName} (répondez ARRÊT pour ne plus recevoir de messages).`,
+
+  // Asked once when the city is not in the official list.
+  unknownArea:
+    'Merci! Je ne reconnais pas ce secteur. Dans quelle ville se trouvent les travaux?',
+
+  // Asked once when the callback time is past or doesn't exist.
+  impossibleTime:
+    'Merci! Ce moment est déjà passé ou ne semble pas possible. Quel jour et à quelle heure peut-on vous rappeler?',
 
   emergencyPrefix: "S'il s'agit d'une urgence, appelez le 911 immédiatement.",
 

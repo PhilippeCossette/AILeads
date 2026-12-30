@@ -11,31 +11,12 @@ const responseSchema = z.object({
     channels: z.array(
       z.object({ alternatives: z.array(z.object({ transcript: z.string() })) }),
     ),
-    utterances: z
-      .array(
-        z.object({
-          start: z.number(),
-          channel: z.number().int(),
-          transcript: z.string(),
-        }),
-      )
-      .default([]),
   }),
 })
 export type DeepgramResponse = z.infer<typeof responseSchema>
 
-// Twilio puts the caller on the first channel and the handyman on the second.
 export function toTranscript(response: DeepgramResponse): string | null {
-  const { channels, utterances } = response.results
-  const text =
-    channels.length > 1
-      ? [...utterances]
-          .sort((a, b) => a.start - b.start)
-          .map(
-            (u) => `${u.channel === 0 ? 'Client' : 'Vous'} : ${u.transcript}`,
-          )
-          .join('\n')
-      : (channels[0]?.alternatives[0]?.transcript ?? '')
+  const text = response.results.channels[0]?.alternatives[0]?.transcript ?? ''
   return text.trim() || null
 }
 
@@ -43,23 +24,19 @@ export function toTranscript(response: DeepgramResponse): string | null {
 // error): the caller then gets the standard texts.
 export async function transcribeRecording(
   recordingSid: string,
-  { stereo }: { stereo: boolean },
 ): Promise<string | null> {
   if (!env.DEEPGRAM_API_KEY) {
     console.warn('DEEPGRAM_API_KEY is not set: recording not transcribed')
     return null
   }
   try {
-    const audio = await twilioService.fetchRecordingAudio(recordingSid, {
-      stereo,
-    })
+    const audio = await twilioService.fetchRecordingAudio(recordingSid)
     const params = new URLSearchParams({
       model: 'nova-3',
       language: 'fr-CA',
       smart_format: 'true',
       // Callers' voices are not used to train Deepgram's models.
       mip_opt_out: 'true',
-      ...(stereo ? { multichannel: 'true', utterances: 'true' } : {}),
     })
     const res = await fetch(`${DEEPGRAM_URL}?${params}`, {
       method: 'POST',

@@ -20,8 +20,10 @@ const aiTurn: IntakeTurn = {
   reply: 'Merci! Quelle est votre adresse?',
   callerName: 'Marie',
   address: null,
+  city: null,
   jobDescription: 'fuite',
   callbackTime: null,
+  callbackUntil: null,
   urgent: false,
   complete: false,
 }
@@ -32,6 +34,8 @@ const base = {
   turn: aiTurn,
   danger: false,
   textedIn: false,
+  localNow: '2026-12-29T14:05',
+  alreadySent: [],
 }
 
 describe('planTurn', () => {
@@ -96,5 +100,69 @@ describe('planTurn', () => {
   it('adds the automated-assistant notice for a caller who texted first', () => {
     const out = planTurn({ ...base, textedIn: true })
     expect(out.body).toBe(`${smsFr.aiNotice(business)}\n${aiTurn.reply}`)
+  })
+
+  describe('area check', () => {
+    const unknown = { ...aiTurn, address: 'Olival', city: null, complete: true }
+
+    it('asks again instead of closing when the city does not exist', () => {
+      const out = planTurn({ ...base, turn: unknown })
+      expect(out.body).toBe(smsFr.unknownArea)
+      expect(out.closing).toBe(false)
+      expect(out.fields.address).toBeNull()
+      expect(out.fields.callerName).toBe('Marie')
+    })
+    it('does not trust a city the AI made up', () => {
+      const out = planTurn({ ...base, turn: { ...unknown, city: 'Olival' } })
+      expect(out.body).toBe(smsFr.unknownArea)
+    })
+    it('asks only once, then keeps what the caller says', () => {
+      const out = planTurn({
+        ...base,
+        turn: unknown,
+        alreadySent: [`911\n${smsFr.unknownArea}`],
+      })
+      expect(out.closing).toBe(true)
+      expect(out.fields.address).toBe('Olival')
+    })
+    it('accepts a neighbourhood of a real city', () => {
+      const out = planTurn({
+        ...base,
+        turn: { ...unknown, address: 'Rosemont', city: 'Montréal' },
+      })
+      expect(out.closing).toBe(true)
+      expect(out.fields.address).toBe('Rosemont')
+    })
+  })
+
+  describe('callback time check', () => {
+    const past = {
+      ...aiTurn,
+      callbackTime: "aujourd'hui à 10 h",
+      callbackUntil: '2026-12-29T10:00',
+      complete: true,
+    }
+
+    it('asks again when the time is already past', () => {
+      const out = planTurn({ ...base, turn: past })
+      expect(out.body).toBe(smsFr.impossibleTime)
+      expect(out.closing).toBe(false)
+      expect(out.fields.callbackTime).toBeNull()
+    })
+    it('accepts a coming time, or no limit', () => {
+      for (const callbackUntil of ['2026-12-30T12:00', null]) {
+        const out = planTurn({ ...base, turn: { ...past, callbackUntil } })
+        expect(out.closing).toBe(true)
+      }
+    })
+    it('never asks on the last turn', () => {
+      const out = planTurn({
+        ...base,
+        turn: past,
+        current: { ...empty, aiTurns: MAX_AI_TURNS - 1 },
+      })
+      expect(out.closing).toBe(true)
+      expect(out.fields.callbackTime).toBe(past.callbackTime)
+    })
   })
 })

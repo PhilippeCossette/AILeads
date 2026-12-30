@@ -1,5 +1,7 @@
 # Plan: Ring-first call flow with recording choice and AI voicemail
 
+> **Dropped on 2026-12-29.** The app now only analyses voicemails and texts: see `voicemail-and-sms-only.md`. Kept for reference.
+
 Status: **phase 1 built** on `feat/ring-first-call-flow`, real calls still to test. **Phases 2 and 3 are replaced** by `answered-leads-voice-agent.md`: don't build them from here.
 
 ## Goal

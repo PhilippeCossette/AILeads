@@ -1,5 +1,7 @@
 # Plan: Answered calls become leads, and an AI voice agent for missed calls
 
+> **Dropped on 2026-12-29.** The app now only analyses voicemails and texts: see `voicemail-and-sms-only.md`. Kept for reference.
+
 Status: **approved. Phase A built**, real calls still to test. Phase B (voice agent) only if voicemails don't give enough details.
 
 **Built differently from the plan below (decided 2026-12-29):**

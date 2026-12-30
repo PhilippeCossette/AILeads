@@ -2,6 +2,24 @@
 
 Date: 2026-12-20 · Status: decided, cost to be measured
 
+## Update 2026-12-29: Claude Sonnet 5.6
+
+Voicemails and texts now use **Claude Sonnet 5.6** (`claude-sonnet-5-6`, $2 / $10 per million tokens), at `effort: "medium"`. The owner asked for a smarter AI that checks the city and the callback time.
+
+18 sample messages, 2 runs each, same prompts:
+
+| Model | Correct | Typical reply time |
+|---|---|---|
+| Haiku 5.5 | 27 / 36 | 3.5 s |
+| **Sonnet 5.6** | **34 / 36, then 36 / 36 on a second pass** | **2.0 s** |
+| Opus 5.6 | 35 / 36 | 2.5 s |
+
+- Haiku kept « Olival » as a city and accepted « 25 h ». Sonnet and Opus only missed one ambiguous sample.
+- Measured cost with Sonnet: about $0.004 USD per AI call (1,140 tokens in, 580 from cache, 186 out). At 3–6 calls, **about $0.01–0.03 USD per lead**.
+- `ANTHROPIC_MODEL` in `backend/.env` still overrides the default.
+
+What follows is the original decision.
+
 ## Decision
 
 The SMS intake conversation uses **Claude Haiku 5.5** (`claude-haiku-5-5`), set through `ANTHROPIC_MODEL` in `backend/.env` so it can change without a code change.

@@ -1,17 +1,12 @@
 import type { Request, Response } from 'express'
 import twilio from 'twilio'
 import type {
-  AnsweredByParams,
-  AnsweredByWebhook,
-  CallRecordingParams,
   CallStatusWebhook,
   ConsentWebhook,
-  DialResultWebhook,
   RecordingWebhook,
   SmsWebhook,
   VoiceWebhook,
 } from '../contracts/twilio-webhook.js'
-import * as answeredCallService from '../services/answered-call.service.js'
 import * as callFlowService from '../services/call-flow.service.js'
 import * as intakeService from '../services/intake.service.js'
 import { hangupTwiml } from '../services/voice.service.js'
@@ -30,29 +25,6 @@ export async function consent(
   res: Response<string>,
 ) {
   res.type('text/xml').send(await callFlowService.handleConsent(req.body))
-}
-
-export async function answeredBy(
-  req: Request<AnsweredByParams, unknown, AnsweredByWebhook>,
-  res: Response,
-) {
-  await callFlowService.handleAnsweredBy(req.params.callId, req.body)
-  res.sendStatus(204)
-}
-
-export async function dialResult(
-  req: Request<Params, string, DialResultWebhook>,
-  res: Response<string>,
-) {
-  res.type('text/xml').send(await callFlowService.handleDialResult(req.body))
-}
-
-export async function callRecording(
-  req: Request<CallRecordingParams, unknown, RecordingWebhook>,
-  res: Response,
-) {
-  await answeredCallService.handleCallRecording(req.params.callId, req.body)
-  res.sendStatus(204)
 }
 
 export async function callStatus(

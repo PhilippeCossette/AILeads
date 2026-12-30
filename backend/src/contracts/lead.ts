@@ -13,25 +13,10 @@ export const leadIdParamsSchema = z.object({
   leadId: z.uuid(),
 })
 
-// GET /api/leads/:leadId/calls/:callId/recording
-export const leadCallParamsSchema = leadIdParamsSchema.extend({
-  callId: z.uuid(),
-})
-
 export const leadMessageSchema = z.object({
   direction: z.enum(messageDirections),
   body: z.string(),
   createdAt: z.string(),
-})
-
-// An answered call. The transcript is null if the caller refused the recording
-// or if it could not be transcribed.
-export const leadCallSchema = z.object({
-  id: z.string(),
-  createdAt: z.string(),
-  hasRecording: z.boolean(),
-  durationSeconds: z.number().int().nullable(),
-  transcript: z.string().nullable(),
 })
 
 export const leadResponseSchema = z.object({
@@ -50,7 +35,6 @@ export const leadResponseSchema = z.object({
   voicemailTranscript: z.string().nullable(),
   createdAt: z.string(),
   messages: z.array(leadMessageSchema),
-  calls: z.array(leadCallSchema),
 })
 
 // GET /api/leads. The cursor is opaque to the client (see lib/lead-cursor.ts).
@@ -107,7 +91,5 @@ export type LeadSummaryResponse = z.infer<typeof leadSummaryResponseSchema>
 export type UpdateLeadInput = z.infer<typeof updateLeadInputSchema>
 export type LeadIntakeStatus = (typeof leadIntakeStatuses)[number]
 export type LeadIdParams = z.infer<typeof leadIdParamsSchema>
-export type LeadCallParams = z.infer<typeof leadCallParamsSchema>
-export type LeadCall = z.infer<typeof leadCallSchema>
 export type LeadMessage = z.infer<typeof leadMessageSchema>
 export type LeadResponse = z.infer<typeof leadResponseSchema>

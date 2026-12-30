@@ -1,53 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  consentFromDigits,
-  isCallEnded,
-  isLoopedCall,
-  isMachine,
-  missedStep,
-} from './call-rules.js'
+import { consentFromDigits, isCallEnded, missedStep } from './call-rules.js'
 
 describe('consentFromDigits', () => {
   it('only 9 refuses', () => {
     expect(consentFromDigits('9')).toBe('declined')
     expect(consentFromDigits('')).toBe('accepted')
     expect(consentFromDigits('1')).toBe('accepted')
-  })
-})
-
-describe('isLoopedCall', () => {
-  const cell = '+14385550002'
-  it('is a loop when his ringing cell forwards back to us', () => {
-    expect(
-      isLoopedCall({ alreadyRinging: true, forwardedFrom: cell, cell }),
-    ).toBe(true)
-  })
-  it('is a loop when the carrier does not say who forwarded', () => {
-    expect(
-      isLoopedCall({ alreadyRinging: true, forwardedFrom: undefined, cell }),
-    ).toBe(true)
-  })
-  it('is not a loop when nothing is ringing', () => {
-    expect(
-      isLoopedCall({ alreadyRinging: false, forwardedFrom: cell, cell }),
-    ).toBe(false)
-  })
-  it('is not a loop when another line forwarded', () => {
-    expect(
-      isLoopedCall({
-        alreadyRinging: true,
-        forwardedFrom: '+15145559999',
-        cell,
-      }),
-    ).toBe(false)
-  })
-})
-
-describe('isMachine', () => {
-  it('only a detected machine counts', () => {
-    expect(isMachine('machine_start')).toBe(true)
-    expect(isMachine('human')).toBe(false)
-    expect(isMachine('unknown')).toBe(false)
   })
 })
 

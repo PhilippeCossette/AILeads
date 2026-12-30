@@ -19,7 +19,7 @@ import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isOptOutMessage } from '../lib/opt-out.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { localTime, toHHMM } from '../lib/time.js'
+import { localDateTime, toHHMM } from '../lib/time.js'
 import { runIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
@@ -236,10 +236,11 @@ export async function runAiTurn(leadId: string): Promise<void> {
     const textedIn = lastOutbound === -1
 
     const danger = unanswered.some((m) => mentionsDanger(m.body))
+    const localNow = localDateTime(org.timezone)
     const turn = await runIntakeTurn(
       {
         businessName: org.name,
-        localTime: localTime(org.timezone),
+        localNow,
         businessHours: await describeHours(org.id),
         firstMessage: textedIn
           ? '(none: the caller texted first)'
@@ -261,6 +262,10 @@ export async function runAiTurn(leadId: string): Promise<void> {
       turn,
       danger,
       textedIn,
+      localNow,
+      alreadySent: history
+        .filter((m) => m.direction === 'outbound')
+        .map((m) => m.body),
     })
 
     await tx

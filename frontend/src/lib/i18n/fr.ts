@@ -140,9 +140,9 @@ export const fr = {
   phone: {
     title: 'Mon numéro',
     loadError: 'Impossible de charger votre numéro. Veuillez réessayer.',
-    numberSection: 'Votre numéro d’affaires',
+    numberSection: 'Votre numéro de transfert',
     intro:
-      'Donnez ce numéro à vos clients. Ils entendent l’avis d’enregistrement, puis votre cellulaire sonne. Si vous répondez, la demande est créée à partir de l’appel. Sinon, le client laisse un message vocal et reçoit un texto seulement s’il manque des détails.',
+      'Gardez votre numéro actuel : vos clients continuent d’appeler votre cellulaire. Les appels manqués sont transférés vers le numéro ci-dessous. Le client peut laisser un message vocal, et il reçoit un texto seulement s’il manque des détails.',
     areaCode: 'Indicatif régional',
     getNumber: 'Obtenir mon numéro',
     gettingNumber: 'Achat du numéro…',
@@ -151,9 +151,9 @@ export const fr = {
     noNumberAvailable:
       'Aucun numéro n’est disponible pour cet indicatif. Essayez-en un autre.',
     yourNumber: 'Votre numéro',
-    forwardingSection: 'Transfert d’appel (facultatif)',
+    forwardingSection: 'Transfert d’appel',
     forwardingIntro:
-      'Pour les clients qui appellent encore directement votre cellulaire : composez ce code pour transférer vers ce numéro les appels auxquels vous ne répondez pas. Votre téléphone affichera un message de confirmation.',
+      'Sur votre cellulaire, composez ce code pour transférer vers ce numéro les appels auxquels vous ne répondez pas. Votre téléphone affichera un message de confirmation.',
     forwardingAll: 'Tout activer (recommandé)',
     forwardingOneByOne: 'Ou un à la fois :',
     forwardingDeclineTip:
@@ -173,9 +173,9 @@ export const fr = {
     greetingCount: (count: number, max: number) => `${count} / ${max}`,
     greetingReset: 'Revenir au message par défaut',
     greetingSaved: 'Message d’accueil enregistré.',
-    alertSection: 'Votre cellulaire',
+    alertSection: 'Cellulaire pour les alertes',
     alertDescription:
-      'C’est ce cellulaire qui sonne quand un client appelle. Il doit être vérifié. Nous y texterons aussi le résumé des appels manqués.',
+      'Nous vous texterons le résumé de chaque demande à ce numéro.',
     alertPhoneLabel: 'Votre cellulaire',
     alertPhonePlaceholder: '514 555-1234',
     sendCode: 'Envoyer le code',
@@ -213,9 +213,6 @@ export const fr = {
     voicemail: 'Message vocal',
     voicemailDuration: (seconds: number) => `${seconds} s`,
     autoTranscript: 'Transcription automatique (peut contenir des erreurs)',
-    calls: 'Appels répondus',
-    callWithoutRecording:
-      'Aucune transcription : le client a refusé l’enregistrement ou l’appel n’a pas pu être transcrit.',
     conversation: 'Conversation par texto',
     noMessages: 'Aucun texto pour l’instant.',
     fromCaller: 'Client',

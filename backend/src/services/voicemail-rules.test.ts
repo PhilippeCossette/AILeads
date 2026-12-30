@@ -21,7 +21,6 @@ const full: CallAnalysis = {
   jobDescription: 'fuite',
   callbackTime: 'demain matin',
   urgent: false,
-  clearlyNotCustomer: false,
 }
 const businessName = 'Rénovations Tremblay'
 

@@ -18,7 +18,7 @@ Handymen and other small trades are often on a job site and can't answer the pho
 
 ## How it works
 1. The handyman keeps his own phone number. During onboarding he sets up carrier call forwarding ("forward when no answer / busy") to his Twilio number; the app shows him the setup code.
-2. A customer calls and he doesn't answer. The call forwards to Twilio.
+2. A customer calls and he doesn't answer. The call forwards to Twilio. (Current flow in detail: `docs/plans/voicemail-and-sms-only.md`.)
 3. Within a minute, Twilio texts the caller in French. The first SMS says it's an automated assistant and how to opt out, e.g. « Bonjour, ici l'assistant automatisé de {nom}. Il est sur un chantier et n'a pas pu répondre. Je peux prendre les détails de votre demande par texto. Répondez ARRÊT pour ne plus recevoir de messages. »
 4. An AI SMS conversation (Claude) collects the job details (see feature 1).
 5. The handyman gets an SMS summary of the lead. Urgent jobs also trigger repeated alerts (see feature 2).

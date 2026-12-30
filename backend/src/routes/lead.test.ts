@@ -18,8 +18,6 @@ const twilio = vi.mocked(twilioService)
 
 const LEAD_ID = '6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60'
 
-const CALL_ID = '0b7a3c52-5a0e-4a53-8a3e-6f0a4d1c2b3e'
-
 const leadResponse: LeadResponse = {
   id: LEAD_ID,
   callerPhone: '+15145550001',
@@ -36,7 +34,6 @@ const leadResponse: LeadResponse = {
   voicemailTranscript: "Bonjour, c'est Marie",
   createdAt: '2026-12-20T00:00:00.000Z',
   messages: [],
-  calls: [],
 }
 
 describe('/api/leads', () => {
@@ -69,11 +66,8 @@ describe('/api/leads', () => {
       request(app).get('/api/leads/summary'),
       request(app).patch(`/api/leads/${LEAD_ID}`).send({ status: 'won' }),
       request(app).delete(`/api/leads/${LEAD_ID}`),
-      request(app).get(`/api/leads/${LEAD_ID}/calls/${CALL_ID}/recording`),
     ])
-    expect(responses.map((r) => r.status)).toEqual([
-      401, 401, 401, 401, 401, 401,
-    ])
+    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401, 401])
   })
 
   describe('GET /api/leads', () => {
@@ -231,32 +225,6 @@ describe('/api/leads', () => {
     expect(res.headers['cross-origin-resource-policy']).toBe('same-site')
     expect(leads.getVoicemailSid).toHaveBeenCalledWith('org_1', LEAD_ID)
     expect(twilio.fetchRecordingAudio).toHaveBeenCalledWith('RE1')
-  })
-
-  it('streams a call recording of a lead of the SESSION organization', async () => {
-    leads.getCallRecordingSid.mockResolvedValue('RE2')
-    twilio.fetchRecordingAudio.mockResolvedValue(new Response('mp3'))
-    const res = await request(app).get(
-      `/api/leads/${LEAD_ID}/calls/${CALL_ID}/recording`,
-    )
-    expect(res.status).toBe(200)
-    expect(leads.getCallRecordingSid).toHaveBeenCalledWith(
-      'org_1',
-      LEAD_ID,
-      CALL_ID,
-    )
-    expect(twilio.fetchRecordingAudio).toHaveBeenCalledWith('RE2')
-  })
-
-  it("404 for another organization's call recording", async () => {
-    leads.getCallRecordingSid.mockRejectedValue(
-      new HttpError(404, 'Lead not found'),
-    )
-    const res = await request(app).get(
-      `/api/leads/${LEAD_ID}/calls/${CALL_ID}/recording`,
-    )
-    expect(res.status).toBe(404)
-    expect(twilio.fetchRecordingAudio).not.toHaveBeenCalled()
   })
 
   it('404 when the lead has no voicemail', async () => {

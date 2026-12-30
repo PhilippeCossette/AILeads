@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { lead, organization, phoneNumber } from '../db/schema.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { localTime } from '../lib/time.js'
+import { localDateTime } from '../lib/time.js'
 import { analyzeTranscript } from './call-analysis.service.js'
 import { sendLeadSummary } from './lead-summary.service.js'
 import { sendToCaller } from './sms.service.js'
@@ -32,13 +32,12 @@ export async function processVoicemail(
     .where(eq(lead.id, leadId))
   if (!org) return
 
-  const transcript = await transcribeRecording(recordingSid, { stereo: false })
+  const transcript = await transcribeRecording(recordingSid)
   if (!transcript) return // the standard first SMS goes out on time
   const danger = mentionsDanger(transcript)
   const analysis = await analyzeTranscript(
-    'voicemail',
     transcript,
-    localTime(org.timezone),
+    localDateTime(org.timezone),
   )
 
   // The row lock and the due time decide who texts the caller: this, or the
