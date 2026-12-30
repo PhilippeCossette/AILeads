@@ -90,10 +90,12 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - Done when: a Quebec lawyer says whether Law 25 requires telling callers (in the greeting, the first text or the privacy policy), and it is done.
   - When: before the first real customer.
 
-- [ ] **No automated tests for the call flow's database steps.**
-  - Where: `call-flow`, `first-sms` and `voicemail` services in `backend/src/services/`. The rules, TwiML and routes are tested; the database steps (one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
-  - Done when: those checks are in the test suite. The tool is ready: `createTestDb()` in `backend/src/test/db.ts`, used by `owner-lead.test.ts`.
-  - When: before launch.
+- [x] **No automated tests for the call flow's database steps.** Done on `feat/ring-first-call-flow`: `backend/src/services/call-flow.test.ts` (in-memory Postgres) covers who texts the caller and when, one first SMS per lead, the 911 warning after a voicemail, and the 5-minute safety net.
+
+- [ ] **Twilio webhook URLs are only updated automatically in dev.**
+  - Where: `syncNumberWebhooks()` in `backend/src/services/phone-number.service.ts`, called from `backend/src/index.ts` when `NODE_ENV` is not `production` (the ngrok URL changes at each start).
+  - Done when: production runs it once per deploy when `PUBLIC_API_URL` or a webhook changes (a script or a deploy step), not at every start of every instance.
+  - When: before deploying.
 
 ## Later (after launch is fine)
 

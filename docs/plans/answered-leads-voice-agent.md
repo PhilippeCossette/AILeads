@@ -9,7 +9,7 @@ Status: **approved. Phase A built**, real calls still to test. Phase B (voice ag
 - **The voicemail stays, and AI analyses it.** The caller is texted only for missing details, and not at all when name, area, job and callback time are all known. Exception: a danger word always sends the 911 warning.
 - **Notice:** « Cet appel peut être enregistré et traité de façon automatisée afin d'assurer le suivi de votre demande. Pour refuser, appuyez sur le 9. »
 - **Not a customer** (clearly): no lead, recording deleted, transcript not kept.
-- **No migration:** no `source` or `channel` columns. Answered calls are shown from `phone_call`. The two unused `organization.greeting_*` columns are still there.
+- **No migration:** no `source` or `channel` columns. Answered calls are shown from `phone_call`. (The `organization.greeting_*` columns are used since: they hold the greeting in his own voice.)
 - **Files:** `voicemail.service.ts`, `voicemail-rules.ts`, `answered-call.service.ts`, `call-analysis.service.ts`, `transcription.service.ts`, `recent-lead.ts`; frontend `lead-calls.tsx`, `transcript.tsx`.
 - The webhook is `/voice/call-recording/:callId`.
 
