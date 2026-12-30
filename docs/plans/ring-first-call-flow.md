@@ -8,8 +8,8 @@ Customers call the Twilio number. They hear a French recording notice (9 = refus
 
 ## The flow
 
-1. **Notice.** « Cet appel peut être enregistré et analysé par un système automatisé pour traiter votre demande. Pour refuser l'enregistrement, appuyez sur le 9. »
-   - Pressing 9 = refused. Any other key, or nothing for 3 seconds = accepted.
+1. **Notice**, as soon as the call connects. « L'appel peut être enregistré. Pour refuser, appuyez sur le 9. » Short on purpose: his cell only rings after it.
+   - Pressing 9 = refused. Any other key, or nothing for 2 seconds = accepted.
 2. **His cell rings** for 20 seconds, showing the customer's number. This happens in both cases.
 3. **He picks up** and they are connected right away. He has no key to press.
    - Accepted: the conversation is recorded.
@@ -230,7 +230,7 @@ Each phase works and can be tested with a real call before the next one starts.
 2. ~~Press 1 to answer?~~ **Decided: no.** Voicemail detection replaces it.
 3. **Should answered conversations be recorded and analysed too, or only voicemails?** *Recommended: decide after phase 2.* Until phase 3 is built, answered calls are not recorded for anyone, and pressing 9 only skips the voicemail.
 4. ~~Deepgram for transcription?~~ **Decided: yes**, once tested on real voicemails. It is a new service receiving callers' voices, so it needs an account and goes in the privacy policy and Law 25 transfer assessment.
-5. **Legal wording.** The federal privacy office says to announce the recording, give its purpose and get consent, and that staying on the line can count as consent. I found no Quebec guidance on this exact case, so have the lawyer confirm that "no key pressed" is enough under Law 25.
+5. **Legal wording.** The federal privacy office says to announce the recording, give its purpose and get consent, and that staying on the line can count as consent. I found no Quebec guidance on this exact case, so have the lawyer confirm that "no key pressed" is enough under Law 25, and that the short notice is too: it doesn't say why the call is recorded or that AI analyses it.
 
 ## Sources
 

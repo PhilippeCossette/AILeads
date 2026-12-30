@@ -18,9 +18,10 @@ export type SummaryLead = {
 const NOT_GIVEN = 'non précisé'
 
 export const smsFr = {
-  // Fixed wording (not editable by the user): it asks for consent.
-  recordingNotice: ({ businessName }: Business) =>
-    `Bonjour, vous avez joint ${businessName}. Cet appel peut être enregistré et analysé par un système automatisé pour traiter votre demande. Pour refuser l'enregistrement, appuyez sur le 9.`,
+  // Fixed wording (not editable by the user): it asks for consent. Kept short
+  // because the handyman's cell only rings after it.
+  recordingNotice:
+    "L'appel peut être enregistré. Pour refuser, appuyez sur le 9.",
 
   defaultVoicemailGreeting: ({ businessName }: Business) =>
     `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre adresse et décrivez les travaux dont vous avez besoin. Nous vous enverrons ensuite un texto.`,

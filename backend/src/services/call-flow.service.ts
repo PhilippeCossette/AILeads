@@ -129,7 +129,7 @@ export async function handleIncomingCall(
       outcome: alreadyMissed ? 'missed' : null,
     })
     .onConflictDoNothing({ target: phoneCall.callSid })
-  return recordingNoticeTwiml(org)
+  return recordingNoticeTwiml()
 }
 
 // --- 2. The caller accepts or refuses the recording ---------------------------

@@ -9,7 +9,7 @@ import {
 } from './voice.service.js'
 
 describe('recordingNoticeTwiml', () => {
-  const xml = recordingNoticeTwiml({ name: 'Rénovations Tremblay' })
+  const xml = recordingNoticeTwiml()
 
   it('announces the recording and how to refuse it', () => {
     expect(xml).toContain('peut être enregistré')

@@ -8,14 +8,14 @@ import { twilioWebhookUrl } from './twilio.service.js'
 // fails or sounds wrong, go back to 'Polly.Gabrielle-Neural'.
 const VOICE = 'Google.fr-CA-Chirp3-HD-Kore'
 const SPEECH = { language: 'fr-CA', voice: VOICE } as const
-const CONSENT_WAIT_SECONDS = 3
+const CONSENT_WAIT_SECONDS = 2
 // Short enough to stop before most carriers' voicemail picks up.
 const RING_SECONDS = 20
 const MAX_VOICEMAIL_SECONDS = 120
 
 // Recording notice. Twilio calls voice/consent with the key, or without one
 // when nothing was pressed.
-export function recordingNoticeTwiml(org: { name: string }): string {
+export function recordingNoticeTwiml(): string {
   const response = new twilio.twiml.VoiceResponse()
   const gather = response.gather({
     input: ['dtmf'],
@@ -25,7 +25,7 @@ export function recordingNoticeTwiml(org: { name: string }): string {
     action: twilioWebhookUrl('voice/consent'),
     method: 'POST',
   })
-  gather.say(SPEECH, smsFr.recordingNotice({ businessName: org.name }))
+  gather.say(SPEECH, smsFr.recordingNotice)
   return response.toString()
 }
 
