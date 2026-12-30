@@ -10,3 +10,13 @@ export function toMinutes(hhmm: string): number {
 export function toHHMM(pgTime: string): string {
   return pgTime.slice(0, 5)
 }
+
+// "mardi 14 h 05" in the organization's timezone.
+export function localTime(timezone: string, now = new Date()): string {
+  return new Intl.DateTimeFormat('fr-CA', {
+    timeZone: timezone,
+    weekday: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(now)
+}

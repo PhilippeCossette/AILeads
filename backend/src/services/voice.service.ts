@@ -29,18 +29,29 @@ export function recordingNoticeTwiml(): string {
   return response.toString()
 }
 
-// Rings the handyman's cell, showing the caller's number. No callerId for a
+// Rings the handyman's cell and, only if the caller accepted, records the
+// conversation. Shows the caller's number. No callerId for a
 // hidden number: Twilio then passes on what it received.
 export function ringTwiml(call: {
   id: string
   callerPhone: string | null
   cell: string
+  record: boolean
 }): string {
   const response = new twilio.twiml.VoiceResponse()
   const dial = response.dial({
     timeout: RING_SECONDS,
     answerOnBridge: true,
     ...(call.callerPhone ? { callerId: call.callerPhone } : {}),
+    ...(call.record
+      ? {
+          record: 'record-from-answer-dual' as const,
+          recordingStatusCallback: twilioWebhookUrl(
+            `voice/call-recording/${call.id}`,
+          ),
+          recordingStatusCallbackMethod: 'POST',
+        }
+      : {}),
     action: twilioWebhookUrl('voice/dial-result'),
     method: 'POST',
   })

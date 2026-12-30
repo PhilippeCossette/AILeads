@@ -1,7 +1,7 @@
 // Voicemail and caller SMS → AI conversation → lead closed → summary to the
 // handyman. Called by the Twilio webhooks. The call itself (notice, ringing,
 // missed call) is in call-flow.service.ts.
-import { and, asc, desc, eq, gt } from 'drizzle-orm'
+import { and, asc, eq, isNotNull } from 'drizzle-orm'
 import type {
   RecordingWebhook,
   SmsWebhook,
@@ -19,16 +19,18 @@ import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isOptOutMessage } from '../lib/opt-out.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { toHHMM } from '../lib/time.js'
+import { localTime, toHHMM } from '../lib/time.js'
 import { runIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
+import { findRecentLead } from './recent-lead.js'
 import { sendLeadSummary, sendVoicemailNotice } from './lead-summary.service.js'
+import { processVoicemail } from './voicemail.service.js'
 import { recordOptOut, sendToCaller } from './sms.service.js'
 import * as twilioService from './twilio.service.js'
 
-const REUSE_LEAD_WITHIN_MS = 24 * 60 * 60_000
 const MIN_VOICEMAIL_SECONDS = 2
+const ANALYSIS_TIME_MS = 45_000
 
 type Org = {
   id: string
@@ -49,23 +51,6 @@ async function findOrgByNumber(to: string): Promise<Org | null> {
     .from(phoneNumber)
     .innerJoin(organization, eq(organization.id, phoneNumber.organizationId))
     .where(eq(phoneNumber.e164, to))
-  return row ?? null
-}
-
-// The caller's most recent lead with this organization in the last 24 h.
-export async function findRecentLead(orgId: string, callerPhone: string) {
-  const [row] = await db
-    .select()
-    .from(lead)
-    .where(
-      and(
-        eq(lead.organizationId, orgId),
-        eq(lead.callerPhone, callerPhone),
-        gt(lead.createdAt, new Date(Date.now() - REUSE_LEAD_WITHIN_MS)),
-      ),
-    )
-    .orderBy(desc(lead.createdAt))
-    .limit(1)
   return row ?? null
 }
 
@@ -98,6 +83,14 @@ export async function handleRecording(rec: RecordingWebhook): Promise<void> {
     await twilioService.deleteRecording(row.previousSid)
   }
   if (row.summarySentAt) await sendVoicemailNotice(row.id)
+  // Give the analysis time to finish before the standard first SMS.
+  await db
+    .update(lead)
+    .set({ firstSmsDueAt: new Date(Date.now() + ANALYSIS_TIME_MS) })
+    .where(and(eq(lead.id, row.id), isNotNull(lead.firstSmsDueAt)))
+  runInBackground('voicemail analysis', () =>
+    processVoicemail(row.id, rec.RecordingSid),
+  )
 }
 
 // --- Caller SMS -----------------------------------------------------------------
@@ -208,15 +201,6 @@ async function describeHours(orgId: string): Promise<string> {
     .join(', ')
 }
 
-function localTime(timezone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat('fr-CA', {
-    timeZone: timezone,
-    weekday: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(now)
-}
-
 // Answers the caller's unanswered text(s). The lead row is locked for the
 // whole turn, so two quick texts get one reply that covers both.
 export async function runAiTurn(leadId: string): Promise<void> {
@@ -259,7 +243,8 @@ export async function runAiTurn(leadId: string): Promise<void> {
         businessHours: await describeHours(org.id),
         firstMessage: textedIn
           ? '(none: the caller texted first)'
-          : smsFr.firstMessage(business),
+          : (history.find((m) => m.direction === 'outbound')?.body ??
+            smsFr.firstMessage(business)),
         known: {
           callerName: current.callerName,
           address: current.address,

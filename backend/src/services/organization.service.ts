@@ -12,6 +12,7 @@ import {
   lead,
   membership,
   organization,
+  phoneCall,
   phoneNumber,
   user,
 } from '../db/schema.js'
@@ -152,7 +153,7 @@ export async function deleteOwnedOrganizations(userId: string): Promise<void> {
   await db.delete(organization).where(inArray(organization.id, orgIds))
 }
 
-// Gives the Twilio numbers back and deletes voicemail recordings before the
+// Gives the Twilio numbers back and deletes recordings before the
 // rows that point to them are deleted. Throws on failure, so the account is
 // not deleted while we still pay for its number.
 async function releaseTwilioResources(orgIds: string[]): Promise<void> {
@@ -165,7 +166,16 @@ async function releaseTwilioResources(orgIds: string[]): Promise<void> {
         isNotNull(lead.voicemailRecordingSid),
       ),
     )
-  for (const { sid } of recordings) {
+  const callRecordings = await db
+    .select({ sid: phoneCall.recordingSid })
+    .from(phoneCall)
+    .where(
+      and(
+        inArray(phoneCall.organizationId, orgIds),
+        isNotNull(phoneCall.recordingSid),
+      ),
+    )
+  for (const { sid } of [...recordings, ...callRecordings]) {
     if (sid) await twilioService.deleteRecording(sid)
   }
   const numbers = await db

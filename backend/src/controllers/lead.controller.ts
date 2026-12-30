@@ -2,6 +2,7 @@ import { Readable } from 'node:stream'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import type { Request, Response } from 'express'
 import type {
+  LeadCallParams,
   LeadIdParams,
   LeadListResponse,
   LeadResponse,
@@ -71,6 +72,22 @@ export async function getVoicemail(req: Request<LeadIdParams>, res: Response) {
     currentOrg(req).id,
     req.params.leadId,
   )
+  await streamRecording(sid, res)
+}
+
+export async function getCallRecording(
+  req: Request<LeadCallParams>,
+  res: Response,
+) {
+  const sid = await leadService.getCallRecordingSid(
+    currentOrg(req).id,
+    req.params.leadId,
+    req.params.callId,
+  )
+  await streamRecording(sid, res)
+}
+
+async function streamRecording(sid: string, res: Response) {
   const audio = await twilioService.fetchRecordingAudio(sid)
   res.set({
     'Content-Type': 'audio/mpeg',

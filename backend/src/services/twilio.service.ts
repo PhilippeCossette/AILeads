@@ -16,6 +16,7 @@ export type TwilioWebhook =
   | 'voice/consent'
   | `voice/answered-by/${string}`
   | 'voice/dial-result'
+  | `voice/call-recording/${string}`
   | 'voice/status'
   | 'voicemail-done'
   | 'sms'
@@ -98,12 +99,16 @@ export async function deleteRecording(sid: string): Promise<void> {
 
 // The recording's MP3, fetched with our credentials so the browser never
 // sees Twilio's URL or keys.
-export async function fetchRecordingAudio(sid: string): Promise<Response> {
+// stereo: keeps the caller and the handyman on separate channels.
+export async function fetchRecordingAudio(
+  sid: string,
+  { stereo = false } = {},
+): Promise<Response> {
   const credentials = Buffer.from(
     `${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`,
   ).toString('base64')
   const res = await fetch(
-    `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Recordings/${encodeURIComponent(sid)}.mp3`,
+    `https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Recordings/${encodeURIComponent(sid)}.mp3${stereo ? '?RequestedChannels=2' : ''}`,
     { headers: { Authorization: `Basic ${credentials}` } },
   )
   if (!res.ok || !res.body) {

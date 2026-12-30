@@ -2,9 +2,11 @@ import request from 'supertest'
 import twilio from 'twilio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import app from '../app.js'
+import * as answeredCallService from '../services/answered-call.service.js'
 import * as callFlowService from '../services/call-flow.service.js'
 import * as intakeService from '../services/intake.service.js'
 
+vi.mock('../services/answered-call.service.js')
 vi.mock('../services/call-flow.service.js')
 vi.mock('../services/intake.service.js')
 const callFlow = vi.mocked(callFlowService)
@@ -142,6 +144,21 @@ describe('/api/twilio', () => {
     })
   })
 
+  it('voice/call-recording: passes our call id and the recording', async () => {
+    const id = '6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60'
+    const res = await signedPost(`/api/twilio/voice/call-recording/${id}`, {
+      CallSid: 'CA1',
+      RecordingSid: 'RE1',
+      RecordingStatus: 'completed',
+      RecordingDuration: '42',
+    })
+    expect(res.status).toBe(204)
+    expect(answeredCallService.handleCallRecording).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ RecordingSid: 'RE1', RecordingDuration: 42 }),
+    )
+  })
+
   it('voice/status: passes the call status', async () => {
     const res = await signedPost('/api/twilio/voice/status', {
       CallSid: 'CA1',
@@ -158,6 +175,7 @@ describe('/api/twilio', () => {
     for (const path of [
       'voice/consent',
       'voice/answered-by/6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60',
+      'voice/call-recording/6f1c1f0e-8d8a-4f3e-9f0a-2b1c3d4e5f60',
       'voice/dial-result',
       'voice/status',
     ]) {

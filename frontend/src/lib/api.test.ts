@@ -8,6 +8,7 @@ import {
   getMe,
   getOrganization,
   isUnauthorized,
+  leadCallRecordingUrl,
   leadVoicemailUrl,
   listLeads,
   requestAlertPhoneCode,
@@ -88,6 +89,12 @@ describe('api', () => {
 
   it('leadVoicemailUrl: encodes the id', () => {
     expect(leadVoicemailUrl('a/b')).toBe(`${API_URL}/leads/a%2Fb/voicemail`)
+  })
+
+  it('leadCallRecordingUrl: encodes both ids', () => {
+    expect(leadCallRecordingUrl('a/b', 'c/d')).toBe(
+      `${API_URL}/leads/a%2Fb/calls/c%2Fd/recording`,
+    )
   })
 
   it('listLeads: no query string without filters', async () => {

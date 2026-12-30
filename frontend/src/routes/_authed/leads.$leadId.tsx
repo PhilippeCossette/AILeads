@@ -8,6 +8,8 @@ import {
 import type { LeadResponse } from 'backend/src/contracts/lead'
 import { FormAlert } from '#/components/form/form-alert'
 import { DeleteLeadDialog } from '#/components/leads/delete-lead-dialog'
+import { LeadCalls } from '#/components/leads/lead-calls'
+import { Transcript } from '#/components/leads/transcript'
 import { LeadBadges } from '#/components/leads/lead-badges'
 import { LeadStatusSelect } from '#/components/leads/lead-status-select'
 import { PageSection } from '#/components/page-section'
@@ -134,8 +136,13 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
             src={leadVoicemailUrl(lead.id)}
             className="w-full"
           />
+          {lead.voicemailTranscript && (
+            <Transcript text={lead.voicemailTranscript} />
+          )}
         </PageSection>
       )}
+
+      <LeadCalls leadId={lead.id} calls={lead.calls} />
 
       <PageSection title={t.lead.conversation}>
         {lead.messages.length === 0 ? (

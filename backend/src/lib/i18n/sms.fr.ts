@@ -17,14 +17,30 @@ export type SummaryLead = {
 
 const NOT_GIVEN = 'non précisé'
 
+export type MissingDetail =
+  'callerName' | 'address' | 'jobDescription' | 'callbackTime'
+
+const MISSING_LABELS: Record<MissingDetail, string> = {
+  callerName: 'votre nom',
+  address: 'votre secteur',
+  jobDescription: 'la raison des travaux',
+  callbackTime: 'le meilleur moment pour vous rappeler',
+}
+
+// ["a", "b", "c"] → "a, b et c"
+function listFr(items: string[]): string {
+  if (items.length < 2) return items.join('')
+  return `${items.slice(0, -1).join(', ')} et ${items.at(-1)}`
+}
+
 export const smsFr = {
   // Fixed wording (not editable by the user): it asks for consent. Kept short
   // because the handyman's cell only rings after it.
   recordingNotice:
-    "L'appel peut être enregistré. Pour refuser, appuyez sur le 9.",
+    "Cet appel peut être enregistré et traité de façon automatisée afin d'assurer le suivi de votre demande. Pour refuser, appuyez sur le 9.",
 
   defaultVoicemailGreeting: ({ businessName }: Business) =>
-    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur et la raison des travaux. Nous vous enverrons ensuite un texto.`,
+    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur, la raison des travaux et le meilleur moment pour vous rappeler.`,
 
   // The caller refused the recording, so there is no voicemail either.
   missedWithoutVoicemail: ({ businessName }: Business) =>
@@ -36,6 +52,13 @@ export const smsFr = {
 
   firstMessage: ({ businessName }: Business) =>
     `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom, votre secteur et la raison des travaux? Répondez ARRÊT pour ne plus recevoir de messages.`,
+
+  // After a voicemail: asks only for what the caller didn't say.
+  missingDetails: ({
+    businessName,
+    missing,
+  }: Business & { missing: MissingDetail[] }) =>
+    `Bonjour, ici l'assistant automatisé de ${businessName}. Merci pour votre message vocal. Il nous manque ${listFr(missing.map((key) => MISSING_LABELS[key]))}. Pouvez-vous nous répondre par texto? Répondez ARRÊT pour ne plus recevoir de messages.`,
 
   // Added before the first AI reply when the caller texted without calling.
   aiNotice: ({ businessName }: Business) =>

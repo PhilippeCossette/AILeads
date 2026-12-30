@@ -20,7 +20,8 @@ import {
   isMachine,
   missedStep,
 } from './call-rules.js'
-import { findRecentLead } from './intake.service.js'
+import { saveAnsweredCallLead } from './answered-call.service.js'
+import { findRecentLead } from './recent-lead.js'
 import * as twilioService from './twilio.service.js'
 import {
   hangupTwiml,
@@ -155,6 +156,7 @@ export async function handleConsent(answer: ConsentWebhook): Promise<string> {
     id: call.id,
     callerPhone: call.callerPhone,
     cell: org.cell,
+    record: call.recordingConsent === 'accepted',
   })
 }
 
@@ -197,8 +199,18 @@ export async function handleDialResult(
       .set({ outcome })
       .where(and(eq(phoneCall.id, call.id), eq(phoneCall.outcome, 'ringing')))
   }
-  if (outcome === 'answered') return hangupTwiml()
+  if (outcome === 'answered') {
+    await leadWithoutRecording(call)
+    return hangupTwiml()
+  }
   return answerMissedCall(call, org)
+}
+
+// A recorded call gets its lead once analysed (answered-call.service.ts). A
+// refused one has nothing to wait for.
+async function leadWithoutRecording(call: Call): Promise<void> {
+  if (call.recordingConsent === 'accepted') return
+  await saveAnsweredCallLead(call, null)
 }
 
 async function answerMissedCall(call: Call, org: Org): Promise<string> {
@@ -270,7 +282,10 @@ export async function handleCallStatus(
         ),
       )
       .returning({ outcome: phoneCall.outcome })
-    if (updated?.outcome === 'answered') return
+    if (updated?.outcome === 'answered') {
+      await leadWithoutRecording(call)
+      return
+    }
   }
   if (call.outcome === 'answered') return
   // Re-read: voice/dial-result may have decided in the meantime.

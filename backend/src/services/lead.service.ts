@@ -7,7 +7,7 @@ import type {
   LeadSummaryResponse,
 } from '../contracts/lead.js'
 import { db } from '../db/index.js'
-import { lead, leadMessage, organization } from '../db/schema.js'
+import { lead, leadMessage, organization, phoneCall } from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
 import type { LeadCursor } from '../lib/lead-cursor.js'
 import { encodeLeadCursor } from '../lib/lead-cursor.js'
@@ -35,6 +35,11 @@ export async function getLeadForOrg(
     .from(leadMessage)
     .where(eq(leadMessage.leadId, row.id))
     .orderBy(asc(leadMessage.createdAt))
+  const calls = await db
+    .select()
+    .from(phoneCall)
+    .where(and(eq(phoneCall.leadId, row.id), eq(phoneCall.outcome, 'answered')))
+    .orderBy(asc(phoneCall.createdAt))
   return {
     id: row.id,
     callerPhone: row.callerPhone,
@@ -48,13 +53,35 @@ export async function getLeadForOrg(
     status: row.status,
     hasVoicemail: row.voicemailRecordingSid !== null,
     voicemailDurationSeconds: row.voicemailDurationSeconds,
+    voicemailTranscript: row.voicemailTranscript,
     createdAt: row.createdAt.toISOString(),
     messages: messages.map((m) => ({
       direction: m.direction,
       body: m.body,
       createdAt: m.createdAt.toISOString(),
     })),
+    calls: calls.map((c) => ({
+      id: c.id,
+      createdAt: c.createdAt.toISOString(),
+      hasRecording: c.recordingSid !== null,
+      durationSeconds: c.recordingDurationSeconds,
+      transcript: c.transcript,
+    })),
   }
+}
+
+export async function getCallRecordingSid(
+  orgId: string,
+  leadId: string,
+  callId: string,
+): Promise<string> {
+  const row = await findLead(orgId, leadId)
+  const [call] = await db
+    .select({ sid: phoneCall.recordingSid })
+    .from(phoneCall)
+    .where(and(eq(phoneCall.id, callId), eq(phoneCall.leadId, row.id)))
+  if (!call?.sid) throw new HttpError(404, 'No recording')
+  return call.sid
 }
 
 export async function getVoicemailSid(
@@ -194,9 +221,19 @@ export async function deleteLead(orgId: string, leadId: string): Promise<void> {
   if (row.voicemailRecordingSid) {
     await deleteRecordingIfExists(row.voicemailRecordingSid)
   }
-  await db
-    .delete(lead)
-    .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+  const calls = await db
+    .select({ recordingSid: phoneCall.recordingSid })
+    .from(phoneCall)
+    .where(eq(phoneCall.leadId, row.id))
+  for (const { recordingSid } of calls) {
+    if (recordingSid) await deleteRecordingIfExists(recordingSid)
+  }
+  await db.transaction(async (tx) => {
+    await tx.delete(phoneCall).where(eq(phoneCall.leadId, row.id))
+    await tx
+      .delete(lead)
+      .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+  })
 }
 
 // A recording already gone at Twilio (404) must not block the delete forever.

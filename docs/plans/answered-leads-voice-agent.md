@@ -1,6 +1,17 @@
 # Plan: Answered calls become leads, and an AI voice agent for missed calls
 
-Status: **waiting for approval**. Replaces phases 2 and 3 of `ring-first-call-flow.md` (phase 1 is built).
+Status: **approved. Phase A built**, real calls still to test. Phase B (voice agent) only if voicemails don't give enough details.
+
+**Built differently from the plan below (decided 2026-12-29):**
+
+- **The voicemail stays, and AI analyses it.** The caller is texted only for missing details, and not at all when name, area, job and callback time are all known. Exception: a danger word always sends the 911 warning.
+- **Notice:** « Cet appel peut être enregistré et traité de façon automatisée afin d'assurer le suivi de votre demande. Pour refuser, appuyez sur le 9. »
+- **Not a customer** (clearly): no lead, recording deleted, transcript not kept.
+- **No migration:** no `source` or `channel` columns. Answered calls are shown from `phone_call`. The two unused `organization.greeting_*` columns are still there.
+- **Files:** `voicemail.service.ts`, `voicemail-rules.ts`, `answered-call.service.ts`, `call-analysis.service.ts`, `transcription.service.ts`, `recent-lead.ts`; frontend `lead-calls.tsx`, `transcript.tsx`.
+- The webhook is `/voice/call-recording/:callId`.
+
+ Replaces phases 2 and 3 of `ring-first-call-flow.md` (phase 1 is built).
 
 ## Goal
 
@@ -108,12 +119,12 @@ Every call to the Twilio number starts with a recording notice, then rings the h
 
 ### Phase A: answered calls become leads
 
-1. [ ] Schema, `db:generate`, review the SQL, **ask**, then `db:migrate` (dev).
-2. [ ] Record accepted calls; `/call-recording` webhook; delete voicemail recordings + tests.
-3. [ ] Transcription and analysis services + tests.
-4. [ ] Create or fill the lead, with no text + tests.
-5. [ ] Lead contract, recording route, deletion + tests. Commit.
-6. [ ] Frontend: `api.ts`, strings, lead page, badges. Commit.
+1. [x] (not needed) Schema, `db:generate`, review the SQL, **ask**, then `db:migrate` (dev).
+2. [x] Record accepted calls; `/call-recording` webhook; delete voicemail recordings + tests.
+3. [x] Transcription and analysis services + tests.
+4. [x] Create or fill the lead, with no text + tests.
+5. [x] Lead contract, recording route, deletion + tests. Commit.
+6. [x] Frontend: `api.ts`, strings, lead page, badges. Commit.
 7. [ ] **Real calls:** answered and accepted, answered and refused, carrier voicemail.
 
 ### Phase B: AI voice agent
@@ -143,8 +154,8 @@ Every call to the Twilio number starts with a recording notice, then rings the h
 
 ## Open questions
 
-1. **Notice wording.** The short sentence doesn't mention AI. *Recommended:* « Cet appel peut être enregistré et analysé par intelligence artificielle. Pour refuser, appuyez sur le 9. » About 2 seconds longer, and more complete now that every answered call is analysed. Have a lawyer confirm the wording, and that pressing nothing counts as consent under Law 25.
-2. **Answered calls that aren't job requests** (supplier, wrong number, friend). *Recommended:* AI skips the lead when it is clearly not a customer, and creates it when in doubt. Otherwise the dashboard fills up with noise.
+1. **Notice wording: decided** (see the top). « Traité de façon automatisée » replaces the direct mention of AI. A lawyer must confirm that this is clear enough, and that pressing nothing counts as consent under Law 25.
+2. **Answered calls that aren't job requests: decided.** AI skips the lead when it is clearly not a customer, and creates it when in doubt. Otherwise the dashboard fills up with noise.
 3. **For the billing feature, not now:** do answered calls count toward the 100 / 300 leads per month?
 
 ## Sources

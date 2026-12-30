@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  leadCallParamsSchema,
   leadIdParamsSchema,
   leadListQuerySchema,
   updateLeadInputSchema,
@@ -42,4 +43,9 @@ leadRouter.get(
   '/:leadId/voicemail',
   validate({ params: leadIdParamsSchema }),
   controller.getVoicemail,
+)
+leadRouter.get(
+  '/:leadId/calls/:callId/recording',
+  validate({ params: leadCallParamsSchema }),
+  controller.getCallRecording,
 )

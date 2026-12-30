@@ -28,6 +28,7 @@ describe('ringTwiml', () => {
     id: 'call_1',
     callerPhone: '+15145550001',
     cell: '+14385550002',
+    record: false,
   }
 
   it("rings his cell with the caller's number and detects a voicemail", () => {
@@ -43,8 +44,16 @@ describe('ringTwiml', () => {
     )
   })
 
-  it('never records the conversation', () => {
+  it('never records a caller who refused', () => {
     expect(ringTwiml(call)).not.toMatch(/record/i)
+  })
+
+  it('records both sides when the caller accepted', () => {
+    const xml = ringTwiml({ ...call, record: true })
+    expect(xml).toContain('record="record-from-answer-dual"')
+    expect(xml).toContain(
+      'recordingStatusCallback="https://api.test/api/twilio/voice/call-recording/call_1"',
+    )
   })
 
   it('sends no caller ID for a hidden number', () => {

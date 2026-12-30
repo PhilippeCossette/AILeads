@@ -2,6 +2,7 @@ import express, { Router } from 'express'
 import {
   answeredByParamsSchema,
   answeredByWebhookSchema,
+  callRecordingParamsSchema,
   callStatusWebhookSchema,
   consentWebhookSchema,
   dialResultWebhookSchema,
@@ -41,6 +42,11 @@ twilioRouter.post(
   '/voice/dial-result',
   validate({ body: dialResultWebhookSchema }),
   twilioController.dialResult,
+)
+twilioRouter.post(
+  '/voice/call-recording/:callId',
+  validate({ params: callRecordingParamsSchema, body: recordingWebhookSchema }),
+  twilioController.callRecording,
 )
 twilioRouter.post(
   '/voice/status',

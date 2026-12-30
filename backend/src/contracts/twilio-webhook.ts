@@ -22,6 +22,8 @@ export const answeredByWebhookSchema = z.object({
   AnsweredBy: z.string().default('unknown'),
 })
 
+export const callRecordingParamsSchema = z.object({ callId: z.uuid() })
+
 export const dialResultWebhookSchema = z.object({
   CallSid: z.string().min(1),
   DialCallStatus: z.string(),
@@ -49,6 +51,7 @@ export const recordingWebhookSchema = z.object({
 export type VoiceWebhook = z.infer<typeof voiceWebhookSchema>
 export type ConsentWebhook = z.infer<typeof consentWebhookSchema>
 export type AnsweredByParams = z.infer<typeof answeredByParamsSchema>
+export type CallRecordingParams = z.infer<typeof callRecordingParamsSchema>
 export type AnsweredByWebhook = z.infer<typeof answeredByWebhookSchema>
 export type DialResultWebhook = z.infer<typeof dialResultWebhookSchema>
 export type CallStatusWebhook = z.infer<typeof callStatusWebhookSchema>

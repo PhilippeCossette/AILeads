@@ -75,8 +75,18 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **Legal review (Quebec).** Privacy policy and terms in French (Law 25, Bill 96), CASL opt-out (ARRÊT/STOP), the 911 warning text. See the open questions in `docs/PRD.md`.
 
+- [ ] **Deepgram (voice to text) processes callers' voices outside Quebec.**
+  - Where: `backend/src/services/transcription.service.ts`. Voicemails and answered calls are sent there (training opt-out is on).
+  - Done when: it is in the privacy policy and the Law 25 transfer assessment, its quality is checked on real Quebec calls, its cost per call is noted in `docs/decisions/`, and `DEEPGRAM_API_KEY` is in `backend/.env.example`.
+  - When: before launch.
+
+- [ ] **Recording notice not reviewed by a lawyer.**
+  - Where: `recordingNotice` in `backend/src/lib/i18n/sms.fr.ts`. It says « traité de façon automatisée » without naming AI, and pressing nothing counts as consent.
+  - Done when: a Quebec lawyer confirms or corrects it.
+  - When: before the first real customer.
+
 - [ ] **No automated tests for the call flow's database steps.**
-  - Where: `backend/src/services/call-flow.service.ts` and `first-sms.service.ts`. The rules, TwiML and routes are tested; the database steps (loop check, one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
+  - Where: `call-flow`, `first-sms`, `voicemail` and `answered-call` services in `backend/src/services/`. The rules, TwiML and routes are tested; the database steps (loop check, one lead per call, one first SMS) were only checked once by hand against an in-memory Postgres.
   - Done when: those checks are in the test suite (e.g. PGlite as a dev dependency).
   - When: before launch.
 
@@ -95,7 +105,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - Store the choice on the organization (e.g. `call_mode: 'forwarding' | 'business_number'`). The voice webhook branches on it.
 
 - [ ] **Voicemail greeting in the handyman's own voice.** The Twilio plan (`docs/plans/twilio-sms-intake.md`) only has a typed greeting read by a fr-CA text-to-speech voice (`organization.voicemail_greeting`). Done when: he can record his greeting either by calling his Twilio number from his verified cell (« appuyez sur 1 pour enregistrer »), or in the browser (microphone + upload, which needs file storage, ideally in Canada). The recorded audio is played with `<Play>` instead of `<Say>`, with the typed greeting as a fallback. Its own plan, to be written later.
-- [ ] **No voicemail transcription.** The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
+- [x] **No voicemail transcription.** Done on `feat/ring-first-call-flow` with Deepgram. Was: The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
 - [ ] **Urgent alerts (rest of PRD feature 2).** Urgent leads only get "URGENT" in the summary SMS. Done when: urgent leads trigger repeated SMS + automated voice calls to the handyman until he replies "OK".
 
 - [ ] **Account deletion is not one transaction.** `beforeDelete` (in `backend/src/lib/auth.ts`) deletes the owned organizations, then Better Auth deletes the user separately. If the second step fails, the business is gone but the user remains. Done when: both happen atomically (e.g. delete through our own service in one transaction), or a retry/cleanup job exists.
