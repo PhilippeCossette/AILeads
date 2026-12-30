@@ -13,7 +13,6 @@ function twilioClient(): twilio.Twilio {
 
 export type TwilioWebhook =
   | 'voice'
-  | 'voice/consent'
   | 'voice/status'
   | 'voicemail-done'
   | 'transcription'

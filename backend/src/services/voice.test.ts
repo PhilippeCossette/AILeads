@@ -3,25 +3,9 @@ import {
   greetingIntroTwiml,
   greetingRecordTwiml,
   hangupTwiml,
-  recordingNoticeTwiml,
   sayAndHangupTwiml,
   voicemailTwiml,
 } from './voice.service.js'
-
-describe('recordingNoticeTwiml', () => {
-  const xml = recordingNoticeTwiml()
-
-  it('announces the recording and how to refuse it', () => {
-    expect(xml).toContain('peut être enregistré')
-    expect(xml).toContain('appuyez sur le 9')
-  })
-
-  it('continues even when no key is pressed', () => {
-    expect(xml).toContain('actionOnEmptyResult="true"')
-    expect(xml).toContain('numDigits="1"')
-    expect(xml).toContain('action="https://api.test/api/twilio/voice/consent"')
-  })
-})
 
 describe('sayAndHangupTwiml', () => {
   it('speaks then hangs up, without recording', () => {

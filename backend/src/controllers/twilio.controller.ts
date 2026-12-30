@@ -2,7 +2,6 @@ import type { Request, Response } from 'express'
 import twilio from 'twilio'
 import type {
   CallStatusWebhook,
-  ConsentWebhook,
   GreetingAudioParams,
   GreetingCallWebhook,
   GreetingRecordingParams,
@@ -30,13 +29,6 @@ export async function voice(
   res: Response<string>,
 ) {
   res.type('text/xml').send(await callFlowService.handleIncomingCall(req.body))
-}
-
-export async function consent(
-  req: Request<Params, string, ConsentWebhook>,
-  res: Response<string>,
-) {
-  res.type('text/xml').send(await callFlowService.handleConsent(req.body))
 }
 
 export async function callStatus(

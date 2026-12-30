@@ -1,7 +1,6 @@
 import express, { Router } from 'express'
 import {
   callStatusWebhookSchema,
-  consentWebhookSchema,
   greetingAudioParamsSchema,
   greetingCallWebhookSchema,
   greetingRecordingParamsSchema,
@@ -35,11 +34,6 @@ twilioRouter.post(
   '/voice',
   validate({ body: voiceWebhookSchema }),
   twilioController.voice,
-)
-twilioRouter.post(
-  '/voice/consent',
-  validate({ body: consentWebhookSchema }),
-  twilioController.consent,
 )
 twilioRouter.post(
   '/voice/status',

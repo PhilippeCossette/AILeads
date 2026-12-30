@@ -93,24 +93,6 @@ describe('/api/twilio', () => {
     expect(res.status).toBe(400)
   })
 
-  it('voice/consent: passes the key, or an empty one when none was pressed', async () => {
-    callFlow.handleConsent.mockResolvedValue('<Response><Record/></Response>')
-    const pressed = await signedPost('/api/twilio/voice/consent', {
-      CallSid: 'CA1',
-      Digits: '9',
-    })
-    expect(pressed.text).toContain('<Record/>')
-    expect(callFlow.handleConsent).toHaveBeenLastCalledWith({
-      CallSid: 'CA1',
-      Digits: '9',
-    })
-    await signedPost('/api/twilio/voice/consent', { CallSid: 'CA1' })
-    expect(callFlow.handleConsent).toHaveBeenLastCalledWith({
-      CallSid: 'CA1',
-      Digits: '',
-    })
-  })
-
   it('voice/status: passes the call status', async () => {
     const res = await signedPost('/api/twilio/voice/status', {
       CallSid: 'CA1',
@@ -125,7 +107,6 @@ describe('/api/twilio', () => {
 
   it('403 on every call webhook without a signature', async () => {
     for (const path of [
-      'voice/consent',
       'voice/status',
       'transcription',
       'greeting/start',

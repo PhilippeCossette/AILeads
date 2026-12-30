@@ -335,6 +335,7 @@ export const phoneCall = pgTable(
     leadId: text('lead_id').references(() => lead.id, { onDelete: 'set null' }),
     callSid: text('call_sid').notNull().unique(),
     callerPhone: text('caller_phone'), // null = hidden caller ID
+    // Not used anymore: callers are not asked. The greeting asks for a message.
     recordingConsent: recordingConsentEnum('recording_consent'),
     outcome: callOutcomeEnum('outcome'),
     // Not used anymore (recorded conversations). Old ones are still deleted.

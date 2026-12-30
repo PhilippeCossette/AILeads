@@ -9,10 +9,14 @@ The handyman keeps his own number. Customers call his cell. His carrier forwards
 ## The flow
 
 1. His cell rings. If he answers, the app sees nothing: no recording, no lead.
-2. He doesn't answer: the call is forwarded to the Twilio number. The caller hears the recording notice (9 = refuse), then the greeting (his own recording, or the built-in voice), and leaves a voicemail. **The app never rings his cell**: every call it gets is one he already missed.
+2. He doesn't answer: the call is forwarded to the Twilio number. The caller hears the greeting (his own recording, or the built-in voice), and leaves a voicemail. **The app never rings his cell**: every call it gets is one he already missed.
 3. Twilio transcribes the voicemail live while the caller speaks (Google engine, `fr-CA`). Claude analyses it when the call ends.
 4. The caller is texted only for what is missing. Nothing missing = no text. A danger word always sends the 911 warning. No voicemail = the standard first SMS.
 5. Texts are read by the SMS assistant until it has the name, area, job and callback time. Then he gets the summary SMS.
+
+## No recording notice
+
+Removed on 2026-12-29 at the owner's request: only voicemails are recorded, after a greeting that asks for one and a beep. Whether callers must also be told that AI analyses the voicemail is a question for the lawyer (`docs/reminders/README.md`).
 
 ## Transcription without Deepgram
 
@@ -35,5 +39,5 @@ The model reads what the caller meant; code checks its answer (`backend/src/serv
 
 ## Left as is
 
-- Unused columns: `phone_call.recording_*`. Recordings of answered calls made during testing are still deleted with their lead or account.
+- Unused columns: `phone_call.recording_*`, `phone_call.recording_consent`. Recordings of answered calls made during testing are still deleted with their lead or account.
 - The ring-first and answered-call code is in git, up to commit `2875bf7`.

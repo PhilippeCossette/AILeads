@@ -80,9 +80,9 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - Done when: it is in the privacy policy and the Law 25 transfer assessment, Twilio's AI terms are reviewed, its quality is checked on real Quebec calls, and its price is confirmed (Twilio lists real-time transcription at $0.027 per minute).
   - When: before launch.
 
-- [ ] **Recording notice not reviewed by a lawyer.**
-  - Where: `recordingNotice` in `backend/src/lib/i18n/sms.fr.ts`. It says « traité de façon automatisée » without naming AI, and pressing nothing counts as consent.
-  - Done when: a Quebec lawyer confirms or corrects it.
+- [ ] **Callers are not told that AI analyses their voicemail.**
+  - Where: `defaultVoicemailGreeting` in `backend/src/lib/i18n/sms.fr.ts`, and any greeting the user types or records. The recording notice was removed on 2026-12-29.
+  - Done when: a Quebec lawyer says whether Law 25 requires telling callers (in the greeting, the first text or the privacy policy), and it is done.
   - When: before the first real customer.
 
 - [ ] **No automated tests for the call flow's database steps.**

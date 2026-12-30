@@ -34,11 +34,6 @@ function listFr(items: string[]): string {
 }
 
 export const smsFr = {
-  // Fixed wording (not editable by the user): it asks for consent. Kept short:
-  // the caller already waited while the handyman's cell rang.
-  recordingNotice:
-    "Cet appel peut être enregistré et traité de façon automatisée afin d'assurer le suivi de votre demande. Pour refuser, appuyez sur le 9.",
-
   defaultVoicemailGreeting: ({ businessName }: Business) =>
     `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur, la raison des travaux et le meilleur moment pour vous rappeler.`,
 
@@ -52,10 +47,6 @@ export const smsFr = {
   greetingInstructions:
     'Après le bip, dites votre message, puis appuyez sur le carré.',
   greetingSaved: "Merci. Votre message d'accueil est enregistré. Au revoir.",
-
-  // The caller refused the recording, so there is no voicemail either.
-  missedWithoutVoicemail: ({ businessName }: Business) =>
-    `${businessName} n'a pas pu répondre à votre appel. Nous vous enverrons un texto pour prendre les détails de votre demande. Merci, au revoir.`,
 
   // Hidden caller ID: we can't text back.
   missedHiddenNumber: ({ businessName }: Business) =>

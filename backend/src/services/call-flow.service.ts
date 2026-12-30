@@ -1,21 +1,19 @@
 // A missed call, forwarded by the handyman's cell to the organization's number:
-// recording notice → voicemail → a lead. Every call here is one he already
-// missed, so his cell is never rung. Rules are in call-rules.ts.
+// his greeting → voicemail → a lead. Every call here is one he already
+// missed, so his cell is never rung.
 import { and, eq, isNotNull } from 'drizzle-orm'
 import type {
   CallStatusWebhook,
-  ConsentWebhook,
   VoiceWebhook,
 } from '../contracts/twilio-webhook.js'
 import { db } from '../db/index.js'
 import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isTextableNumber } from '../lib/phone.js'
-import { consentFromDigits, isCallEnded, missedStep } from './call-rules.js'
+import { isCallEnded } from './call-rules.js'
 import { findRecentLead } from './recent-lead.js'
 import {
   hangupTwiml,
-  recordingNoticeTwiml,
   sayAndHangupTwiml,
   voicemailTwiml,
 } from './voice.service.js'
@@ -69,37 +67,18 @@ export async function handleIncomingCall(
       callerPhone: isTextableNumber(incoming.From) ? incoming.From : null,
       outcome: 'missed',
     })
-    .onConflictDoNothing({ target: phoneCall.callSid })
-  return recordingNoticeTwiml()
-}
-
-// --- 2. The caller accepts or refuses the recording ---------------------------
-
-export async function handleConsent(answer: ConsentWebhook): Promise<string> {
-  const found = await findCall(answer.CallSid)
+    .onConflictDoNothing({ target: phoneCall.callSid }) // Twilio retried
+  const found = await findCall(incoming.CallSid)
   if (!found) return hangupTwiml()
-  const call = {
-    ...found.call,
-    recordingConsent: consentFromDigits(answer.Digits),
+  const { call, org } = found
+  // Hidden caller ID: we could not text or call back.
+  if (!call.callerPhone) {
+    return sayAndHangupTwiml(
+      smsFr.missedHiddenNumber({ businessName: org.name }),
+    )
   }
-  await db
-    .update(phoneCall)
-    .set({ recordingConsent: call.recordingConsent })
-    .where(eq(phoneCall.id, call.id))
-  return answerMissedCall(call, found.org)
-}
-
-async function answerMissedCall(call: Call, org: Org): Promise<string> {
   await ensureLead(call)
-  const business = { businessName: org.name }
-  switch (missedStep(call)) {
-    case 'hidden-number':
-      return sayAndHangupTwiml(smsFr.missedHiddenNumber(business))
-    case 'no-voicemail':
-      return sayAndHangupTwiml(smsFr.missedWithoutVoicemail(business))
-    case 'voicemail':
-      return voicemailTwiml(org)
-  }
+  return voicemailTwiml(org)
 }
 
 // Creates the lead of a missed call, or attaches the call to the caller's
@@ -132,7 +111,7 @@ async function ensureLead(call: Call): Promise<void> {
   await db.update(phoneCall).set({ leadId }).where(eq(phoneCall.id, call.id))
 }
 
-// --- 3. The caller hung up --------------------------------------------------------
+// --- 2. The caller hung up --------------------------------------------------------
 
 export async function handleCallStatus(
   status: CallStatusWebhook,
@@ -140,7 +119,6 @@ export async function handleCallStatus(
   if (!isCallEnded(status.CallStatus)) return
   const found = await findCall(status.CallSid)
   if (!found) return
-  await ensureLead(found.call) // hung up during the notice
   await db
     .update(lead)
     .set({ firstSmsDueAt: new Date(Date.now() + FIRST_SMS_AFTER_CALL_MS) })

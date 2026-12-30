@@ -9,25 +9,8 @@ import { twilioWebhookUrl } from './twilio.service.js'
 // 'Google.fr-CA-Chirp3-HD-Kore' (beta) or 'Polly.Gabrielle-Neural'.
 const VOICE = 'ElevenLabs.IPgYtHTNLjC7Bq7IPHrm'
 const SPEECH = { language: 'fr-CA', voice: VOICE } as const
-const CONSENT_WAIT_SECONDS = 2
 const MAX_VOICEMAIL_SECONDS = 120
 const MAX_GREETING_SECONDS = 60
-
-// Recording notice. Twilio calls voice/consent with the key, or without one
-// when nothing was pressed.
-export function recordingNoticeTwiml(): string {
-  const response = new twilio.twiml.VoiceResponse()
-  const gather = response.gather({
-    input: ['dtmf'],
-    numDigits: 1,
-    timeout: CONSENT_WAIT_SECONDS,
-    actionOnEmptyResult: true,
-    action: twilioWebhookUrl('voice/consent'),
-    method: 'POST',
-  })
-  gather.say(SPEECH, smsFr.recordingNotice)
-  return response.toString()
-}
 
 export function voicemailTwiml(org: {
   name: string

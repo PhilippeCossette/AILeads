@@ -8,12 +8,6 @@ export const voiceWebhookSchema = z.object({
   To: z.string().min(1),
 })
 
-// The caller's answer to the recording notice. No Digits = no key pressed.
-export const consentWebhookSchema = z.object({
-  CallSid: z.string().min(1),
-  Digits: z.string().default(''),
-})
-
 export const callStatusWebhookSchema = z.object({
   CallSid: z.string().min(1),
   CallStatus: z.string(),
@@ -58,7 +52,6 @@ export type GreetingRecordingParams = z.infer<
 >
 export type GreetingAudioParams = z.infer<typeof greetingAudioParamsSchema>
 export type VoiceWebhook = z.infer<typeof voiceWebhookSchema>
-export type ConsentWebhook = z.infer<typeof consentWebhookSchema>
 export type CallStatusWebhook = z.infer<typeof callStatusWebhookSchema>
 export type SmsWebhook = z.infer<typeof smsWebhookSchema>
 export type RecordingWebhook = z.infer<typeof recordingWebhookSchema>
