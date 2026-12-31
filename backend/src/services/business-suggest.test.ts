@@ -46,6 +46,7 @@ const output = {
     },
   ],
   faqs: [],
+  hours: null,
 }
 let org = 0
 // The rate limit is per organization: a new one for each test.

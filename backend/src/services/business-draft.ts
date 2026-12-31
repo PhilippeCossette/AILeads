@@ -7,7 +7,9 @@ import type {
   PriceUnit,
 } from '../contracts/business.js'
 import { SERVICE_CITIES_MAX } from '../contracts/organization.js'
+import type { BusinessHoursEntry } from '../contracts/organization.js'
 import { officialCityName } from '../lib/quebec-area.js'
+import { HH_MM, toMinutes } from '../lib/time.js'
 
 // What the model returns: the draft before these checks.
 export type ModelDraft = {
@@ -23,6 +25,7 @@ export type ModelDraft = {
     note: string | null
   }[]
   faqs: { question: string; answer: string }[]
+  hours: { dayOfWeek: number; opensAt: string; closesAt: string }[] | null
 }
 
 // « https://www.plomberie.ca/services » → « plomberie.ca »: fetches stay on
@@ -64,6 +67,32 @@ function checkedPrice(
   return { priceMin: min, priceMax: max, priceUnit: service.priceUnit }
 }
 
+// « 8:00 » → « 08:00 ». Null when it isn't a 24 h time.
+function hhmm(value: string): string | null {
+  const padded = value.trim().replace(/^(\d):/, '0$1:')
+  return HH_MM.test(padded) ? padded : null
+}
+
+// One valid range per day, Monday first. Null = no usable hours: the
+// owner's own hours are never replaced by a guess.
+export function checkedHours(
+  hours: ModelDraft['hours'],
+): BusinessHoursEntry[] | null {
+  if (!hours) return null
+  const byDay = new Map<number, BusinessHoursEntry>()
+  for (const entry of hours) {
+    const opensAt = hhmm(entry.opensAt)
+    const closesAt = hhmm(entry.closesAt)
+    const day = entry.dayOfWeek
+    if (!Number.isInteger(day) || day < 1 || day > 7) continue
+    if (!opensAt || !closesAt || byDay.has(day)) continue
+    if (toMinutes(closesAt) <= toMinutes(opensAt)) continue
+    byDay.set(day, { dayOfWeek: day, opensAt, closesAt })
+  }
+  if (byDay.size === 0) return null
+  return [...byDay.values()].sort((a, b) => a.dayOfWeek - b.dayOfWeek)
+}
+
 export function cleanDraft(
   draft: ModelDraft,
   pages: string[],
@@ -101,5 +130,6 @@ export function cleanDraft(
     acceptsEmergencies: draft.acceptsEmergencies,
     services: services.slice(0, SERVICES_MAX),
     faqs: faqs.slice(0, FAQS_MAX),
+    hours: checkedHours(draft.hours),
   }
 }

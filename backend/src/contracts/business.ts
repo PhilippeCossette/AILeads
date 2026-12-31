@@ -139,6 +139,17 @@ export const businessProfileDraftSchema = z.object({
     }),
   ),
   faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
+  // Opening hours as the profile stores them (closed days left out), or
+  // null when the site gives none.
+  hours: z
+    .array(
+      z.object({
+        dayOfWeek: z.number().int(),
+        opensAt: z.string(),
+        closesAt: z.string(),
+      }),
+    )
+    .nullable(),
   sources: z.array(z.string()),
 })
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { cleanDraft, isPriceOnPages, siteDomain } from './business-draft.js'
+import {
+  checkedHours,
+  cleanDraft,
+  isPriceOnPages,
+  siteDomain,
+} from './business-draft.js'
 import type { ModelDraft } from './business-draft.js'
 
 const empty: ModelDraft = {
@@ -9,6 +14,7 @@ const empty: ModelDraft = {
   acceptsEmergencies: null,
   services: [],
   faqs: [],
+  hours: null,
 }
 const service = (overrides: Partial<ModelDraft['services'][number]>) => ({
   name: 'Réparation de fuite',
@@ -149,5 +155,39 @@ describe('cleanDraft', () => {
     expect(cleanDraft({ ...empty, services: many }, []).services).toHaveLength(
       30,
     )
+  })
+})
+
+describe('checkedHours', () => {
+  it('keeps valid ranges, pads the hour and sorts by day', () => {
+    expect(
+      checkedHours([
+        { dayOfWeek: 6, opensAt: '9:00', closesAt: '12:00' },
+        { dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' },
+      ]),
+    ).toEqual([
+      { dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' },
+      { dayOfWeek: 6, opensAt: '09:00', closesAt: '12:00' },
+    ])
+  })
+
+  it('drops bad days, bad times, reversed ranges and a second range', () => {
+    expect(
+      checkedHours([
+        { dayOfWeek: 0, opensAt: '08:00', closesAt: '17:00' },
+        { dayOfWeek: 2, opensAt: '8h', closesAt: '17h' },
+        { dayOfWeek: 3, opensAt: '17:00', closesAt: '08:00' },
+        { dayOfWeek: 4, opensAt: '08:00', closesAt: '12:00' },
+        { dayOfWeek: 4, opensAt: '13:00', closesAt: '17:00' },
+      ]),
+    ).toEqual([{ dayOfWeek: 4, opensAt: '08:00', closesAt: '12:00' }])
+  })
+
+  it('is null when nothing usable is left', () => {
+    expect(checkedHours(null)).toBeNull()
+    expect(checkedHours([])).toBeNull()
+    expect(
+      checkedHours([{ dayOfWeek: 9, opensAt: '08:00', closesAt: '17:00' }]),
+    ).toBeNull()
   })
 })

@@ -36,6 +36,15 @@ const draftSchema = z.object({
     }),
   ),
   faqs: z.array(z.object({ question: z.string(), answer: z.string() })),
+  hours: z
+    .array(
+      z.object({
+        dayOfWeek: z.number(),
+        opensAt: z.string(),
+        closesAt: z.string(),
+      }),
+    )
+    .nullable(),
 })
 
 const SYSTEM_PROMPT = `You read the website of a small trades business in Quebec (handyman, plumber, electrician...) to pre-fill the profile its phone assistant uses. The owner checks every suggestion before saving it.
@@ -51,7 +60,8 @@ Rules:
 - serviceCities: the cities or towns the site names as served, or where the business is located. Not regions (« Rive-Sud », « Laurentides »).
 - acceptsEmergencies: true only if the site says they take emergency or 24/7 calls; false if it says they don't; otherwise null.
 - services: each service the site names (30 at most), with a short name (80 characters at most). Prices only when the site writes a price for that service, in dollars, exactly as written: one price → priceMin = priceMax; « entre 150 $ et 250 $ » → 150 and 250. « À partir de 99 $ » is not a range: leave the prices null and write « À partir de 99 $ » in note. priceUnit: "job" (for the work), "hour" or "visit", only with a price. note: a short condition from the site (« Pièces en sus »), or null.
-- faqs: only questions and answers the site itself writes (an FAQ section), 20 at most, shortened if needed (question 150 characters, answer 400).`
+- faqs: only questions and answers the site itself writes (an FAQ section), 20 at most, shortened if needed (question 150 characters, answer 400).
+- hours: the opening hours the site writes, one range per day: dayOfWeek 1 = Monday … 7 = Sunday, times in 24 h "HH:MM". List only the days the site says are open. A day with a break (8:00–12:00 and 13:00–17:00) → its first opening and last closing. Open 24 hours → "00:00" to "23:59". Emergency service (« urgences 24/7 ») is not opening hours. Null if the site gives no hours.`
 
 let client: Anthropic | null = null
 function anthropic(): Anthropic {

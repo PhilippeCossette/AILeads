@@ -25,6 +25,7 @@ const draft = {
   acceptsEmergencies: null,
   services: [],
   faqs: [],
+  hours: null,
   sources: ['https://plomberie.ca/'],
 }
 
