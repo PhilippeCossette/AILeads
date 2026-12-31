@@ -23,6 +23,12 @@ The assistant knows the business it answers for, through a structured profile th
 
 ## Phase 1: profile and dates
 
+> **As built (differs from the design below):**
+> - Single fields (trade, website, description, time zone, service cities, emergencies) go through `PATCH /api/organization`.
+> - Lists have their own routes: `GET/PUT /api/business/services` (rows keep their id, so leads stay linked; a row left out is deleted) and `GET/PUT /api/business/faqs` (replaced as a whole). PUT needs owner/admin. There is no `/api/business-profile`.
+> - Contracts: `contracts/business.ts`, `contracts/place.ts`; the time-zone list is in `contracts/organization.ts` (no `lib/timezones.ts`), with French labels in `fr.ts`.
+> - Frontend files: `lib/forms/business.ts`, `components/business/*`, `routes/_authed/business.tsx`. The lead form asks a date plus a time of day (or a note when there is no date) instead of free text.
+
 ### Schema (`backend/src/db/schema.ts`)
 
 `organization`, new columns (`timezone` already exists):
@@ -239,23 +245,23 @@ Migration `0008`: generate, read the SQL, then migrate **dev** after you approve
 
 ### Backend
 
-1. [ ] Schema and migration `0008` (generate, read, ask, migrate dev).
-2. [ ] `lib/timezones.ts`, then `lib/time.ts` (`localToInstant`, `callbackLabel`) with tests.
-3. [ ] Contracts (`business-profile`, `place`, lead fields).
-4. [ ] `city-search` and the places route.
-5. [ ] Business profile service and routes (transaction, org id from the session).
-6. [ ] Prompt rules (dates, urgency, topic) and the new output fields.
-7. [ ] `planTurn` and voicemail rules: dates to label, urgency to `urgent`, `fitIssue`, ask-once sentence.
-8. [ ] Summary SMS. Lead service and contract fields, with the `serviceId` ownership check.
-9. [ ] `pnpm typecheck && pnpm lint && pnpm test`.
+1. [x] Schema and migration `0008` (generated and read; **migrate dev: waiting for approval**).
+2. [x] `lib/timezones.ts`, then `lib/time.ts` (`localToInstant`, `callbackLabel`) with tests.
+3. [x] Contracts (`business-profile`, `place`, lead fields).
+4. [x] `city-search` and the places route.
+5. [x] Business profile service and routes (transaction, org id from the session).
+6. [x] Prompt rules (dates, urgency, topic) and the new output fields.
+7. [x] `planTurn` and voicemail rules: dates to label, urgency to `urgent`, `fitIssue`, ask-once sentence.
+8. [x] Summary SMS. Lead service and contract fields, with the `serviceId` ownership check.
+9. [x] `pnpm typecheck && pnpm lint && pnpm test`.
 
 ### Frontend
 
-10. [ ] `api.ts`, queries, fr strings.
-11. [ ] `/business` page with its sections, and the sidebar item. The Settings section moves.
-12. [ ] Onboarding: time zone and trade.
-13. [ ] Lead page, table, cards and form: urgency, service, date callback.
-14. [ ] Dashboard setup item.
+10. [x] `api.ts`, queries, fr strings.
+11. [x] `/business` page with its sections, and the sidebar item. The Settings section moves.
+12. [x] Onboarding: time zone and trade.
+13. [x] Lead page, table, cards and form: urgency, service, date callback.
+14. [x] Dashboard setup item.
 15. [ ] Root checks, browser check, commit, PR.
 
 ## Tests (phase 1)

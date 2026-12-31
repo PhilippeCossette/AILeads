@@ -1,3 +1,9 @@
+import type {
+  BusinessFaqsResponse,
+  BusinessServicesResponse,
+  PutBusinessFaqsInput,
+  PutBusinessServicesInput,
+} from 'backend/src/contracts/business'
 import type { ErrorResponse } from 'backend/src/contracts/error'
 import type {
   CreateLeadInput,
@@ -22,6 +28,7 @@ import type {
   VerifyAlertPhoneInput,
   VoicemailGreetingInput,
 } from 'backend/src/contracts/phone-number'
+import type { CitySearchResponse } from 'backend/src/contracts/place'
 import { BACKEND_URL } from './config'
 
 export const API_URL = `${BACKEND_URL}/api`
@@ -94,6 +101,29 @@ export const completeOnboarding = () =>
   request<OrganizationResponse>('/organization/onboarding/complete', {
     method: 'POST',
   })
+
+// What the assistant knows: the services (with prices) and the answers.
+export const listServices = () =>
+  request<BusinessServicesResponse>('/business/services')
+
+// The whole list: a row left out is deleted, a row without an id is new.
+export const putServices = (input: PutBusinessServicesInput) =>
+  request<BusinessServicesResponse>('/business/services', {
+    method: 'PUT',
+    body: input,
+  })
+
+export const listFaqs = () => request<BusinessFaqsResponse>('/business/faqs')
+
+export const putFaqs = (input: PutBusinessFaqsInput) =>
+  request<BusinessFaqsResponse>('/business/faqs', {
+    method: 'PUT',
+    body: input,
+  })
+
+// Quebec municipalities for the service-area picker.
+export const searchCities = (q: string) =>
+  request<CitySearchResponse>(`/places/cities?q=${encodeURIComponent(q)}`)
 
 export const getPhoneNumber = () =>
   request<PhoneNumberResponse>('/phone-number')

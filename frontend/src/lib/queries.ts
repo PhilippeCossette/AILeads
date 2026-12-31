@@ -6,7 +6,10 @@ import {
   getMe,
   getOrganization,
   getPhoneNumber,
+  listFaqs,
   listLeads,
+  listServices,
+  searchCities,
 } from './api'
 
 export const meQuery = queryOptions({
@@ -24,6 +27,24 @@ export const phoneNumberQuery = queryOptions({
   queryKey: ['phone-number'],
   queryFn: getPhoneNumber,
 })
+
+export const servicesQuery = queryOptions({
+  queryKey: ['business', 'services'],
+  queryFn: listServices,
+})
+
+export const faqsQuery = queryOptions({
+  queryKey: ['business', 'faqs'],
+  queryFn: listFaqs,
+})
+
+// The list never changes: kept for the session.
+export const citySearchQuery = (q: string) =>
+  queryOptions({
+    queryKey: ['cities', q],
+    queryFn: () => searchCities(q),
+    staleTime: Infinity,
+  })
 
 // Everything about leads lives under ['leads'], so one
 // invalidateQueries({ queryKey: leadKeys.all }) refreshes the list, the

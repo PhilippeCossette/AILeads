@@ -8,6 +8,7 @@ import { OrganizationForm } from '#/components/organization/organization-form'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { createOrganization, updateOrganization } from '#/lib/api'
+import { browserTimezone } from '#/lib/forms/business'
 import { t } from '#/lib/i18n'
 import { meQuery, organizationQuery } from '#/lib/queries'
 
@@ -41,6 +42,7 @@ function BusinessStep() {
           key={org.data?.id ?? 'new'}
           initial={org.data ?? null}
           submitLabel={t.onboarding.continue}
+          askTrade
           secondaryAction={
             <Button asChild variant="ghost" size="lg" className="h-11 gap-2">
               <Link
@@ -55,7 +57,11 @@ function BusinessStep() {
           onSubmit={async (input) => {
             const saved = hasOrg
               ? await updateOrganization(input)
-              : await createOrganization(input)
+              : // Dates are in his zone: start from the browser's.
+                await createOrganization({
+                  ...input,
+                  timezone: browserTimezone(),
+                })
             queryClient.setQueryData(organizationQuery.queryKey, saved)
             // The guard reads `me`: refresh it before moving on.
             await queryClient.refetchQueries({ queryKey: meQuery.queryKey })

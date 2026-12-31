@@ -81,7 +81,7 @@ describe('organization form', () => {
       closesAt: '16:00',
     })
     expect(rows[0]?.open).toBe(false)
-    expect(toOrganizationInput({ name: ' Réno ', days: rows })).toEqual({
+    expect(toOrganizationInput({ name: ' Réno ', trade: '', days: rows })).toEqual({
       name: 'Réno',
       hours,
     })
@@ -91,7 +91,7 @@ describe('organization form', () => {
     const days = toDayRows(null)
     days[0] = { ...days[0], opensAt: '17:00', closesAt: '08:00' }
     days[6] = { ...days[6], open: false, opensAt: 'nope', closesAt: '' }
-    const result = organizationFormSchema.safeParse({ name: 'Réno', days })
+    const result = organizationFormSchema.safeParse({ name: 'Réno', trade: '', days })
     expect(result.error?.issues).toHaveLength(1)
     expect(result.error?.issues[0]).toMatchObject({
       path: ['days', 0, 'closesAt'],

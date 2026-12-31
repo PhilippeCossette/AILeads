@@ -10,6 +10,7 @@ import {
   Phone,
   Plus,
   Settings,
+  Store,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BrandMark } from '#/components/brand-logo'
@@ -42,6 +43,7 @@ import { LEADS_REFETCH_MS, leadSummaryQuery } from '#/lib/queries'
 
 const NAV = [
   { to: '/', label: t.nav.dashboard, icon: LayoutDashboard },
+  { to: '/business', label: t.nav.business, icon: Store },
   { to: '/phone', label: t.nav.phone, icon: Phone },
   { to: '/settings', label: t.nav.settings, icon: Settings },
 ] as const
