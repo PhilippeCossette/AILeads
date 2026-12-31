@@ -2,7 +2,7 @@ import type { SVGProps } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 
 // Flat illustrations in one style: soft accent blob, white cards with a thin
-// border, primary for the key shape, emerald for success. Theme colors only,
+// border, primary for the key shape, ink for success. Theme colors only,
 // so they follow dark mode. Always decorative.
 
 type Props = SVGProps<SVGSVGElement>
@@ -14,15 +14,16 @@ const base = {
   xmlns: 'http://www.w3.org/2000/svg',
 } as const
 
-const P = 'var(--primary)'
-const PF = 'var(--primary-foreground)'
+const P = 'var(--warning)'
+const PF = 'var(--warning-foreground)'
 const ACC = 'var(--accent)'
 const CARD = 'var(--card)'
 const LINE = 'var(--border)'
 const MUTED = 'var(--muted)'
 const MF = 'var(--muted-foreground)'
 const OK = 'var(--success)'
-const OKS = 'var(--success-soft)'
+const OKF = 'var(--success-foreground)'
+const OKS = 'color-mix(in srgb, var(--success) 12%, transparent)'
 const RED = 'var(--destructive)'
 
 function Blob() {
@@ -150,7 +151,7 @@ export function WelcomeIllustration(props: Props) {
         <circle cx="266" cy="126" r="13" fill={OK} />
         <path
           d="M260 126l4 4 8-8"
-          stroke={PF}
+          stroke={OKF}
           strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -324,7 +325,7 @@ export function ConnectIllustration(props: Props) {
           {i < 2 && (
             <path
               d="M14 18l3 3 6-6"
-              stroke={PF}
+              stroke={OKF}
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -364,7 +365,7 @@ export function DoneIllustration(props: Props) {
       />
       <motion.path
         d="M134 121l18 18 36-38"
-        stroke={PF}
+        stroke={OKF}
         strokeWidth="12"
         strokeLinecap="round"
         strokeLinejoin="round"

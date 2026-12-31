@@ -13,8 +13,8 @@ function layout(
   const body = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')
   return `<!doctype html><html lang="fr-CA"><body style="font-family:sans-serif;line-height:1.5">
 <p>Bonjour ${escapeHtml(name)},</p>${body}
-<p><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:10px 16px;background:#111;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(cta.label)}</a></p>
-<p style="color:#666;font-size:12px">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur&nbsp;: ${escapeHtml(cta.url)}</p>
+<p><a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:10px 16px;background:#06120f;color:#faf6ef;text-decoration:none;border-radius:6px">${escapeHtml(cta.label)}</a></p>
+<p style="color:#59605b;font-size:12px">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur&nbsp;: ${escapeHtml(cta.url)}</p>
 <p>— L’équipe ${APP_NAME}</p></body></html>`
 }
 
