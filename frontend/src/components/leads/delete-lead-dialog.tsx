@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { FormAlert } from '#/components/form/form-alert'
 import { Button } from '#/components/ui/button'
@@ -39,7 +40,11 @@ export function DeleteLeadDialog({ leadId }: { leadId: string }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" className="text-destructive self-start">
+        <Button
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive w-full justify-start gap-2"
+        >
+          <Trash2 className="size-4" />
           {t.leads.delete}
         </Button>
       </DialogTrigger>

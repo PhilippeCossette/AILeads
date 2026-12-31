@@ -76,8 +76,14 @@ function AppShell({
   pathname: string
   onSignOut: () => void
 }) {
-  // The dashboard table uses the full width; forms and details read better narrow.
-  const wide = pathname === '/'
+  // The dashboard table uses the full width, a lead page two columns;
+  // forms read better narrow.
+  const width =
+    pathname === '/'
+      ? 'max-w-6xl'
+      : pathname.startsWith('/leads/') && pathname !== '/leads/new'
+        ? 'max-w-5xl'
+        : 'max-w-3xl'
   return (
     <TooltipProvider>
       <SidebarProvider>
@@ -89,10 +95,7 @@ function AppShell({
             <BrandLogo />
           </header>
           <div
-            className={cn(
-              'mx-auto w-full p-4 pb-28 sm:p-8 md:pb-12',
-              wide ? 'max-w-6xl' : 'max-w-3xl',
-            )}
+            className={cn('mx-auto w-full p-4 pb-28 sm:p-8 md:pb-12', width)}
           >
             <Outlet />
           </div>
