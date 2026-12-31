@@ -11,6 +11,7 @@ import { db } from '../db/index.js'
 import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isTextableNumber } from '../lib/phone.js'
+import { loadTranscriptionHints } from './business.service.js'
 import { isCallEnded } from './call-rules.js'
 import { isOwnerCell } from './owner-lead.service.js'
 import { findRecentLead } from './recent-lead.js'
@@ -60,6 +61,7 @@ export async function handleIncomingCall(
   const [number] = await db
     .select({
       organizationId: phoneNumber.organizationId,
+      name: organization.name,
       alertPhone: organization.alertPhone,
       alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
     })
@@ -76,7 +78,11 @@ export async function handleIncomingCall(
       callerPhone: isTextableNumber(incoming.From) ? incoming.From : null,
     })
     .onConflictDoNothing({ target: phoneCall.callSid }) // Twilio retried
-  if (fromOwner) return dictationTwiml()
+  if (fromOwner) {
+    return dictationTwiml(
+      await loadTranscriptionHints(db, number.organizationId, number.name),
+    )
+  }
   const found = await findCall(incoming.CallSid)
   if (!found) return hangupTwiml()
   const { call, org } = found
@@ -87,7 +93,10 @@ export async function handleIncomingCall(
     )
   }
   await ensureLead(call)
-  return voicemailTwiml(org)
+  return voicemailTwiml(
+    org,
+    await loadTranscriptionHints(db, number.organizationId, org.name),
+  )
 }
 
 // Creates the lead of a missed call, or attaches the call to the caller's

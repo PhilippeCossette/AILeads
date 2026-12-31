@@ -44,6 +44,7 @@ const leadResponse: LeadResponse = {
   hasVoicemail: true,
   voicemailDurationSeconds: 12,
   voicemailTranscript: "Bonjour, c'est Marie",
+  voicemailTranscriptClean: null,
   createdAt: '2026-12-20T00:00:00.000Z',
   messages: [],
 }

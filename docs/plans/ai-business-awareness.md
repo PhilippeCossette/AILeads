@@ -190,6 +190,13 @@ Migration `0008`: generate, read the SQL, then migrate **dev** after you approve
 
 ## Phase 3: better voicemail transcripts
 
+> **As built:**
+> - `transcript-rules.ts` (pure): `transcriptionHints` puts the business name, the owner's first name, the trade, the service names and the served cities first, then the common list. Commas inside a phrase are removed, duplicates are dropped, and the list is capped at Twilio's limits (500 phrases of up to 100 characters). `loadTranscriptionHints` builds the list on each incoming call (voicemail and dictation).
+> - `transcript-cleanup.service.ts`: one Claude call (effort `low`). `isFaithfulCleanup` refuses an answer whose word count drifts (more than ×1.2 + 3, or under ×0.7) or where fewer than half of its words, accents aside, are in the original. The raw transcript is kept then.
+> - Migration `0010`: `lead.voicemail_transcript_clean`. The analysis reads the cleaned text. The danger check reads both, so a "correction" can never remove a 911 warning. Dictation is not cleaned.
+> - Lead page: « Transcription corrigée par l'IA », with « Voir la transcription originale ».
+> - Evals: 6 transcript cases (written, not real yet), scored with `wordErrorRate` before and after. The voicemail cases now run cleanup → analysis, as in production. **The 10 real voicemails are still to add (with consent).**
+
 - **Hints built per business** (`voice.service.ts`): business name, owner first name, trade, service names, served cities and nearby big cities, added to the static hints and kept within Twilio's limit.
 - **Cleanup pass:**
   - After the transcript arrives, Claude fixes it with the profile as context (names, cities, trade terms), without adding content.

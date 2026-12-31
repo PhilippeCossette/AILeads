@@ -15,11 +15,15 @@ const MAX_GREETING_SECONDS = 60
 // pause to think, short enough not to record a caller who forgot to hang up.
 const VOICEMAIL_SILENCE_SECONDS = 10
 
-export function voicemailTwiml(org: {
-  name: string
-  voicemailGreeting: string | null
-  greetingAudioId: string | null
-}): string {
+// hints: the words the transcription should expect (transcriptionHints).
+export function voicemailTwiml(
+  org: {
+    name: string
+    voicemailGreeting: string | null
+    greetingAudioId: string | null
+  },
+  hints: string,
+): string {
   const response = new twilio.twiml.VoiceResponse()
   if (org.greetingAudioId) {
     response.play(twilioWebhookUrl(`greeting-audio/${org.greetingAudioId}`))
@@ -30,20 +34,21 @@ export function voicemailTwiml(org: {
         smsFr.defaultVoicemailGreeting({ businessName: org.name }),
     )
   }
-  recordAndTranscribe(response)
+  recordAndTranscribe(response, hints)
   return response.toString()
 }
 
 // The handyman calls his own number to add a lead.
-export function dictationTwiml(): string {
+export function dictationTwiml(hints: string): string {
   const response = new twilio.twiml.VoiceResponse()
   response.say(SPEECH, smsFr.ownerDictation)
-  recordAndTranscribe(response)
+  recordAndTranscribe(response, hints)
   return response.toString()
 }
 
 function recordAndTranscribe(
   response: InstanceType<typeof twilio.twiml.VoiceResponse>,
+  hints: string,
 ): void {
   // Starts after the greeting and runs until the caller hangs up. Settings from
   // Twilio's own fr-CA example: this model has no punctuation or profanity
@@ -54,7 +59,7 @@ function recordAndTranscribe(
     speechModel: 'long',
     enableAutomaticPunctuation: false,
     profanityFilter: false,
-    hints: smsFr.transcriptionHints,
+    hints,
     track: 'inbound_track',
     statusCallbackUrl: twilioWebhookUrl('transcription'),
     statusCallbackMethod: 'POST',

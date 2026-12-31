@@ -14,6 +14,7 @@ vi.mock('./twilio.service.js', async (original) => ({
 }))
 vi.mock('./intake-ai.service.js', () => ({ runGuardedIntakeTurn: vi.fn() }))
 vi.mock('./call-analysis.service.js', () => ({ analyzeTranscript: vi.fn() }))
+vi.mock('./transcript-cleanup.service.js', () => ({ cleanTranscript: vi.fn() }))
 
 import { db } from '../db/index.js'
 import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
@@ -23,11 +24,13 @@ import type { CallAnalysis } from './call-analysis.service.js'
 import { handleCallStatus, handleIncomingCall } from './call-flow.service.js'
 import { sendDueFirstSms } from './first-sms.service.js'
 import { syncNumberWebhooks } from './phone-number.service.js'
+import { cleanTranscript } from './transcript-cleanup.service.js'
 import * as twilioService from './twilio.service.js'
 import { processVoicemail } from './voicemail.service.js'
 
 const twilio = vi.mocked(twilioService)
 const analyze = vi.mocked(analyzeTranscript)
+const cleanup = vi.mocked(cleanTranscript)
 const NUMBER = '+15140000000'
 const CELL = '+14385550002'
 const CUSTOMER = '+15145550001'
@@ -85,6 +88,7 @@ const leads = () => db.select().from(lead)
 beforeEach(async () => {
   vi.resetAllMocks()
   twilio.sendSms.mockImplementation(() => Promise.resolve(`OUT${sid++}`))
+  cleanup.mockResolvedValue(null)
   await db.delete(organization)
   await db.insert(organization).values({
     id: 'o',
@@ -97,7 +101,37 @@ beforeEach(async () => {
     .values({ organizationId: 'o', e164: NUMBER, twilioSid: 'PN1' })
 })
 
+describe('the voicemail call', () => {
+  it('tells the transcription to expect the business name and its cities', async () => {
+    await db
+      .update(organization)
+      .set({ trade: 'Plombier', serviceCities: ['Blainville'] })
+    const xml = await call('CA1')
+    expect(xml).toMatch(/hints="Tremblay, Plombier, Blainville, Laval, /)
+  })
+})
+
 describe('after a voicemail', () => {
+  it('reads the cleaned transcript, and keeps both', async () => {
+    await call('CA1')
+    cleanup.mockResolvedValueOnce('Marie à Blainville, fuite.')
+    await voicemail('CA1', 'marie a blanc ville fuite', complete)
+    expect(analyze.mock.calls[0]?.[0]).toBe('Marie à Blainville, fuite.')
+    expect(await leads()).toMatchObject([
+      {
+        voicemailTranscript: 'marie a blanc ville fuite',
+        voicemailTranscriptClean: 'Marie à Blainville, fuite.',
+      },
+    ])
+  })
+
+  it('a danger word the cleanup dropped still gets the 911 warning', async () => {
+    await call('CA1')
+    cleanup.mockResolvedValueOnce('Il y a quelque chose à la prise.')
+    await voicemail('CA1', DANGER, complete)
+    expect(textsTo(CUSTOMER)).toEqual([smsFr.emergencyPrefix])
+  })
+
   it('everything said: no text to the caller, summary to him', async () => {
     await call('CA1')
     await hangUp('CA1')

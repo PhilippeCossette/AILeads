@@ -71,6 +71,13 @@
       "when": 1798696514578,
       "tag": "0009_brown_eternity",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798697837584,
+      "tag": "0010_fuzzy_tag",
+      "breakpoints": true
     }
   ]
 }

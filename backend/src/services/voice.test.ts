@@ -18,11 +18,14 @@ describe('sayAndHangupTwiml', () => {
 
 describe('voicemailTwiml', () => {
   it('reads the default greeting in Quebec French, then records', () => {
-    const xml = voicemailTwiml({
-      name: 'Rénovations Tremblay',
-      voicemailGreeting: null,
-      greetingAudioId: null,
-    })
+    const xml = voicemailTwiml(
+      {
+        name: 'Rénovations Tremblay',
+        voicemailGreeting: null,
+        greetingAudioId: null,
+      },
+      '',
+    )
     expect(xml).toContain('language="fr-CA"')
     expect(xml).toContain("Rénovations Tremblay n'a pas pu répondre")
     expect(xml).toContain('<Record')
@@ -33,22 +36,24 @@ describe('voicemailTwiml', () => {
   })
 
   it('uses the custom greeting and escapes it', () => {
-    const xml = voicemailTwiml({
-      name: 'X',
-      voicemailGreeting: 'Plomberie <Tremblay> & fils',
-      greetingAudioId: null,
-    })
+    const xml = voicemailTwiml(
+      {
+        name: 'X',
+        voicemailGreeting: 'Plomberie <Tremblay> & fils',
+        greetingAudioId: null,
+      },
+      '',
+    )
     expect(xml).toContain('Plomberie &lt;Tremblay&gt; &amp; fils')
     expect(xml).not.toContain('<Tremblay>')
   })
 })
 
 describe('voicemailTwiml: own voice and transcription', () => {
-  const xml = voicemailTwiml({
-    name: 'X',
-    voicemailGreeting: 'Texte',
-    greetingAudioId: 'abc',
-  })
+  const xml = voicemailTwiml(
+    { name: 'X', voicemailGreeting: 'Texte', greetingAudioId: 'abc' },
+    'Plomberie <Gagnon>, Laval',
+  )
   it('plays his recording instead of the built-in voice', () => {
     expect(xml).toContain(
       '<Play>https://api.test/api/twilio/greeting-audio/abc</Play>',
@@ -60,11 +65,14 @@ describe('voicemailTwiml: own voice and transcription', () => {
     expect(xml).toContain('languageCode="fr-CA"')
     expect(xml).toMatch(/<\/Play><Start><Transcription.*<\/Start><Record/)
   })
+  it('passes the hints, escaped', () => {
+    expect(xml).toContain('hints="Plomberie &lt;Gagnon')
+  })
 })
 
 describe('dictationTwiml', () => {
   it('asks for the lead, then transcribes like a voicemail', () => {
-    const xml = dictationTwiml()
+    const xml = dictationTwiml('Laval')
     expect(xml).toContain('dictez votre demande')
     expect(xml).toMatch(/<\/Say><Start><Transcription.*<\/Start><Record/)
   })

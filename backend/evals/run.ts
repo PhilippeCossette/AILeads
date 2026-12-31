@@ -8,17 +8,32 @@ import { runGuardedIntakeTurn } from '../src/services/intake-ai.service.js'
 import type { ConversationMessage } from '../src/services/intake-ai.service.js'
 import { planTurn } from '../src/services/intake-turn.js'
 import type { LeadFields } from '../src/services/intake-turn.js'
+import { cleanTranscript } from '../src/services/transcript-cleanup.service.js'
+import { wordErrorRate } from '../src/services/transcript-rules.js'
 import { localDateTime } from '../src/lib/time.js'
 import {
   BUSINESS_NAME,
   CASES,
   LOCAL_NOW,
+  OWNER_FIRST_NAME,
   PROFILE,
   TIMEZONE,
+  TRANSCRIPT_CASES,
 } from './fixtures.js'
-import type { EvalCase, Expect, SmsCase, VoicemailCase } from './fixtures.js'
+import type {
+  EvalCase,
+  Expect,
+  SmsCase,
+  TranscriptCase,
+  VoicemailCase,
+} from './fixtures.js'
 
 const business = { businessName: BUSINESS_NAME }
+const cleanup = {
+  businessName: BUSINESS_NAME,
+  ownerFirstName: OWNER_FIRST_NAME,
+  profile: PROFILE,
+}
 
 const NEW_LEAD: LeadFields = {
   callerName: null,
@@ -116,8 +131,10 @@ async function runSms(test: SmsCase): Promise<Got> {
   }
 }
 
+// As in production: the cleanup first, then the analysis of its text.
 async function runVoicemail(test: VoicemailCase): Promise<Got> {
-  const analysis = await analyzeTranscript(test.transcript, {
+  const clean = await cleanTranscript(test.transcript, cleanup)
+  const analysis = await analyzeTranscript(clean ?? test.transcript, {
     localNow: test.localNow ?? LOCAL_NOW,
     timezone: TIMEZONE,
     profile: PROFILE,
@@ -174,10 +191,27 @@ async function run(test: EvalCase) {
   }
 }
 
+// Word error rate before and after the cleanup, in %.
+async function runTranscript(test: TranscriptCase) {
+  const clean = await cleanTranscript(test.raw, cleanup)
+  const before = Math.round(wordErrorRate(test.reference, test.raw) * 100)
+  const after =
+    clean === null
+      ? null
+      : Math.round(wordErrorRate(test.reference, clean) * 100)
+  const failures =
+    after === null
+      ? ['cleanup returned nothing (refused or failed the check)']
+      : after > before
+        ? [`word error rate went up: ${before} % → ${after} %`]
+        : []
+  return { clean, before, after, failures }
+}
+
 const filter = process.argv[2]?.toLowerCase()
-const selected = CASES.filter(
-  (test) => !filter || test.name.toLowerCase().includes(filter),
-)
+const matches = (name: string) => !filter || name.toLowerCase().includes(filter)
+const selected = CASES.filter((test) => matches(test.name))
+const transcripts = TRANSCRIPT_CASES.filter((test) => matches(test.name))
 let passed = 0
 for (const test of selected) {
   const result = await run(test)
@@ -187,5 +221,25 @@ for (const test of selected) {
   if (result.got?.reply) console.log(`      « ${result.got.reply} »`)
   for (const failure of result.failures) console.log(`      - ${failure}`)
 }
-const rate = selected.length ? Math.round((passed / selected.length) * 100) : 0
-console.log(`\n${passed}/${selected.length} passed (${rate} %)`)
+let werBefore = 0
+let werAfter = 0
+for (const test of transcripts) {
+  const result = await runTranscript(test)
+  const ok = result.failures.length === 0
+  if (ok) passed += 1
+  werBefore += result.before
+  werAfter += result.after ?? result.before
+  console.log(`${ok ? 'PASS' : 'FAIL'}  [transcript] ${test.name}`)
+  console.log(`      WER ${result.before} % → ${result.after ?? '-'} %`)
+  if (result.clean) console.log(`      « ${result.clean} »`)
+  for (const failure of result.failures) console.log(`      - ${failure}`)
+}
+const total = selected.length + transcripts.length
+const rate = total ? Math.round((passed / total) * 100) : 0
+console.log(`\n${passed}/${total} passed (${rate} %)`)
+if (transcripts.length) {
+  const average = (sum: number) => Math.round(sum / transcripts.length)
+  console.log(
+    `Transcript WER: ${average(werBefore)} % raw → ${average(werAfter)} % cleaned`,
+  )
+}
