@@ -1,38 +1,45 @@
 import { t } from '#/lib/i18n'
 import { cn } from '#/lib/utils'
 
-// Mark: a speech bubble with a phone wave, in the primary color.
-export function BrandMark({ className }: { className?: string }) {
+type PogneMarkProps = {
+  className?: string
+  title?: string
+}
+
+// The P alone. It closes on a dot: the lead. The P follows the text color;
+// the dot is always coral. Never redrawn: the shape comes from the brand files.
+export function PogneMark({ className, title }: PogneMarkProps) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg shadow-sm',
-        className,
-      )}
+    <svg
+      viewBox="-1 -1 88 112"
+      className={className}
+      role={title ? 'img' : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
     >
-      <svg viewBox="0 0 24 24" fill="none" className="size-[60%]">
-        <path
-          d="M4 6.5A2.5 2.5 0 016.5 4h11A2.5 2.5 0 0120 6.5v7a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"
-          fill="currentColor"
-          opacity="0.25"
-        />
-        <path
-          d="M8.5 9.5c.8 1.7 2.2 3 3.9 3.8l1.3-1.3 2 .8v1.9c-4.5 0-8.2-3.7-8.2-8.2h1.9l.8 2z"
-          fill="currentColor"
-        />
-      </svg>
-    </span>
+      <path
+        fill="currentColor"
+        d="M0 99L0 43A43 43 0 1 1 43 86A11 11 0 0 1 43 64A21 21 0 1 0 22 43L22 99A11 11 0 0 1 0 99Z"
+      />
+      <circle data-pogne-dot cx="43" cy="43" r="12" fill="var(--primary)" />
+    </svg>
   )
 }
 
+// The full logo, in its light or dark version. Under 88 px wide, use the P.
 export function BrandLogo({ className }: { className?: string }) {
   return (
-    <span className={cn('flex items-center gap-2.5', className)}>
-      <BrandMark />
-      <span className="text-foreground text-base font-bold tracking-tight">
-        {t.common.appName}
-      </span>
+    <span className={cn('inline-flex h-8 shrink-0', className)}>
+      <img
+        src="/brand/pogne-logo-fond-clair.svg"
+        alt={t.common.appName}
+        className="h-full w-auto dark:hidden"
+      />
+      <img
+        src="/brand/pogne-logo-fond-fonce.svg"
+        alt={t.common.appName}
+        className="hidden h-full w-auto dark:block"
+      />
     </span>
   )
 }
