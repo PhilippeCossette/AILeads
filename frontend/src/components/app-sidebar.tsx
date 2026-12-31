@@ -5,18 +5,15 @@ import {
   ChevronsUpDown,
   LayoutDashboard,
   LogOut,
-  Mic,
-  Pencil,
   Phone,
-  Plus,
   Settings,
   Store,
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BrandLogo } from '#/components/brand-logo'
+import { AddLeadMenu } from '#/components/leads/add-lead-menu'
 import { ThemeSwitch } from '#/components/theme-switch'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
-import { Button } from '#/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,13 +46,8 @@ const NAV = [
 ] as const
 
 function isActive(pathname: string, to: string) {
-  // A lead's page belongs to the dashboard; the new-lead form doesn't.
-  if (to === '/') {
-    return (
-      pathname === '/' ||
-      (pathname.startsWith('/leads/') && pathname !== '/leads/new')
-    )
-  }
+  // A lead's page belongs to the dashboard.
+  if (to === '/') return pathname === '/' || pathname.startsWith('/leads/')
   return pathname.startsWith(to)
 }
 
@@ -86,7 +78,10 @@ export function AppSidebar({ me, onSignOut }: Props) {
             {me.organization?.name}
           </span>
         </Link>
-        <NewLeadButton onPick={close} />
+        {/* Phones have the round « + » instead. */}
+        <div className="hidden md:block">
+          <AddLeadMenu placement="sidebar" />
+        </div>
       </SidebarHeader>
 
       <SidebarContent>
@@ -150,45 +145,6 @@ function NewLeadsBadge({ count }: { count: number }) {
         </motion.span>
       )}
     </AnimatePresence>
-  )
-}
-
-// Coral only on the dashboard, where adding a lead is the main action.
-// Other pages keep coral for their own main action.
-function NewLeadButton({ onPick }: { onPick: () => void }) {
-  const { pathname } = useLocation()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant={pathname === '/' ? 'default' : 'strong'}
-          className="h-10 w-full gap-2"
-        >
-          <Plus className="size-4" />
-          {t.leadForm.add}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="w-(--radix-dropdown-menu-trigger-width)"
-      >
-        <DropdownMenuItem asChild className="py-2.5">
-          <Link
-            to="/leads/new"
-            search={{ mode: 'voice' }}
-            onClick={onPick}
-            className="text-foreground"
-          >
-            <Mic /> {t.leadForm.byVoice}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className="py-2.5">
-          <Link to="/leads/new" onClick={onPick} className="text-foreground">
-            <Pencil /> {t.leadForm.byHand}
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

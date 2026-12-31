@@ -43,6 +43,17 @@ const PERIOD_HOURS: Record<(typeof callbackPeriods)[number], [string, string]> =
     evening: ['17:00', '21:00'],
   }
 
+// "YYYY-MM-DD" on his device, some days from now.
+export function localDay(daysAhead: number, now: Date = new Date()): string {
+  const day = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + daysAhead,
+  )
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
+}
+
 type CallbackWindow = { from: string | null; until: string | null }
 
 const optionalText = (max: number) => z.string().trim().max(max, v.textMax(max))

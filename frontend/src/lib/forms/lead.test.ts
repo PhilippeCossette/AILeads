@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   applyDraft,
   leadFormSchema,
+  localDay,
   toLeadChanges,
   toLeadFormValues,
   toLeadInput,
@@ -78,6 +79,12 @@ describe('lead form', () => {
       callbackFrom: '2027-01-04T00:00',
       callbackUntil: '2027-01-04T23:59',
     })
+  })
+
+  it('today and tomorrow are local days, across a year end', () => {
+    const now = new Date(2026, 11, 31, 23, 30)
+    expect(localDay(0, now)).toBe('2026-12-31')
+    expect(localDay(1, now)).toBe('2027-01-01')
   })
 
   it('without a date, the note is sent', () => {

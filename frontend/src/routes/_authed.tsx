@@ -7,15 +7,17 @@ import {
   useNavigate,
 } from '@tanstack/react-router'
 import type { MeResponse } from 'backend/src/contracts/me'
-import { AddLeadButton } from '#/components/add-lead-button'
 import { AppSidebar } from '#/components/app-sidebar'
 import { BrandLogo } from '#/components/brand-logo'
+import { AddLeadMenu } from '#/components/leads/add-lead-menu'
+import { AddLeadPanel } from '#/components/leads/add-lead-panel'
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from '#/components/ui/sidebar'
 import { TooltipProvider } from '#/components/ui/tooltip'
+import { parseAddLeadSearch } from '#/lib/add-lead'
 import { isUnauthorized } from '#/lib/api'
 import { authClient } from '#/lib/auth-client'
 import { meQuery } from '#/lib/queries'
@@ -25,6 +27,7 @@ import { cn } from '#/lib/utils'
 // finished → /onboarding.
 export const Route = createFileRoute('/_authed')({
   ssr: false, // the session cookie is only visible from the browser
+  validateSearch: parseAddLeadSearch, // ?add=voice opens the new-lead panel
   beforeLoad: async ({ context, location }) => {
     const me = await context.queryClient
       .ensureQueryData(meQuery)
@@ -76,14 +79,10 @@ function AppShell({
   pathname: string
   onSignOut: () => void
 }) {
-  // The dashboard table uses the full width; the new-lead form reads
-  // better narrow; the other pages lay their panels out in two columns.
-  const width =
-    pathname === '/'
-      ? 'max-w-6xl'
-      : pathname === '/leads/new'
-        ? 'max-w-3xl'
-        : 'max-w-5xl'
+  const { add } = Route.useSearch()
+  // The dashboard table uses the full width; the other pages lay their
+  // panels out in two columns.
+  const width = pathname === '/' ? 'max-w-6xl' : 'max-w-5xl'
   return (
     <TooltipProvider>
       <SidebarProvider>
@@ -100,7 +99,8 @@ function AppShell({
             <Outlet />
           </div>
         </SidebarInset>
-        {pathname !== '/leads/new' && <AddLeadButton />}
+        <AddLeadMenu placement="fab" />
+        <AddLeadPanel mode={add} />
       </SidebarProvider>
     </TooltipProvider>
   )

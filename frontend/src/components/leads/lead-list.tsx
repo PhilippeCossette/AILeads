@@ -1,12 +1,12 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import type { LeadStatus } from 'backend/src/contracts/lead'
-import { Link } from '@tanstack/react-router'
 import { Inbox, Plus, SearchX } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { FormAlert } from '#/components/form/form-alert'
 import { EmptyLeadsIllustration } from '#/components/illustrations'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
+import { useAddLead } from '#/hooks/use-add-lead'
 import type { LeadView } from '#/hooks/use-lead-view'
 import { t } from '#/lib/i18n'
 import { LEADS_REFETCH_MS, leadListQuery } from '#/lib/queries'
@@ -122,6 +122,7 @@ function ListSkeleton() {
 
 // No lead at all yet: open layout, no box, with a way to add one by hand.
 function EmptyAll() {
+  const addLead = useAddLead()
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
       <EmptyLeadsIllustration className="mb-2 h-36 w-auto" />
@@ -131,11 +132,13 @@ function EmptyAll() {
       <p className="text-muted-foreground max-w-md text-sm text-balance">
         {t.leads.emptyAll}
       </p>
-      <Button asChild variant="outline" className="mt-2 gap-2">
-        <Link to="/leads/new" className="text-foreground no-underline">
-          <Plus className="size-4" aria-hidden="true" />
-          {t.leadForm.add}
-        </Link>
+      <Button
+        variant="outline"
+        className="mt-2 gap-2"
+        onClick={() => addLead.open('manual')}
+      >
+        <Plus className="size-4" aria-hidden="true" />
+        {t.leadForm.add}
       </Button>
     </div>
   )

@@ -6,6 +6,7 @@ import type {
   LeadUrgency,
 } from 'backend/src/contracts/lead'
 import type { Timezone } from 'backend/src/contracts/organization'
+import type { LeadDetail } from '../add-lead'
 
 // All user-facing text (Quebec French). Add `en.ts` with the same shape later.
 export const fr = {
@@ -16,6 +17,7 @@ export const fr = {
     saving: 'Enregistrement…',
     saved: 'Modifications enregistrées.',
     cancel: 'Annuler',
+    close: 'Fermer',
     serverError: 'Impossible de joindre le serveur. Veuillez réessayer.',
   },
   nav: {
@@ -466,28 +468,47 @@ export const fr = {
     byVoice: 'Par la voix',
     byHand: 'Manuellement',
     title: 'Nouvelle demande',
-    subtitle:
-      'Notez un appel auquel vous avez répondu pour garder toutes vos demandes au même endroit.',
+    view: 'Voir',
+    manualHint: 'Seul le téléphone est obligatoire.',
+    voiceHint: 'Dites ces détails, dans l’ordre que vous voulez.',
+    reviewTitle: 'Vérifiez la demande',
+    reviewHint: 'Corrigez au besoin, puis enregistrez.',
+    reminder: 'Quoi dire',
+    details: {
+      phone: 'Téléphone',
+      name: 'Nom',
+      area: 'Secteur',
+      job: 'Travaux',
+      callback: 'Quand rappeler',
+    } satisfies Record<LeadDetail, string>,
+    allHeard: 'Tous les détails y sont.',
+    notHeard: 'Il manque :',
+    restart: 'Recommencer',
+    jobPlaceholder: 'Fuite sous l’évier de la cuisine',
+    areaPlaceholder: 'Laval',
     phone: 'Téléphone du client',
     phonePlaceholder: '514 555-1234',
     phoneLocked:
       'Le numéro ne peut pas être modifié pendant la conversation par texto.',
     callbackDate: 'Date du rappel',
-    callbackDateHint: 'Laissez vide si le client n’a pas donné de date.',
+    callbackDay: 'Quand rappeler',
+    callbackDays: {
+      none: 'Non précisé',
+      today: 'Aujourd’hui',
+      tomorrow: 'Demain',
+      other: 'Autre date',
+    },
     callbackPeriod: 'Moment de la journée',
     callbackPeriods: {
       day: 'N’importe quand',
-      morning: 'Le matin (8 h à 12 h)',
-      afternoon: 'L’après-midi (12 h à 17 h)',
-      evening: 'Le soir (17 h à 21 h)',
+      morning: 'Matin',
+      afternoon: 'Après-midi',
+      evening: 'Soir',
       custom: 'Comme convenu',
     },
     callbackNote: 'Note sur le rappel',
     callbackNotePlaceholder: 'N’importe quand, sauf le mercredi',
-    clearDate: 'Effacer la date',
     notGiven: 'Non précisé',
-    noServices: 'Ajoutez vos services dans « Mon entreprise ».',
-    urgencyHint: 'Urgence ou Aujourd’hui : la demande est marquée urgente.',
     toCheckArea: 'À vérifier : ce secteur n’est pas reconnu.',
     toCheckTime: 'À vérifier : ce moment est passé ou semble impossible.',
     created: 'Demande ajoutée.',
@@ -495,25 +516,28 @@ export const fr = {
     unknownService: 'Ce service n’existe plus. Choisissez-en un autre.',
     conversationOpen:
       'Une conversation par texto est en cours. Réessayez de changer le numéro dans quelques minutes.',
-    dictationTitle: 'Dites-nous la demande',
-    dictationHint:
-      'Nom, numéro, secteur, travaux et moment du rappel. Vous pourrez tout vérifier avant d’enregistrer.',
+    example:
+      'Par exemple : « Marie à Laval, fuite sous l’évier, 514 555-1234, rappeler demain matin »',
     dictationNoMic:
       'Votre navigateur ne permet pas la dictée ici. Écrivez la demande, ou utilisez le micro de votre clavier.',
     dictationLabel: 'Votre demande',
     dictationPlaceholder:
       'Marie à Laval, fuite sous l’évier, 514 555-1234, rappeler demain matin',
-    micStart: 'Parler',
-    micStop: 'Arrêter',
-    micListening: 'Nous vous écoutons…',
+    micStart: 'Appuyez pour parler',
+    micStop: 'Terminer',
+    micContinue: 'Appuyez pour continuer',
+    micListening: 'On vous écoute… Appuyez pour terminer.',
+    nothingHeard: 'Nous n’avons rien entendu. Réessayez.',
+    typeInstead: 'Écrire plutôt',
+    done: 'Continuer',
+    retry: 'Réessayer',
+    fillByHand: 'Remplir à la main',
+    reading: 'Pogne prépare la demande…',
     micBlocked:
       'Le micro est bloqué. Autorisez-le dans votre navigateur, ou écrivez la demande.',
     micError: 'La dictée ne fonctionne pas. Écrivez la demande.',
-    fill: 'Remplir la demande',
-    filling: 'Lecture…',
-    filled: 'Vérifiez les détails, puis enregistrez.',
     draftError:
-      'Nous n’avons pas pu lire votre demande. Remplissez le formulaire ci-dessous.',
+      'Nous n’avons pas pu lire votre demande. Réessayez, ou remplissez-la à la main.',
     draftTooMany: 'Trop d’essais. Réessayez dans quelques minutes.',
   },
   leads: {

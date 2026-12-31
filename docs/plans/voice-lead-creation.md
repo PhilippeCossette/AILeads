@@ -12,9 +12,13 @@ An AI agent that talks to callers is a different feature and is not included.
 
 ### 1. The « + » button
 
-- Round, floating at the bottom right of every page once he is logged in. Hidden during onboarding and on the lead form itself.
-- Opens a small menu: **« Par la voix »** and **« Manuellement »**.
-- Both open the same form. « Par la voix » adds the dictation box on top: he talks (or types), taps « Remplir la demande », and AI fills the form. Nothing is saved before « Enregistrer ».
+*Reworked on 2026-12-31.*
+
+- Phones: a floating « + » at the bottom right. Computers: « Ajouter une demande » in the sidebar. Both open into floating pills: **« Par la voix »** and **« Manuellement »**.
+- The choice opens a panel over the current page: a popup on computers, a drawer on phones. It is in the URL (`?add=voice`), so the back button closes it. `/leads/new` (texted by the backend) opens it over the dashboard.
+- By voice: one microphone button and a reminder of what to say. When he stops, AI reads it; only then does the filled form show, with what is missing. He can also type instead.
+- Manually: the form right away. Only the phone number is required.
+- Nothing is saved before « Enregistrer ». Once he has started, a click outside doesn't close the panel.
 
 ### 2. Editing a lead
 

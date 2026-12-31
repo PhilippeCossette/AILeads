@@ -6,7 +6,10 @@ export type DictationError = 'blocked' | 'failed'
 
 // Microphone → text in Quebec French, done by the browser. The app never
 // receives the audio.
-export function useDictation(onText: (text: string) => void) {
+export function useDictation(
+  onText: (text: string) => void,
+  onEnd: () => void,
+) {
   const [Recognizer] = useState(() => speechRecognizer(window))
   const [listening, setListening] = useState(false)
   const [error, setError] = useState<DictationError | null>(null)
@@ -33,6 +36,7 @@ export function useDictation(onText: (text: string) => void) {
     recognizer.onend = () => {
       active.current = null
       setListening(false)
+      onEnd()
     }
     active.current = recognizer
     setError(null)
