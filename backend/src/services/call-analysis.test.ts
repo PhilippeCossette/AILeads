@@ -12,6 +12,7 @@ const { analyzeTranscript } = await import('./call-analysis.service.js')
 const profile: BusinessProfile = {
   trade: 'Plombier',
   description: null,
+  website: null,
   serviceCities: ['Laval'],
   acceptsEmergencies: false,
   services: [

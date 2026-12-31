@@ -124,7 +124,9 @@ export async function getLeadForOrg(
     urgency: row.urgency,
     serviceId: row.serviceId,
     serviceName: found.serviceName,
+    openQuestions: row.openQuestions,
     fitIssue: row.fitIssue,
+    flags: row.flags,
     safetyFlag: row.safetyFlag,
     intakeStatus: row.intakeStatus,
     status: row.status,
@@ -191,6 +193,7 @@ export async function listLeadsForOrg(
       urgent: lead.urgent,
       urgency: lead.urgency,
       fitIssue: lead.fitIssue,
+      flags: lead.flags,
       safetyFlag: lead.safetyFlag,
       intakeStatus: lead.intakeStatus,
       status: lead.status,
@@ -217,6 +220,7 @@ export async function listLeadsForOrg(
       urgent: row.urgent,
       urgency: row.urgency,
       fitIssue: row.fitIssue,
+      flags: row.flags,
       safetyFlag: row.safetyFlag,
       intakeStatus: row.intakeStatus,
       status: row.status,
@@ -240,7 +244,10 @@ export async function getLeadSummary(
   const thisMonth = sql`${lead.createdAt} >= date_trunc('month', now() at time zone ${organization.timezone}) at time zone ${organization.timezone}`
   const [row] = await db
     .select({
-      monthCount: count(thisMonth),
+      // An abusive conversation doesn't use one of his monthly leads.
+      monthCount: count(
+        sql`${thisMonth} and not ('abusive' = any(${lead.flags}))`,
+      ),
       missedCallsMonth: count(sql`${thisMonth} and ${lead.source} = 'phone'`),
       new: count(sql`${lead.status} = 'new'`),
       contacted: count(sql`${lead.status} = 'contacted'`),

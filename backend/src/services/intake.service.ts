@@ -7,21 +7,15 @@ import type {
   SmsWebhook,
 } from '../contracts/twilio-webhook.js'
 import { db } from '../db/index.js'
-import {
-  businessHours,
-  lead,
-  leadMessage,
-  organization,
-  phoneNumber,
-} from '../db/schema.js'
+import { lead, leadMessage, organization, phoneNumber } from '../db/schema.js'
 import { runInBackground } from '../lib/background.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isOptOutMessage } from '../lib/opt-out.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { localDateTime, toHHMM } from '../lib/time.js'
-import { loadBusinessProfile } from './business.service.js'
-import { runIntakeTurn } from './intake-ai.service.js'
+import { localDateTime } from '../lib/time.js'
+import { describeHours, loadBusinessProfile } from './business.service.js'
+import { runGuardedIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
 import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
@@ -198,26 +192,6 @@ async function closeLead(
 
 // --- AI turn --------------------------------------------------------------------
 
-const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
-
-async function describeHours(
-  executor: Pick<typeof db, 'select'>,
-  orgId: string,
-): Promise<string> {
-  const rows = await executor
-    .select()
-    .from(businessHours)
-    .where(eq(businessHours.organizationId, orgId))
-    .orderBy(asc(businessHours.dayOfWeek))
-  if (rows.length === 0) return 'non précisées'
-  return rows
-    .map(
-      (h) =>
-        `${DAY_NAMES[h.dayOfWeek - 1]} ${toHHMM(h.opensAt)}–${toHHMM(h.closesAt)}`,
-    )
-    .join(', ')
-}
-
 // Answers the caller's unanswered text(s). The lead row is locked for the
 // whole turn, so two quick texts get one reply that covers both.
 export async function runAiTurn(leadId: string): Promise<void> {
@@ -255,7 +229,7 @@ export async function runAiTurn(leadId: string): Promise<void> {
     const danger = unanswered.some((m) => mentionsDanger(m.body))
     const localNow = localDateTime(org.timezone)
     const profile = await loadBusinessProfile(tx, org.id)
-    const turn = await runIntakeTurn(
+    const guarded = await runGuardedIntakeTurn(
       {
         businessName: org.name,
         localNow,
@@ -274,13 +248,21 @@ export async function runAiTurn(leadId: string): Promise<void> {
         },
       },
       history,
+      {
+        services: profile.services,
+        allowedPhones: [org.number, current.callerPhone],
+        website: profile.website,
+        callerTexts: history
+          .filter((m) => m.direction === 'inbound')
+          .map((m) => m.body),
+      },
     )
 
     const { body, closing, fields } = planTurn({
       businessName: org.name,
       profile,
       current,
-      turn,
+      turn: guarded?.turn ?? null,
       danger,
       textedIn,
       timezone: org.timezone,

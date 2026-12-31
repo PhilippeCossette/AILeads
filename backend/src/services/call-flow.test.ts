@@ -12,7 +12,7 @@ vi.mock('./twilio.service.js', async (original) => ({
   deleteRecording: vi.fn(),
   updateNumberWebhooks: vi.fn(),
 }))
-vi.mock('./intake-ai.service.js', () => ({ runIntakeTurn: vi.fn() }))
+vi.mock('./intake-ai.service.js', () => ({ runGuardedIntakeTurn: vi.fn() }))
 vi.mock('./call-analysis.service.js', () => ({ analyzeTranscript: vi.fn() }))
 
 import { db } from '../db/index.js'

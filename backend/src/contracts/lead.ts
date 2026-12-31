@@ -21,6 +21,9 @@ export const leadUrgencies = [
 ] as const
 // The job may not be for him (the lead is still kept).
 export const leadFitIssues = ['outside_area', 'service_not_offered'] as const
+// off_topic = the caller went off the job; abusive = insults or threats
+// (kept, but not counted toward the monthly limit).
+export const leadFlags = ['off_topic', 'abusive'] as const
 
 // "YYYY-MM-DDTHH:MM" in the business's time zone. The API never uses UTC for
 // callbacks, so the browser's own time zone can't shift them.
@@ -54,7 +57,10 @@ export const leadResponseSchema = z.object({
   urgency: z.enum(leadUrgencies).nullable(),
   serviceId: z.string().nullable(),
   serviceName: z.string().nullable(),
+  // What the caller asked that the assistant could not answer.
+  openQuestions: z.array(z.string()),
   fitIssue: z.enum(leadFitIssues).nullable(),
+  flags: z.array(z.enum(leadFlags)),
   safetyFlag: z.boolean(),
   intakeStatus: z.enum(leadIntakeStatuses),
   status: z.enum(leadStatuses),
@@ -86,6 +92,7 @@ export const leadListItemSchema = z.object({
   urgent: z.boolean(),
   urgency: z.enum(leadUrgencies).nullable(),
   fitIssue: z.enum(leadFitIssues).nullable(),
+  flags: z.array(z.enum(leadFlags)),
   safetyFlag: z.boolean(),
   intakeStatus: z.enum(leadIntakeStatuses),
   status: z.enum(leadStatuses),
@@ -208,6 +215,7 @@ export const leadDraftSchema = z.object({
 export type LeadStatus = (typeof leadStatuses)[number]
 export type LeadUrgency = (typeof leadUrgencies)[number]
 export type LeadFitIssue = (typeof leadFitIssues)[number]
+export type LeadFlag = (typeof leadFlags)[number]
 export type LeadListQuery = z.infer<typeof leadListQuerySchema>
 export type LeadListItem = z.infer<typeof leadListItemSchema>
 export type LeadListResponse = z.infer<typeof leadListResponseSchema>

@@ -30,6 +30,7 @@ const roof: ProfileService = {
 const profile: BusinessProfile = {
   trade: 'Plombier',
   description: null,
+  website: null,
   serviceCities: ['Laval', 'Montréal'],
   acceptsEmergencies: true,
   services: [heater, roof],
@@ -91,6 +92,7 @@ describe('isProfileEmpty', () => {
       isProfileEmpty({
         trade: null,
         description: null,
+        website: null,
         serviceCities: [],
         acceptsEmergencies: false,
         services: [],

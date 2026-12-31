@@ -11,7 +11,7 @@ vi.mock('./twilio.service.js', async (original) => ({
   deleteRecording: vi.fn(),
 }))
 vi.mock('./lead-draft.service.js', () => ({ extractLead: vi.fn() }))
-vi.mock('./intake-ai.service.js', () => ({ runIntakeTurn: vi.fn() }))
+vi.mock('./intake-ai.service.js', () => ({ runGuardedIntakeTurn: vi.fn() }))
 vi.mock('./call-analysis.service.js', () => ({ analyzeTranscript: vi.fn() }))
 
 import { db } from '../db/index.js'
@@ -27,7 +27,7 @@ import {
 } from '../db/schema.js'
 import { handleCallStatus, handleIncomingCall } from './call-flow.service.js'
 import { sendDueFirstSms } from './first-sms.service.js'
-import { runIntakeTurn } from './intake-ai.service.js'
+import { runGuardedIntakeTurn } from './intake-ai.service.js'
 import { handleInboundSms, handleRecording } from './intake.service.js'
 import { extractLead } from './lead-draft.service.js'
 import type { LeadExtraction } from './lead-draft.service.js'
@@ -85,7 +85,7 @@ const bodies = () => twilio.sendSms.mock.calls.map((call) => call[2])
 
 beforeEach(async () => {
   vi.resetAllMocks()
-  vi.mocked(runIntakeTurn).mockResolvedValue(null)
+  vi.mocked(runGuardedIntakeTurn).mockResolvedValue(null)
   twilio.sendSms.mockImplementation(() => Promise.resolve(`OUT${sid++}`))
   await db.delete(organization)
   await db.insert(organization).values({
@@ -193,14 +193,16 @@ describe('who is texting', () => {
     await sms(CELL)
     await vi.waitFor(async () => expect(await leads()).toHaveLength(1))
     expect((await leads())[0]?.source).toBe('manual')
-    expect(runIntakeTurn).not.toHaveBeenCalled()
+    expect(runGuardedIntakeTurn).not.toHaveBeenCalled()
   })
 
   it('unverified cell or anyone else → customer conversation', async () => {
     await sms(CUSTOMER)
     await db.update(organization).set({ alertPhoneVerifiedAt: null })
     await sms(CELL)
-    await vi.waitFor(() => expect(runIntakeTurn).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() =>
+      expect(runGuardedIntakeTurn).toHaveBeenCalledTimes(2),
+    )
     expect((await leads()).map((row) => row.source)).toEqual(['phone', 'phone'])
     expect(extract).not.toHaveBeenCalled()
   })

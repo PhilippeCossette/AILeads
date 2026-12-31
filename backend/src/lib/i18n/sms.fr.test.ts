@@ -12,11 +12,26 @@ const lead: SummaryLead = {
   urgency: null,
   serviceName: null,
   fitIssue: null,
+  flags: [],
+  openQuestions: [],
   safetyFlag: false,
   intakeStatus: 'completed',
 }
 
 describe('smsFr.leadSummary', () => {
+  it('lists the open questions and notes the flags', () => {
+    const text = smsFr.leadSummary(
+      {
+        ...lead,
+        flags: ['off_topic'],
+        openQuestions: ['Est-ce le joint?', 'Venez-vous ce soir?'],
+      },
+      null,
+    )
+    expect(text.split('\n')[0]).toBe('Nouvelle demande — (hors sujet)')
+    expect(text).toContain('Questions : Est-ce le joint? · Venez-vous ce soir?')
+  })
+
   it('lists the lead details', () => {
     expect(smsFr.leadSummary(lead, null)).toBe(
       [
