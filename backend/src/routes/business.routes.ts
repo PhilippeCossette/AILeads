@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import {
+  businessSuggestInputSchema,
   putBusinessFaqsInputSchema,
   putBusinessServicesInputSchema,
 } from '../contracts/business.js'
@@ -26,4 +27,11 @@ businessRouter.put(
   requireOrgRole('owner', 'admin'),
   validate({ body: putBusinessFaqsInputSchema }),
   controller.putFaqs,
+)
+// Reads his website and suggests a profile; nothing is saved.
+businessRouter.post(
+  '/suggest',
+  requireOrgRole('owner', 'admin'),
+  validate({ body: businessSuggestInputSchema }),
+  controller.suggest,
 )

@@ -15,6 +15,7 @@ import {
   leadVoicemailUrl,
   listLeads,
   previewAssistant,
+  suggestBusinessProfile,
   putFaqs,
   putServices,
   requestAlertPhoneCode,
@@ -198,6 +199,17 @@ describe('api', () => {
     expect(String(url)).toBe(`${API_URL}/assistant/preview`)
     expect(init?.method).toBe('POST')
     expect(init?.body).toBe(JSON.stringify({ messages }))
+  })
+
+  it('suggestBusinessProfile: POSTs the website', async () => {
+    const fetchMock = mockFetch(Response.json({ sources: [] }))
+    await suggestBusinessProfile({ website: 'https://plomberie.ca/' })
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`${API_URL}/business/suggest`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(
+      JSON.stringify({ website: 'https://plomberie.ca/' }),
+    )
   })
 
   it('searchCities: encodes the query', async () => {

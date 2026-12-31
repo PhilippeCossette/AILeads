@@ -208,6 +208,26 @@ Migration `0008`: generate, read the SQL, then migrate **dev** after you approve
 
 ## Phase 4: AI pre-fill from the website
 
+> **As built:**
+> - The route is `POST /api/business/suggest` (on the existing `/api/business` router), with input `{ website }` and the output `BusinessProfileDraft`: trade, description, serviceCities, acceptsEmergencies, services (no `offered`: all offered), faqs, hours and sources. An IP address or a localhost host is refused (400).
+> - `web_fetch_20260318` with `allowed_domains: [site without www]`, `allowed_callers: ['direct']` (so every page comes back in the response) and `max_uses: 5`. A paused turn is resumed at most 3 times, in the same container, all within one 60-second timeout.
+> - `business-draft.ts` (pure) checks the answer:
+>   - a price is kept only if both amounts appear in the fetched page text (« 1 200 », « 1,200 »…);
+>   - cities must be official Quebec names;
+>   - texts are cut to the profile limits;
+>   - duplicates are dropped.
+>   - hours need a day 1–7 and HH:MM times; a repeated day or a closing time before the opening is dropped; none → null.
+> - Errors: no page could be read → 422; too many tries → 429 (5 per hour per organization); a model failure → 502.
+> - Frontend:
+>   - The dialog shows step labels on a timer (the API gives no progress).
+>   - The page holds the draft, and each section merges only into empty fields or adds new items.
+>   - Each suggestion is highlighted with « Suggestion IA · Accepter · Retirer ».
+>   - Unaccepted suggestions are left out of « Enregistrer » and stay in the form.
+>   - Cities and emergencies save at once when accepted, as those sections already did.
+>   - A banner lists the pages read.
+>   - Hours found on the site show in a box above the week. Accepter puts them in the form (highlighted until saved); Retirer drops them. They are only offered when they differ from the saved hours.
+>   - Services and FAQs have « Tout accepter » for all pending rows.
+
 | Method + path                        | Input                    | Output                                                                                                       | Access                                                                                                    |
 | ------------------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `POST /api/business-profile/suggest` | `{ website: https URL }` | `BusinessProfileDraft`: same shape as `BusinessProfile`, all optional, plus `sources: string[]` (pages read) | `requireAuth`, `requireOrg`, owner/admin, rate limit (5 / hour / org), 60 s timeout. **Nothing is saved** |

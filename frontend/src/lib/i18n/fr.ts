@@ -684,6 +684,48 @@ export const fr = {
       'Enregistrez vos changements ci-dessus pour que l’assistant les utilise.',
     saveError: 'Impossible d’enregistrer. Vérifiez les champs et réessayez.',
     unsaved: 'Modifications non enregistrées',
+
+    // AI pre-fill from the website
+    prefill: 'Préremplir avec l’IA',
+    prefillTitle: 'Préremplir avec votre site Web',
+    prefillDescription:
+      'L’IA lit votre site et suggère votre métier, vos villes, vos services et vos réponses. Elle remplit seulement les champs vides. Rien n’est enregistré avant que vous vérifiiez.',
+    prefillWebsite: 'Adresse de votre site',
+    prefillSubmit: 'Lire mon site',
+    prefillSteps: [
+      'Lecture de votre site…',
+      'Recherche de vos services et de vos prix…',
+      'Préparation des suggestions…',
+    ],
+    prefillWait: 'Ça peut prendre jusqu’à une minute.',
+    prefillUnreadable:
+      'Impossible de lire ce site. Vérifiez l’adresse et réessayez.',
+    prefillTooMany:
+      'Vous avez fait plusieurs essais. Réessayez dans une heure.',
+    prefillError: 'La lecture du site n’a pas fonctionné. Réessayez.',
+    prefillNothing: 'Rien de nouveau trouvé sur votre site.',
+    prefillDone: (count: number) =>
+      count === 1
+        ? '1 suggestion ajoutée. Vérifiez-la, puis enregistrez.'
+        : `${count} suggestions ajoutées. Vérifiez-les, puis enregistrez.`,
+    prefillReview:
+      'Les suggestions de l’IA sont surlignées. Acceptez ou retirez chacune, puis enregistrez chaque section.',
+    prefillSources: 'Pages lues :',
+    prefillClose: 'Fermer',
+    suggestion: 'Suggestion IA',
+    suggestionAccept: 'Accepter',
+    suggestionRemove: 'Retirer',
+    suggestionsPending:
+      'Les suggestions non acceptées ne sont pas enregistrées.',
+    suggestedCities: 'Villes suggérées par l’IA',
+    suggestionAddAll: 'Tout ajouter',
+    suggestionAcceptAll: 'Tout accepter',
+    suggestedHours: 'Heures trouvées sur votre site',
+    suggestedHoursHint:
+      'Accepter les met dans le formulaire. Cliquez ensuite sur Enregistrer.',
+    suggestionAddCity: (city: string) => `Ajouter ${city}`,
+    suggestionRemoveCity: (city: string) => `Retirer la suggestion ${city}`,
+    suggestedEmergencies: 'Votre site mentionne les appels d’urgence.',
   },
   settings: {
     title: 'Paramètres',

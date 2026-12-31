@@ -80,6 +80,16 @@ describe('services form', () => {
     expect(parsePrice('200000')).toBeNull()
   })
 
+  it('leaves out AI suggestions not accepted yet', () => {
+    const rows = [
+      { ...emptyServiceRow(), name: 'Gardé' },
+      { ...emptyServiceRow(), name: 'Suggéré', suggested: true },
+    ]
+    expect(
+      toServicesInput({ services: rows }).services.map((s) => s.name),
+    ).toEqual(['Gardé'])
+  })
+
   it('round-trips a range and keeps the id', () => {
     const rows = toServiceRows([service])
     expect(rows[0]?.priceKind).toBe('range')
@@ -152,6 +162,17 @@ describe('faqs form', () => {
   it('trims the answers', () => {
     expect(
       toFaqsInput({ faqs: [{ question: ' Garantie ? ', answer: ' 1 an ' }] }),
+    ).toEqual({ faqs: [{ question: 'Garantie ?', answer: '1 an' }] })
+  })
+
+  it('leaves out AI suggestions not accepted yet', () => {
+    expect(
+      toFaqsInput({
+        faqs: [
+          { question: 'Garantie ?', answer: '1 an', suggested: false },
+          { question: 'Paiement ?', answer: 'Interac', suggested: true },
+        ],
+      }),
     ).toEqual({ faqs: [{ question: 'Garantie ?', answer: '1 an' }] })
   })
 })
