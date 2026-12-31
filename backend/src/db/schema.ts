@@ -7,6 +7,7 @@ import { relations, sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  date,
   index,
   pgEnum,
   pgTable,
@@ -16,6 +17,7 @@ import {
   time,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core'
 
 export const user = pgTable('user', {
@@ -117,6 +119,12 @@ export const membershipRoleEnum = pgEnum('membership_role', [
   'admin',
   'member',
 ])
+// forward = customers call his cell, missed calls forward to the Twilio
+// number. business_number = the Twilio number is the one he publishes.
+export const phoneSetupEnum = pgEnum('phone_setup', [
+  'forward',
+  'business_number',
+])
 
 // The business. Stripe fields stay null until the billing feature.
 export const organization = pgTable('organization', {
@@ -134,6 +142,21 @@ export const organization = pgTable('organization', {
   }),
   // Typed voicemail greeting read by Twilio. Null = default from i18n.
   voicemailGreeting: text('voicemail_greeting'),
+  // Greeting in his own voice (Twilio recording). Wins over the typed one.
+  greetingRecordingSid: text('greeting_recording_sid'),
+  // Unguessable id of the public URL Twilio plays it from. New per recording.
+  greetingAudioId: uuid('greeting_audio_id').unique(),
+  // End-of-day SMS asking for the calls he answered himself.
+  dailyReminder: boolean('daily_reminder').notNull().default(true),
+  // Local day it last went out, so it is sent once a day at most.
+  reminderSentOn: date('reminder_sent_on'),
+  // Chosen during onboarding or in settings. Null = not chosen yet.
+  phoneSetup: phoneSetupEnum('phone_setup'),
+  // Null while the setup wizard is open. The default only fills the rows
+  // that existed when the column was added; createOrganization inserts null.
+  onboardingCompletedAt: timestamp('onboarding_completed_at', {
+    withTimezone: true,
+  }).defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -235,12 +258,14 @@ export const leadStatusEnum = pgEnum('lead_status', [
   'won',
   'lost',
 ])
+// phone = missed call or text from a customer. manual = added by the handyman.
+export const leadSourceEnum = pgEnum('lead_source', ['phone', 'manual'])
 export const messageDirectionEnum = pgEnum('message_direction', [
   'inbound',
   'outbound',
 ])
 
-// One missed-call (or texted-in) conversation.
+// One missed-call (or texted-in) conversation, or a lead he added himself.
 export const lead = pgTable(
   'lead',
   {
@@ -250,6 +275,7 @@ export const lead = pgTable(
     organizationId: text('organization_id')
       .notNull()
       .references(() => organization.id, { onDelete: 'cascade' }),
+    source: leadSourceEnum('source').notNull().default('phone'),
     callerPhone: text('caller_phone').notNull(),
     callSid: text('call_sid').unique(),
     intakeStatus: leadIntakeStatusEnum('intake_status')
@@ -265,6 +291,10 @@ export const lead = pgTable(
     aiTurns: smallint('ai_turns').notNull().default(0),
     voicemailRecordingSid: text('voicemail_recording_sid'),
     voicemailDurationSeconds: smallint('voicemail_duration_seconds'),
+    voicemailTranscript: text('voicemail_transcript'),
+    // When to send the standard first SMS. Null = already sent, or replaced
+    // by the text written from the voicemail.
+    firstSmsDueAt: timestamp('first_sms_due_at', { withTimezone: true }),
     lastMessageAt: timestamp('last_message_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -297,6 +327,37 @@ export const lead = pgTable(
       table.intakeStatus,
       table.lastMessageAt,
     ),
+    index('lead_first_sms_due_idx').on(table.firstSmsDueAt),
+  ],
+)
+
+// One call to the organization's Twilio number: a missed call forwarded by
+// his cell, or his own call to dictate a lead.
+export const phoneCall = pgTable(
+  'phone_call',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    leadId: text('lead_id').references(() => lead.id, { onDelete: 'set null' }),
+    callSid: text('call_sid').notNull().unique(),
+    callerPhone: text('caller_phone'), // null = hidden caller ID
+    // The voicemail, filled sentence by sentence while the caller speaks.
+    transcript: text('transcript'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('phone_call_organization_caller_idx').on(
+      table.organizationId,
+      table.callerPhone,
+      table.createdAt,
+    ),
+    index('phone_call_lead_idx').on(table.leadId),
   ],
 )
 
@@ -317,6 +378,27 @@ export const leadMessage = pgTable(
       .notNull(),
   },
   (table) => [index('lead_message_lead_idx').on(table.leadId, table.createdAt)],
+)
+
+// The lead the handyman is adding by text or phone. One per organization,
+// ignored once it is 30 minutes old.
+export const ownerDraft = pgTable(
+  'owner_draft',
+  {
+    organizationId: text('organization_id')
+      .primaryKey()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    // Everything he said so far.
+    text: text('text').notNull(),
+    // Null = still waiting for the customer's number.
+    leadId: text('lead_id').references(() => lead.id, { onDelete: 'cascade' }),
+    // Last Twilio message or call handled, to ignore webhook retries.
+    lastTwilioSid: text('last_twilio_sid').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index('owner_draft_lead_idx').on(table.leadId)],
 )
 
 // Callers who replied ARRÊT/STOP to an organization's number (CASL).

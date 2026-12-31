@@ -1,7 +1,8 @@
-import { Readable } from 'node:stream'
-import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import type { Request, Response } from 'express'
 import type {
+  CreateLeadInput,
+  LeadDraft,
+  LeadDraftInput,
   LeadIdParams,
   LeadListResponse,
   LeadResponse,
@@ -12,8 +13,9 @@ import { leadListQuerySchema } from '../contracts/lead.js'
 import { HttpError } from '../lib/http-error.js'
 import { decodeLeadCursor } from '../lib/lead-cursor.js'
 import { currentOrg } from '../middleware/require-org.js'
+import * as leadDraftService from '../services/lead-draft.service.js'
 import * as leadService from '../services/lead.service.js'
-import * as twilioService from '../services/twilio.service.js'
+import { streamRecording } from './stream-recording.js'
 
 export async function listLeads(req: Request, res: Response<LeadListResponse>) {
   // Already validated by the route; parsed again only to get its type
@@ -38,15 +40,33 @@ export async function getSummary(
   res.json(await leadService.getLeadSummary(currentOrg(req).id))
 }
 
+export async function createLead(
+  req: Request<Record<string, string>, LeadResponse, CreateLeadInput>,
+  res: Response<LeadResponse>,
+) {
+  res
+    .status(201)
+    .json(await leadService.createLeadForOrg(currentOrg(req).id, req.body))
+}
+
+export async function draftLead(
+  req: Request<Record<string, string>, LeadDraft, LeadDraftInput>,
+  res: Response<LeadDraft>,
+) {
+  res.json(
+    await leadDraftService.draftLeadForOrg(currentOrg(req).id, req.body.text),
+  )
+}
+
 export async function updateLead(
   req: Request<LeadIdParams, LeadResponse, UpdateLeadInput>,
   res: Response<LeadResponse>,
 ) {
   res.json(
-    await leadService.updateLeadStatus(
+    await leadService.updateLeadForOrg(
       currentOrg(req).id,
       req.params.leadId,
-      req.body.status,
+      req.body,
     ),
   )
 }
@@ -65,25 +85,10 @@ export async function getLead(
   )
 }
 
-// Streams the MP3 from Twilio. The browser never sees Twilio's URL or keys.
 export async function getVoicemail(req: Request<LeadIdParams>, res: Response) {
   const sid = await leadService.getVoicemailSid(
     currentOrg(req).id,
     req.params.leadId,
   )
-  const audio = await twilioService.fetchRecordingAudio(sid)
-  res.set({
-    'Content-Type': 'audio/mpeg',
-    'Cache-Control': 'private, no-store',
-    // helmet defaults to same-origin; the app (another port/subdomain of the
-    // same site) plays this in an <audio> element.
-    'Cross-Origin-Resource-Policy': 'same-site',
-  })
-  const length = audio.headers.get('content-length')
-  if (length) res.set('Content-Length', length)
-  if (!audio.body) {
-    res.end()
-    return
-  }
-  Readable.fromWeb(audio.body as WebReadableStream<Uint8Array>).pipe(res)
+  await streamRecording(sid, res)
 }

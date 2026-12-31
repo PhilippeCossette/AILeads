@@ -15,18 +15,124 @@ export type SummaryLead = {
   intakeStatus: 'in_progress' | 'completed' | 'abandoned'
 }
 
+const JOB_PREVIEW_MAX = 100
+
 const NOT_GIVEN = 'non précisé'
+
+export type MissingDetail =
+  'callerName' | 'address' | 'jobDescription' | 'callbackTime'
+
+const MISSING_LABELS: Record<MissingDetail, string> = {
+  callerName: 'votre nom',
+  address: 'votre secteur',
+  jobDescription: 'la raison des travaux',
+  callbackTime: 'le meilleur moment pour vous rappeler',
+}
+
+// Same details, said to the handyman about his customer.
+const OWNER_LABELS: Record<MissingDetail, string> = {
+  callerName: 'le nom',
+  address: 'le secteur',
+  jobDescription: 'les travaux',
+  callbackTime: 'le moment du rappel',
+}
+
+function shorten(text: string): string {
+  return text.length > JOB_PREVIEW_MAX
+    ? `${text.slice(0, JOB_PREVIEW_MAX - 1).trimEnd()}…`
+    : text
+}
+
+// ["a", "b", "c"] → "a, b et c"
+function listFr(items: string[]): string {
+  if (items.length < 2) return items.join('')
+  return `${items.slice(0, -1).join(', ')} et ${items.at(-1)}`
+}
 
 export const smsFr = {
   defaultVoicemailGreeting: ({ businessName }: Business) =>
-    `Bonjour, vous avez joint ${businessName}. Nous ne pouvons pas répondre en ce moment. Laissez un message après le bip; vous recevrez aussi un texto pour nous donner les détails.`,
+    `${businessName} n'a pas pu répondre à votre appel. Après le bip, dites votre nom, votre secteur, la raison des travaux et le meilleur moment pour vous rappeler.`,
+
+  // Words the transcription should expect (never heard by anyone).
+  transcriptionHints:
+    'Laval, Montréal, Longueuil, Québec, Gatineau, Sherbrooke, Terrebonne, Brossard, Trois-Rivières, Repentigny, Saint-Jérôme, Saint-Hubert, plombier, robinet, toilette, chauffe-eau, prise électrique, fuite, plancher, toiture, peinture, rappelez-moi',
+
+  // The call where the handyman records his own greeting.
+  greetingIntro:
+    "Bonjour. Pour enregistrer votre message d'accueil, appuyez sur le 1.",
+  greetingInstructions:
+    'Après le bip, dites votre message, puis appuyez sur le carré.',
+  greetingSaved: "Merci. Votre message d'accueil est enregistré. Au revoir.",
+
+  // Hidden caller ID: we can't text back.
+  missedHiddenNumber: ({ businessName }: Business) =>
+    `${businessName} n'a pas pu répondre à votre appel. Comme votre numéro est masqué, nous ne pouvons pas vous texter. Veuillez rappeler en affichant votre numéro. Merci, au revoir.`,
 
   firstMessage: ({ businessName }: Business) =>
-    `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom et de quoi avez-vous besoin? Répondez ARRÊT pour ne plus recevoir de messages.`,
+    `Bonjour, ici l'assistant automatisé de ${businessName}. Nous n'avons pas pu répondre à votre appel. Je peux prendre les détails de votre demande par texto : quel est votre nom, votre secteur et la raison des travaux? Répondez ARRÊT pour ne plus recevoir de messages.`,
+
+  // After a voicemail: asks only for what the caller didn't say.
+  missingDetails: ({
+    businessName,
+    missing,
+  }: Business & { missing: MissingDetail[] }) =>
+    `Bonjour, ici l'assistant automatisé de ${businessName}. Merci pour votre message vocal. Il nous manque ${listFr(missing.map((key) => MISSING_LABELS[key]))}. Pouvez-vous nous répondre par texto? Répondez ARRÊT pour ne plus recevoir de messages.`,
 
   // Added before the first AI reply when the caller texted without calling.
   aiNotice: ({ businessName }: Business) =>
     `Ici l'assistant automatisé de ${businessName} (répondez ARRÊT pour ne plus recevoir de messages).`,
+
+  // Asked once when the city is not in the official list.
+  unknownArea:
+    'Merci! Je ne reconnais pas ce secteur. Dans quelle ville se trouvent les travaux?',
+
+  // Asked once when the callback time is past or doesn't exist.
+  impossibleTime:
+    'Merci! Ce moment est déjà passé ou ne semble pas possible. Quel jour et à quelle heure peut-on vous rappeler?',
+
+  // --- To the handyman, when he adds a lead by text or phone ---
+
+  ownerLeadSaved: (input: {
+    created: boolean
+    lead: Pick<SummaryLead, MissingDetail | 'callerPhone'>
+    missing: MissingDetail[]
+    toCheck: MissingDetail[]
+    leadUrl: string
+  }) => {
+    const { lead } = input
+    const details = [
+      lead.callerName,
+      formatPhone(lead.callerPhone),
+      lead.address,
+      lead.jobDescription && shorten(lead.jobDescription),
+      lead.callbackTime && `rappel ${lead.callbackTime}`,
+    ].filter(Boolean)
+    const names = (keys: MissingDetail[]) =>
+      listFr(keys.map((key) => OWNER_LABELS[key]))
+    return [
+      `${input.created ? 'Demande créée' : 'Demande mise à jour'} : ${details.join(', ')}.`,
+      input.toCheck.length > 0 ? `À vérifier : ${names(input.toCheck)}.` : null,
+      input.missing.length > 0
+        ? `Il manque : ${names(input.missing)}. Répondez à ce texto pour compléter.`
+        : null,
+      `Modifier : ${input.leadUrl}`,
+    ]
+      .filter((line) => line !== null)
+      .join('\n')
+  },
+
+  ownerNeedsPhone: 'Quel est le numéro de téléphone du client?',
+
+  ownerHelp:
+    'Pour ajouter une demande, textez-moi le nom du client, son numéro, son secteur et les travaux.',
+
+  ownerUnreadable: (newLeadUrl: string) =>
+    `Je n'ai pas pu lire votre demande. Ajoutez-la ici : ${newLeadUrl}`,
+
+  ownerDictation: 'Après le bip, dictez votre demande, puis raccrochez.',
+
+  dailyReminder:
+    "Avez-vous répondu à des appels aujourd'hui? Répondez à ce texto avec les détails (nom, numéro, secteur, travaux) pour créer une demande.",
 
   emergencyPrefix: "S'il s'agit d'une urgence, appelez le 911 immédiatement.",
 

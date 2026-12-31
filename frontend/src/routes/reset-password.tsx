@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { AuthCard } from '#/components/auth/auth-card'
+import { AuthLayout } from '#/components/auth/auth-layout'
 import { ResetPasswordForm } from '#/components/auth/reset-password-form'
 import { FormAlert } from '#/components/form/form-alert'
 import { t } from '#/lib/i18n'
@@ -17,17 +17,20 @@ function ResetPasswordPage() {
   const { token } = Route.useSearch()
 
   return (
-    <AuthCard title={t.resetPassword.title}>
+    <AuthLayout title={t.resetPassword.title}>
       {token ? (
         <ResetPasswordForm token={token} />
       ) : (
         <>
           <FormAlert>{t.resetPassword.invalidLink}</FormAlert>
-          <Link to="/forgot-password" className="text-center text-sm underline">
+          <Link
+            to="/forgot-password"
+            className="text-link text-center text-sm font-medium"
+          >
             {t.resetPassword.requestNewLink}
           </Link>
         </>
       )}
-    </AuthCard>
+    </AuthLayout>
   )
 }

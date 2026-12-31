@@ -1,5 +1,8 @@
 import type { ErrorResponse } from 'backend/src/contracts/error'
 import type {
+  CreateLeadInput,
+  LeadDraft,
+  LeadDraftInput,
   LeadListQuery,
   LeadListResponse,
   LeadResponse,
@@ -86,6 +89,12 @@ export const updateOrganization = (input: UpdateOrganizationInput) =>
     body: input,
   })
 
+// End of the setup wizard.
+export const completeOnboarding = () =>
+  request<OrganizationResponse>('/organization/onboarding/complete', {
+    method: 'POST',
+  })
+
 export const getPhoneNumber = () =>
   request<PhoneNumberResponse>('/phone-number')
 
@@ -107,6 +116,19 @@ export const updateVoicemailGreeting = (input: VoicemailGreetingInput) =>
     body: input,
   })
 
+// Calls the user's verified cell to record the greeting.
+export const callToRecordGreeting = () =>
+  request<void>('/phone-number/greeting-recording', { method: 'POST' })
+
+export const deleteGreetingRecording = () =>
+  request<PhoneNumberResponse>('/phone-number/greeting-recording', {
+    method: 'DELETE',
+  })
+
+// For <audio src>. The id only makes the browser load a new recording.
+export const greetingRecordingUrl = (recordingId: string) =>
+  `${API_URL}/phone-number/greeting-recording?v=${encodeURIComponent(recordingId)}`
+
 export type LeadListParams = Pick<LeadListQuery, 'status' | 'q' | 'cursor'>
 
 export function listLeads(params: LeadListParams) {
@@ -123,6 +145,13 @@ export const getLeadSummary = () =>
 
 export const getLead = (leadId: string) =>
   request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`)
+
+export const createLead = (input: CreateLeadInput) =>
+  request<LeadResponse>('/leads', { method: 'POST', body: input })
+
+// AI reads what he said. Saves nothing.
+export const draftLead = (input: LeadDraftInput) =>
+  request<LeadDraft>('/leads/draft', { method: 'POST', body: input })
 
 export const updateLead = (leadId: string, input: UpdateLeadInput) =>
   request<LeadResponse>(`/leads/${encodeURIComponent(leadId)}`, {

@@ -12,6 +12,8 @@ import { useFieldContext } from './form-context'
 type TextFieldProps = {
   label: string
   description?: string
+  // Compact rows (opening hours): the label stays for screen readers.
+  hideLabel?: boolean
 } & Omit<
   ComponentProps<typeof Input>,
   'id' | 'name' | 'value' | 'onChange' | 'onBlur'
@@ -31,6 +33,7 @@ export function toFieldErrors(errors: unknown[]): { message?: string }[] {
 export function TextField({
   label,
   description,
+  hideLabel = false,
   ...inputProps
 }: TextFieldProps) {
   const field = useFieldContext<string>()
@@ -39,7 +42,9 @@ export function TextField({
 
   return (
     <Field data-invalid={invalid}>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={hideLabel ? 'sr-only' : undefined}>
+        {label}
+      </FieldLabel>
       <Input
         id={id}
         name={field.name}

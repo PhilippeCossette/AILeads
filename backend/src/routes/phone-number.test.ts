@@ -4,6 +4,7 @@ import app from '../app.js'
 import type { PhoneNumberResponse } from '../contracts/phone-number.js'
 import { HttpError } from '../lib/http-error.js'
 import * as alertPhoneService from '../services/alert-phone.service.js'
+import * as greetingService from '../services/greeting.service.js'
 import * as organizationService from '../services/organization.service.js'
 import * as phoneNumberService from '../services/phone-number.service.js'
 import { mockLoggedIn } from '../test/session.js'
@@ -11,15 +12,18 @@ import { mockLoggedIn } from '../test/session.js'
 vi.mock('../services/organization.service.js')
 vi.mock('../services/phone-number.service.js')
 vi.mock('../services/alert-phone.service.js')
+vi.mock('../services/greeting.service.js')
 const orgService = vi.mocked(organizationService)
 const phoneService = vi.mocked(phoneNumberService)
 const alertService = vi.mocked(alertPhoneService)
+const greeting = vi.mocked(greetingService)
 
 const settings: PhoneNumberResponse = {
   phoneNumber: { e164: '+15145559999', createdAt: '2026-12-20T00:00:00.000Z' },
   alertPhone: { e164: '+15145550001', verified: true },
   voicemailGreeting: null,
   defaultVoicemailGreeting: 'Bonjour, vous avez joint Rénovations Tremblay.',
+  greetingRecordingId: null,
 }
 
 function loggedInAs(role: 'owner' | 'member') {
@@ -174,6 +178,34 @@ describe('/api/phone-number', () => {
         .send({ greeting })
       expect(res.status).toBe(400)
       expect(phoneService.setVoicemailGreeting).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('/greeting-recording', () => {
+    const url = '/api/phone-number/greeting-recording'
+
+    it('calls the owner of the SESSION organization', async () => {
+      loggedInAs('owner')
+      const res = await request(app).post(url)
+      expect(res.status).toBe(204)
+      expect(greeting.callToRecordGreeting).toHaveBeenCalledWith('org_1')
+    })
+    it('403 for a non-owner', async () => {
+      loggedInAs('member')
+      expect((await request(app).post(url)).status).toBe(403)
+      expect((await request(app).delete(url)).status).toBe(403)
+      expect(greeting.callToRecordGreeting).not.toHaveBeenCalled()
+      expect(greeting.deleteGreetingRecording).not.toHaveBeenCalled()
+    })
+    it('401 without a session', async () => {
+      expect((await request(app).get(url)).status).toBe(401)
+    })
+    it('deletes it and returns the settings', async () => {
+      loggedInAs('owner')
+      greeting.deleteGreetingRecording.mockResolvedValue(settings)
+      const res = await request(app).delete(url)
+      expect(res.status).toBe(200)
+      expect(greeting.deleteGreetingRecording).toHaveBeenCalledWith('org_1')
     })
   })
 })

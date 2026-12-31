@@ -9,7 +9,13 @@ export const meResponseSchema = z.object({
   emailVerified: z.boolean(),
   // null until onboarding created the business
   organization: z
-    .object({ id: z.string(), name: z.string(), role: z.enum(membershipRoles) })
+    .object({
+      id: z.string(),
+      name: z.string(),
+      role: z.enum(membershipRoles),
+      // false while the setup wizard isn't finished
+      onboardingCompleted: z.boolean(),
+    })
     .nullable(),
 })
 export type MeResponse = z.infer<typeof meResponseSchema>

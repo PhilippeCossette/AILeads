@@ -20,7 +20,7 @@ const envSchema = z.object({
   // Public URL Twilio calls (dev: the ngrok tunnel to this server). No trailing slash.
   PUBLIC_API_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
   ANTHROPIC_API_KEY: z.string().min(1, 'ANTHROPIC_API_KEY is not set'),
-  ANTHROPIC_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+  ANTHROPIC_MODEL: z.string().min(1).default('claude-sonnet-5-6'),
 })
 
 export const env = envSchema.parse(process.env)

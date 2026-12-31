@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { StepActions } from '#/components/onboarding/step-layout'
 import type {
   CreateOrganizationInput,
   OrganizationResponse,
@@ -25,12 +27,19 @@ type Props = {
   initial: OrganizationResponse | null
   submitLabel: string
   onSubmit: (input: CreateOrganizationInput) => Promise<void>
+  // Onboarding: a Back button, shown before Continue in a footer row.
+  secondaryAction?: ReactNode
 }
 
 const DAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const
 
 // Business name + one opening range per day. Used by onboarding and settings.
-export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
+export function OrganizationForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  secondaryAction,
+}: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const form = useAppForm({
@@ -68,43 +77,51 @@ export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
       <FieldSet>
         <FieldLegend>{t.organization.hoursLegend}</FieldLegend>
         <FieldDescription>{t.organization.hoursDescription}</FieldDescription>
-        <FieldGroup className="gap-3">
+        {/* One line per day: name, open switch, then the two times. */}
+        <FieldGroup className="bg-card gap-0 divide-y rounded-xl border">
           {DAY_INDEXES.map((i) => (
             <form.Field key={i} name={`days[${i}].open`}>
               {(openField) => {
                 const dayName = t.organization.days[i + 1]
+                const open = openField.state.value
                 return (
-                  <div className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-start">
-                    <div className="flex items-center justify-between gap-3 sm:w-44 sm:pt-7">
-                      <span className="text-sm font-medium">{dayName}</span>
-                      <label className="flex items-center gap-2 text-sm">
-                        <Switch
-                          checked={openField.state.value}
-                          onCheckedChange={(checked) =>
-                            openField.handleChange(checked)
-                          }
-                          aria-label={`${dayName} : ${t.organization.open}`}
-                        />
-                        {openField.state.value
-                          ? t.organization.open
-                          : t.organization.closed}
-                      </label>
-                    </div>
-                    {openField.state.value && (
-                      <div className="grid flex-1 grid-cols-2 gap-3">
+                  <div className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
+                    <span className="w-20 text-sm font-medium">{dayName}</span>
+                    <label className="text-muted-foreground flex w-24 items-center gap-2 text-sm">
+                      <Switch
+                        checked={open}
+                        onCheckedChange={(checked) =>
+                          openField.handleChange(checked)
+                        }
+                        aria-label={`${dayName} : ${t.organization.open}`}
+                      />
+                      {open ? t.organization.open : t.organization.closed}
+                    </label>
+                    {open && (
+                      <div className="flex flex-1 basis-56 items-start gap-2 sm:max-w-sm">
                         <form.AppField name={`days[${i}].opensAt`}>
                           {(field) => (
                             <field.TextField
-                              label={t.organization.opensAt}
+                              hideLabel
+                              label={`${dayName} : ${t.organization.opensAt}`}
                               type="time"
+                              className="h-9"
                             />
                           )}
                         </form.AppField>
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground pt-2"
+                        >
+                          –
+                        </span>
                         <form.AppField name={`days[${i}].closesAt`}>
                           {(field) => (
                             <field.TextField
-                              label={t.organization.closesAt}
+                              hideLabel
+                              label={`${dayName} : ${t.organization.closesAt}`}
                               type="time"
+                              className="h-9"
                             />
                           )}
                         </form.AppField>
@@ -119,9 +136,27 @@ export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
       </FieldSet>
 
       {error && <FormAlert>{error}</FormAlert>}
-      <form.AppForm>
-        <form.SubmitButton label={submitLabel} pendingLabel={t.common.saving} />
-      </form.AppForm>
+      {secondaryAction ? (
+        <StepActions>
+          {secondaryAction}
+          <form.AppForm>
+            <form.SubmitButton
+              label={submitLabel}
+              pendingLabel={t.common.saving}
+              size="lg"
+              className="h-11 w-full sm:w-auto"
+            />
+          </form.AppForm>
+        </StepActions>
+      ) : (
+        <form.AppForm>
+          <form.SubmitButton
+            label={submitLabel}
+            pendingLabel={t.common.saving}
+            className="self-start"
+          />
+        </form.AppForm>
+      )}
     </form>
   )
 }

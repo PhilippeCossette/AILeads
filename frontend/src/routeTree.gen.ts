@@ -15,10 +15,17 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
-import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboarding'
+import { Route as AuthedOnboardingRouteRouteImport } from './routes/_authed/onboarding/route'
 import { Route as AuthedPhoneRouteImport } from './routes/_authed/phone'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedLeadsLeadIdRouteImport } from './routes/_authed/leads.$leadId'
+import { Route as AuthedLeadsNewRouteImport } from './routes/_authed/leads.new'
+import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding/index'
+import { Route as AuthedOnboardingBusinessRouteImport } from './routes/_authed/onboarding/business'
+import { Route as AuthedOnboardingConnectRouteImport } from './routes/_authed/onboarding/connect'
+import { Route as AuthedOnboardingDoneRouteImport } from './routes/_authed/onboarding/done'
+import { Route as AuthedOnboardingPhoneRouteImport } from './routes/_authed/onboarding/phone'
+import { Route as AuthedOnboardingWelcomeRouteImport } from './routes/_authed/onboarding/welcome'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -49,7 +56,7 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedOnboardingRoute = AuthedOnboardingRouteImport.update({
+const AuthedOnboardingRouteRoute = AuthedOnboardingRouteRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
   getParentRoute: () => AuthedRoute,
@@ -69,6 +76,42 @@ const AuthedLeadsLeadIdRoute = AuthedLeadsLeadIdRouteImport.update({
   path: '/leads/$leadId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedLeadsNewRoute = AuthedLeadsNewRouteImport.update({
+  id: '/leads/new',
+  path: '/leads/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedOnboardingIndexRoute = AuthedOnboardingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthedOnboardingRouteRoute,
+} as any)
+const AuthedOnboardingBusinessRoute =
+  AuthedOnboardingBusinessRouteImport.update({
+    id: '/business',
+    path: '/business',
+    getParentRoute: () => AuthedOnboardingRouteRoute,
+  } as any)
+const AuthedOnboardingConnectRoute = AuthedOnboardingConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => AuthedOnboardingRouteRoute,
+} as any)
+const AuthedOnboardingDoneRoute = AuthedOnboardingDoneRouteImport.update({
+  id: '/done',
+  path: '/done',
+  getParentRoute: () => AuthedOnboardingRouteRoute,
+} as any)
+const AuthedOnboardingPhoneRoute = AuthedOnboardingPhoneRouteImport.update({
+  id: '/phone',
+  path: '/phone',
+  getParentRoute: () => AuthedOnboardingRouteRoute,
+} as any)
+const AuthedOnboardingWelcomeRoute = AuthedOnboardingWelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => AuthedOnboardingRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -76,21 +119,34 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/onboarding': typeof AuthedOnboardingRoute
+  '/onboarding': typeof AuthedOnboardingRouteRouteWithChildren
   '/phone': typeof AuthedPhoneRoute
   '/settings': typeof AuthedSettingsRoute
   '/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/leads/new': typeof AuthedLeadsNewRoute
+  '/onboarding/business': typeof AuthedOnboardingBusinessRoute
+  '/onboarding/connect': typeof AuthedOnboardingConnectRoute
+  '/onboarding/done': typeof AuthedOnboardingDoneRoute
+  '/onboarding/phone': typeof AuthedOnboardingPhoneRoute
+  '/onboarding/welcome': typeof AuthedOnboardingWelcomeRoute
+  '/onboarding/': typeof AuthedOnboardingIndexRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/onboarding': typeof AuthedOnboardingRoute
   '/phone': typeof AuthedPhoneRoute
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
   '/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/leads/new': typeof AuthedLeadsNewRoute
+  '/onboarding/business': typeof AuthedOnboardingBusinessRoute
+  '/onboarding/connect': typeof AuthedOnboardingConnectRoute
+  '/onboarding/done': typeof AuthedOnboardingDoneRoute
+  '/onboarding/phone': typeof AuthedOnboardingPhoneRoute
+  '/onboarding/welcome': typeof AuthedOnboardingWelcomeRoute
+  '/onboarding': typeof AuthedOnboardingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,11 +155,18 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/_authed/onboarding': typeof AuthedOnboardingRoute
+  '/_authed/onboarding': typeof AuthedOnboardingRouteRouteWithChildren
   '/_authed/phone': typeof AuthedPhoneRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/leads/$leadId': typeof AuthedLeadsLeadIdRoute
+  '/_authed/leads/new': typeof AuthedLeadsNewRoute
+  '/_authed/onboarding/business': typeof AuthedOnboardingBusinessRoute
+  '/_authed/onboarding/connect': typeof AuthedOnboardingConnectRoute
+  '/_authed/onboarding/done': typeof AuthedOnboardingDoneRoute
+  '/_authed/onboarding/phone': typeof AuthedOnboardingPhoneRoute
+  '/_authed/onboarding/welcome': typeof AuthedOnboardingWelcomeRoute
+  '/_authed/onboarding/': typeof AuthedOnboardingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,17 +180,30 @@ export interface FileRouteTypes {
     | '/phone'
     | '/settings'
     | '/leads/$leadId'
+    | '/leads/new'
+    | '/onboarding/business'
+    | '/onboarding/connect'
+    | '/onboarding/done'
+    | '/onboarding/phone'
+    | '/onboarding/welcome'
+    | '/onboarding/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
     | '/verify-email'
-    | '/onboarding'
     | '/phone'
     | '/settings'
     | '/'
     | '/leads/$leadId'
+    | '/leads/new'
+    | '/onboarding/business'
+    | '/onboarding/connect'
+    | '/onboarding/done'
+    | '/onboarding/phone'
+    | '/onboarding/welcome'
+    | '/onboarding'
   id:
     | '__root__'
     | '/_authed'
@@ -140,6 +216,13 @@ export interface FileRouteTypes {
     | '/_authed/settings'
     | '/_authed/'
     | '/_authed/leads/$leadId'
+    | '/_authed/leads/new'
+    | '/_authed/onboarding/business'
+    | '/_authed/onboarding/connect'
+    | '/_authed/onboarding/done'
+    | '/_authed/onboarding/phone'
+    | '/_authed/onboarding/welcome'
+    | '/_authed/onboarding/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,7 +281,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/onboarding'
       path: '/onboarding'
       fullPath: '/onboarding'
-      preLoaderRoute: typeof AuthedOnboardingRouteImport
+      preLoaderRoute: typeof AuthedOnboardingRouteRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/phone': {
@@ -222,23 +305,97 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedLeadsLeadIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/leads/new': {
+      id: '/_authed/leads/new'
+      path: '/leads/new'
+      fullPath: '/leads/new'
+      preLoaderRoute: typeof AuthedLeadsNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/onboarding/': {
+      id: '/_authed/onboarding/'
+      path: '/'
+      fullPath: '/onboarding/'
+      preLoaderRoute: typeof AuthedOnboardingIndexRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
+    '/_authed/onboarding/business': {
+      id: '/_authed/onboarding/business'
+      path: '/business'
+      fullPath: '/onboarding/business'
+      preLoaderRoute: typeof AuthedOnboardingBusinessRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
+    '/_authed/onboarding/connect': {
+      id: '/_authed/onboarding/connect'
+      path: '/connect'
+      fullPath: '/onboarding/connect'
+      preLoaderRoute: typeof AuthedOnboardingConnectRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
+    '/_authed/onboarding/done': {
+      id: '/_authed/onboarding/done'
+      path: '/done'
+      fullPath: '/onboarding/done'
+      preLoaderRoute: typeof AuthedOnboardingDoneRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
+    '/_authed/onboarding/phone': {
+      id: '/_authed/onboarding/phone'
+      path: '/phone'
+      fullPath: '/onboarding/phone'
+      preLoaderRoute: typeof AuthedOnboardingPhoneRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
+    '/_authed/onboarding/welcome': {
+      id: '/_authed/onboarding/welcome'
+      path: '/welcome'
+      fullPath: '/onboarding/welcome'
+      preLoaderRoute: typeof AuthedOnboardingWelcomeRouteImport
+      parentRoute: typeof AuthedOnboardingRouteRoute
+    }
   }
 }
 
+interface AuthedOnboardingRouteRouteChildren {
+  AuthedOnboardingBusinessRoute: typeof AuthedOnboardingBusinessRoute
+  AuthedOnboardingConnectRoute: typeof AuthedOnboardingConnectRoute
+  AuthedOnboardingDoneRoute: typeof AuthedOnboardingDoneRoute
+  AuthedOnboardingPhoneRoute: typeof AuthedOnboardingPhoneRoute
+  AuthedOnboardingWelcomeRoute: typeof AuthedOnboardingWelcomeRoute
+  AuthedOnboardingIndexRoute: typeof AuthedOnboardingIndexRoute
+}
+
+const AuthedOnboardingRouteRouteChildren: AuthedOnboardingRouteRouteChildren = {
+  AuthedOnboardingBusinessRoute: AuthedOnboardingBusinessRoute,
+  AuthedOnboardingConnectRoute: AuthedOnboardingConnectRoute,
+  AuthedOnboardingDoneRoute: AuthedOnboardingDoneRoute,
+  AuthedOnboardingPhoneRoute: AuthedOnboardingPhoneRoute,
+  AuthedOnboardingWelcomeRoute: AuthedOnboardingWelcomeRoute,
+  AuthedOnboardingIndexRoute: AuthedOnboardingIndexRoute,
+}
+
+const AuthedOnboardingRouteRouteWithChildren =
+  AuthedOnboardingRouteRoute._addFileChildren(
+    AuthedOnboardingRouteRouteChildren,
+  )
+
 interface AuthedRouteChildren {
-  AuthedOnboardingRoute: typeof AuthedOnboardingRoute
+  AuthedOnboardingRouteRoute: typeof AuthedOnboardingRouteRouteWithChildren
   AuthedPhoneRoute: typeof AuthedPhoneRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedLeadsLeadIdRoute: typeof AuthedLeadsLeadIdRoute
+  AuthedLeadsNewRoute: typeof AuthedLeadsNewRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
-  AuthedOnboardingRoute: AuthedOnboardingRoute,
+  AuthedOnboardingRouteRoute: AuthedOnboardingRouteRouteWithChildren,
   AuthedPhoneRoute: AuthedPhoneRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedLeadsLeadIdRoute: AuthedLeadsLeadIdRoute,
+  AuthedLeadsNewRoute: AuthedLeadsNewRoute,
 }
 
 const AuthedRouteWithChildren =

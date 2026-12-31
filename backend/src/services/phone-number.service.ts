@@ -19,6 +19,7 @@ export async function getPhoneNumberSettings(
       alertPhone: organization.alertPhone,
       alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
       voicemailGreeting: organization.voicemailGreeting,
+      greetingRecordingId: organization.greetingAudioId,
       e164: phoneNumber.e164,
       numberCreatedAt: phoneNumber.createdAt,
     })
@@ -35,6 +36,7 @@ export async function getPhoneNumberSettings(
       ? { e164: row.alertPhone, verified: row.alertPhoneVerifiedAt !== null }
       : null,
     voicemailGreeting: row.voicemailGreeting,
+    greetingRecordingId: row.greetingRecordingId,
     defaultVoicemailGreeting: smsFr.defaultVoicemailGreeting({
       businessName: row.name,
     }),
@@ -87,4 +89,24 @@ export async function setVoicemailGreeting(
     .set({ voicemailGreeting: greeting })
     .where(eq(organization.id, orgId))
   return getPhoneNumberSettings(orgId)
+}
+
+// Points every number's webhooks at PUBLIC_API_URL. Numbers bought before a
+// webhook was added (e.g. the call status one) get it too. Dev runs it at each
+// start, because the ngrok URL changes. Returns how many numbers were updated.
+export async function syncNumberWebhooks(): Promise<number> {
+  const numbers = await db
+    .select({ sid: phoneNumber.twilioSid })
+    .from(phoneNumber)
+  let updated = 0
+  for (const { sid } of numbers) {
+    try {
+      await twilioService.updateNumberWebhooks(sid)
+      updated += 1
+    } catch (err) {
+      // e.g. a number released in the Twilio console: the others still update.
+      console.error('Could not update Twilio webhooks', sid, err)
+    }
+  }
+  return updated
 }

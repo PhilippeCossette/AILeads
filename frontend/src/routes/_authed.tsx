@@ -1,18 +1,28 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Link,
   Outlet,
   createFileRoute,
   redirect,
+  useLocation,
   useNavigate,
 } from '@tanstack/react-router'
-import { Button } from '#/components/ui/button'
+import type { MeResponse } from 'backend/src/contracts/me'
+import { AddLeadButton } from '#/components/add-lead-button'
+import { AppSidebar } from '#/components/app-sidebar'
+import { BrandLogo } from '#/components/brand-logo'
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from '#/components/ui/sidebar'
+import { TooltipProvider } from '#/components/ui/tooltip'
 import { isUnauthorized } from '#/lib/api'
 import { authClient } from '#/lib/auth-client'
-import { t } from '#/lib/i18n'
 import { meQuery } from '#/lib/queries'
+import { cn } from '#/lib/utils'
 
-// Guard for every logged-in page: no session → /auth; no business yet → /onboarding.
+// Guard for every logged-in page: no session → /auth; setup wizard not
+// finished → /onboarding.
 export const Route = createFileRoute('/_authed')({
   ssr: false, // the session cookie is only visible from the browser
   beforeLoad: async ({ context, location }) => {
@@ -28,7 +38,8 @@ export const Route = createFileRoute('/_authed')({
         }
         throw err
       })
-    if (!me.organization && location.pathname !== '/onboarding') {
+    const inWizard = location.pathname.startsWith('/onboarding')
+    if (!me.organization?.onboardingCompleted && !inWizard) {
       throw redirect({ to: '/onboarding' })
     }
     return { me }
@@ -37,6 +48,7 @@ export const Route = createFileRoute('/_authed')({
 })
 
 function AuthedLayout() {
+  const { pathname } = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { data: me } = useQuery(meQuery)
@@ -47,32 +59,49 @@ function AuthedLayout() {
     await navigate({ to: '/auth', search: { mode: 'login' } })
   }
 
+  // The wizard has its own full-screen layout.
+  if (pathname.startsWith('/onboarding') || !me) return <Outlet />
+
   return (
-    <div className="min-h-svh">
-      <header className="flex items-center justify-between gap-4 border-b px-4 py-3">
-        <span className="font-semibold">{t.common.appName}</span>
-        <nav className="flex items-center gap-2">
-          {me?.organization && (
-            <>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/">{t.nav.dashboard}</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/phone">{t.nav.phone}</Link>
-              </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/settings">{t.nav.settings}</Link>
-              </Button>
-            </>
-          )}
-          <Button variant="outline" size="sm" onClick={signOut}>
-            {t.nav.signOut}
-          </Button>
-        </nav>
-      </header>
-      <main className="mx-auto w-full max-w-3xl p-4 sm:p-8">
-        <Outlet />
-      </main>
-    </div>
+    <AppShell me={me} pathname={pathname} onSignOut={() => void signOut()} />
+  )
+}
+
+function AppShell({
+  me,
+  pathname,
+  onSignOut,
+}: {
+  me: MeResponse
+  pathname: string
+  onSignOut: () => void
+}) {
+  // The dashboard table uses the full width; the new-lead form reads
+  // better narrow; the other pages lay their panels out in two columns.
+  const width =
+    pathname === '/'
+      ? 'max-w-6xl'
+      : pathname === '/leads/new'
+        ? 'max-w-3xl'
+        : 'max-w-5xl'
+  return (
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar me={me} onSignOut={onSignOut} />
+        <SidebarInset className="bg-background min-w-0">
+          {/* Phones: a slim bar to open the menu. */}
+          <header className="bg-background/85 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur md:hidden">
+            <SidebarTrigger className="-ml-1 size-9" />
+            <BrandLogo />
+          </header>
+          <div
+            className={cn('mx-auto w-full p-4 pb-28 sm:p-8 md:pb-12', width)}
+          >
+            <Outlet />
+          </div>
+        </SidebarInset>
+        {pathname !== '/leads/new' && <AddLeadButton />}
+      </SidebarProvider>
+    </TooltipProvider>
   )
 }

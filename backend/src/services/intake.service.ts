@@ -1,10 +1,10 @@
-// Missed call → voicemail + first SMS → AI conversation → lead closed →
-// summary to the handyman. Called by the Twilio webhooks.
-import { and, asc, desc, eq, gt } from 'drizzle-orm'
+// Voicemail and caller SMS → AI conversation → lead closed → summary to the
+// handyman. Called by the Twilio webhooks. The call itself (notice, ringing,
+// missed call) is in call-flow.service.ts.
+import { and, asc, eq, isNotNull } from 'drizzle-orm'
 import type {
   RecordingWebhook,
   SmsWebhook,
-  VoiceWebhook,
 } from '../contracts/twilio-webhook.js'
 import { db } from '../db/index.js'
 import {
@@ -19,24 +19,26 @@ import { smsFr } from '../lib/i18n/sms.fr.js'
 import { isOptOutMessage } from '../lib/opt-out.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { toHHMM } from '../lib/time.js'
+import { localDateTime, toHHMM } from '../lib/time.js'
 import { runIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
+import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
+import { findRecentLead } from './recent-lead.js'
 import { sendLeadSummary, sendVoicemailNotice } from './lead-summary.service.js'
 import { recordOptOut, sendToCaller } from './sms.service.js'
 import * as twilioService from './twilio.service.js'
-import { hangupTwiml, voicemailTwiml } from './voice.service.js'
 
-const REUSE_LEAD_WITHIN_MS = 24 * 60 * 60_000
 const MIN_VOICEMAIL_SECONDS = 2
+const ANALYSIS_TIME_MS = 45_000
 
 type Org = {
   id: string
   name: string
   timezone: string
-  voicemailGreeting: string | null
   number: string
+  alertPhone: string | null
+  alertPhoneVerifiedAt: Date | null
 }
 
 // The organization is always found from the number that was called/texted.
@@ -46,80 +48,14 @@ async function findOrgByNumber(to: string): Promise<Org | null> {
       id: organization.id,
       name: organization.name,
       timezone: organization.timezone,
-      voicemailGreeting: organization.voicemailGreeting,
       number: phoneNumber.e164,
+      alertPhone: organization.alertPhone,
+      alertPhoneVerifiedAt: organization.alertPhoneVerifiedAt,
     })
     .from(phoneNumber)
     .innerJoin(organization, eq(organization.id, phoneNumber.organizationId))
     .where(eq(phoneNumber.e164, to))
   return row ?? null
-}
-
-// The caller's most recent lead with this organization in the last 24 h.
-async function findRecentLead(orgId: string, callerPhone: string) {
-  const [row] = await db
-    .select()
-    .from(lead)
-    .where(
-      and(
-        eq(lead.organizationId, orgId),
-        eq(lead.callerPhone, callerPhone),
-        gt(lead.createdAt, new Date(Date.now() - REUSE_LEAD_WITHIN_MS)),
-      ),
-    )
-    .orderBy(desc(lead.createdAt))
-    .limit(1)
-  return row ?? null
-}
-
-// --- Missed call -----------------------------------------------------------
-
-// Returns the TwiML to answer with. SMS work happens in the background so the
-// caller hears the greeting right away.
-export async function handleMissedCall(call: VoiceWebhook): Promise<string> {
-  const org = await findOrgByNumber(call.To)
-  if (!org) return hangupTwiml()
-  const twiml = voicemailTwiml(org)
-  if (!isTextableNumber(call.From)) return twiml // blocked caller ID: voicemail only
-
-  // Twilio retried this webhook: the lead already exists.
-  const [sameCall] = await db
-    .select({ id: lead.id })
-    .from(lead)
-    .where(eq(lead.callSid, call.CallSid))
-  if (sameCall) return twiml
-
-  const recent = await findRecentLead(org.id, call.From)
-  if (recent?.intakeStatus === 'in_progress') {
-    // Calling again during the conversation: same lead, no second greeting.
-    await db
-      .update(lead)
-      .set({ callSid: call.CallSid, lastMessageAt: new Date() })
-      .where(eq(lead.id, recent.id))
-    return twiml
-  }
-
-  const [created] = await db
-    .insert(lead)
-    .values({
-      organizationId: org.id,
-      callerPhone: call.From,
-      callSid: call.CallSid,
-    })
-    .onConflictDoNothing({ target: lead.callSid })
-    .returning({ id: lead.id })
-  if (created) {
-    runInBackground('first SMS', () =>
-      sendToCaller({
-        orgId: org.id,
-        leadId: created.id,
-        from: org.number,
-        to: call.From,
-        body: smsFr.firstMessage({ businessName: org.name }),
-      }),
-    )
-  }
-  return twiml
 }
 
 // --- Voicemail recording ------------------------------------------------------
@@ -151,6 +87,11 @@ export async function handleRecording(rec: RecordingWebhook): Promise<void> {
     await twilioService.deleteRecording(row.previousSid)
   }
   if (row.summarySentAt) await sendVoicemailNotice(row.id)
+  // Give the analysis time to finish before the standard first SMS.
+  await db
+    .update(lead)
+    .set({ firstSmsDueAt: new Date(Date.now() + ANALYSIS_TIME_MS) })
+    .where(and(eq(lead.id, row.id), isNotNull(lead.firstSmsDueAt)))
 }
 
 // --- Caller SMS -----------------------------------------------------------------
@@ -183,6 +124,18 @@ export async function handleInboundSms(sms: SmsWebhook): Promise<void> {
     return
   }
 
+  // The handyman himself: he is adding a lead, not asking for one.
+  if (isOwnerCell(org, sms.From)) {
+    runInBackground('owner text', () =>
+      handleOwnerMessage(org, {
+        sid: sms.MessageSid,
+        from: sms.From,
+        text: sms.Body,
+      }),
+    )
+    return
+  }
+
   if (recent && recent.intakeStatus !== 'in_progress') {
     await storeInbound(recent.id, sms)
     await replyAlreadyForwarded(org, recent.id, sms.From)
@@ -206,7 +159,8 @@ async function storeInbound(leadId: string, sms: SmsWebhook) {
     .onConflictDoNothing({ target: leadMessage.twilioSid })
   await db
     .update(lead)
-    .set({ lastMessageAt: new Date() })
+    // The AI answers this text, so the standard first SMS is not needed.
+    .set({ lastMessageAt: new Date(), firstSmsDueAt: null })
     .where(eq(lead.id, leadId))
 }
 
@@ -245,8 +199,11 @@ async function closeLead(
 
 const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
 
-async function describeHours(orgId: string): Promise<string> {
-  const rows = await db
+async function describeHours(
+  executor: Pick<typeof db, 'select'>,
+  orgId: string,
+): Promise<string> {
+  const rows = await executor
     .select()
     .from(businessHours)
     .where(eq(businessHours.organizationId, orgId))
@@ -258,15 +215,6 @@ async function describeHours(orgId: string): Promise<string> {
         `${DAY_NAMES[h.dayOfWeek - 1]} ${toHHMM(h.opensAt)}–${toHHMM(h.closesAt)}`,
     )
     .join(', ')
-}
-
-function localTime(timezone: string, now = new Date()): string {
-  return new Intl.DateTimeFormat('fr-CA', {
-    timeZone: timezone,
-    weekday: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(now)
 }
 
 // Answers the caller's unanswered text(s). The lead row is locked for the
@@ -301,17 +249,19 @@ export async function runAiTurn(leadId: string): Promise<void> {
       .where(eq(organization.id, current.organizationId))
     if (!org) return null
     const business = { businessName: org.name }
-    const textedIn = current.callSid === null && lastOutbound === -1
+    const textedIn = lastOutbound === -1
 
     const danger = unanswered.some((m) => mentionsDanger(m.body))
+    const localNow = localDateTime(org.timezone)
     const turn = await runIntakeTurn(
       {
         businessName: org.name,
-        localTime: localTime(org.timezone),
-        businessHours: await describeHours(org.id),
+        localNow,
+        businessHours: await describeHours(tx, org.id),
         firstMessage: textedIn
           ? '(none: the caller texted first)'
-          : smsFr.firstMessage(business),
+          : (history.find((m) => m.direction === 'outbound')?.body ??
+            smsFr.firstMessage(business)),
         known: {
           callerName: current.callerName,
           address: current.address,
@@ -328,6 +278,10 @@ export async function runAiTurn(leadId: string): Promise<void> {
       turn,
       danger,
       textedIn,
+      localNow,
+      alreadySent: history
+        .filter((m) => m.direction === 'outbound')
+        .map((m) => m.body),
     })
 
     await tx

@@ -1,16 +1,19 @@
 import { and, asc, desc, eq, ilike, like, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import type {
+  CreateLeadInput,
   LeadListItem,
   LeadResponse,
   LeadStatus,
   LeadSummaryResponse,
+  UpdateLeadInput,
 } from '../contracts/lead.js'
 import { db } from '../db/index.js'
-import { lead, leadMessage, organization } from '../db/schema.js'
+import { lead, leadMessage, organization, phoneCall } from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
 import type { LeadCursor } from '../lib/lead-cursor.js'
 import { encodeLeadCursor } from '../lib/lead-cursor.js'
+import { toCanadianE164 } from '../lib/phone.js'
 import { parseLeadSearch } from '../lib/lead-search.js'
 import * as twilioService from './twilio.service.js'
 
@@ -37,6 +40,7 @@ export async function getLeadForOrg(
     .orderBy(asc(leadMessage.createdAt))
   return {
     id: row.id,
+    source: row.source,
     callerPhone: row.callerPhone,
     callerName: row.callerName,
     address: row.address,
@@ -48,6 +52,7 @@ export async function getLeadForOrg(
     status: row.status,
     hasVoicemail: row.voicemailRecordingSid !== null,
     voicemailDurationSeconds: row.voicemailDurationSeconds,
+    voicemailTranscript: row.voicemailTranscript,
     createdAt: row.createdAt.toISOString(),
     messages: messages.map((m) => ({
       direction: m.direction,
@@ -99,6 +104,7 @@ export async function listLeadsForOrg(
   const rows = await db
     .select({
       id: lead.id,
+      source: lead.source,
       callerPhone: lead.callerPhone,
       callerName: lead.callerName,
       address: lead.address,
@@ -121,6 +127,7 @@ export async function listLeadsForOrg(
   return {
     leads: page.map((row) => ({
       id: row.id,
+      source: row.source,
       callerPhone: row.callerPhone,
       callerName: row.callerName,
       address: row.address,
@@ -146,11 +153,11 @@ export async function getLeadSummary(
 ): Promise<LeadSummaryResponse> {
   const count = (condition: SQL) =>
     sql<number>`count(${lead.id}) filter (where ${condition})`.mapWith(Number)
+  const thisMonth = sql`${lead.createdAt} >= date_trunc('month', now() at time zone ${organization.timezone}) at time zone ${organization.timezone}`
   const [row] = await db
     .select({
-      monthCount: count(
-        sql`${lead.createdAt} >= date_trunc('month', now() at time zone ${organization.timezone}) at time zone ${organization.timezone}`,
-      ),
+      monthCount: count(thisMonth),
+      missedCallsMonth: count(sql`${thisMonth} and ${lead.source} = 'phone'`),
       new: count(sql`${lead.status} = 'new'`),
       contacted: count(sql`${lead.status} = 'contacted'`),
       won: count(sql`${lead.status} = 'won'`),
@@ -163,6 +170,7 @@ export async function getLeadSummary(
   if (!row) throw new HttpError(404, 'No organization')
   return {
     monthCount: row.monthCount,
+    missedCallsMonth: row.missedCallsMonth,
     byStatus: {
       new: row.new,
       contacted: row.contacted,
@@ -172,17 +180,76 @@ export async function getLeadSummary(
   }
 }
 
-export async function updateLeadStatus(
+function requireCanadianNumber(phone: string): string {
+  const e164 = toCanadianE164(phone)
+  if (!e164) throw new HttpError(400, 'Enter a Canadian phone number')
+  return e164
+}
+
+// A lead the handyman adds himself. `completed`, so no timer ever texts the
+// customer; « contacted », because he already talked to them.
+export async function insertManualLead(
+  executor: Pick<typeof db, 'insert'>,
+  orgId: string,
+  input: CreateLeadInput,
+) {
+  const [created] = await executor
+    .insert(lead)
+    .values({
+      ...input,
+      callerPhone: requireCanadianNumber(input.callerPhone),
+      organizationId: orgId,
+      source: 'manual',
+      status: 'contacted',
+      intakeStatus: 'completed',
+      completedAt: new Date(),
+    })
+    .returning()
+  if (!created) throw new Error('Lead insert returned nothing')
+  return created
+}
+
+export async function createLeadForOrg(
+  orgId: string,
+  input: CreateLeadInput,
+): Promise<LeadResponse> {
+  const created = await insertManualLead(db, orgId, input)
+  return getLeadForOrg(orgId, created.id)
+}
+
+export async function updateLeadForOrg(
   orgId: string,
   leadId: string,
-  status: LeadStatus,
+  input: UpdateLeadInput,
 ): Promise<LeadResponse> {
-  const [row] = await db
-    .update(lead)
-    .set({ status })
-    .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
-    .returning({ id: lead.id })
-  if (!row) throw new HttpError(404, 'Lead not found')
+  const callerPhone =
+    input.callerPhone === undefined
+      ? undefined
+      : requireCanadianNumber(input.callerPhone)
+  await db.transaction(async (tx) => {
+    // Waits for an AI turn in progress, so his values are saved last.
+    const [current] = await tx
+      .select({
+        callerPhone: lead.callerPhone,
+        intakeStatus: lead.intakeStatus,
+      })
+      .from(lead)
+      .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+      .for('update')
+    if (!current) throw new HttpError(404, 'Lead not found')
+    // The assistant would text its next question to the new number.
+    if (
+      callerPhone !== undefined &&
+      callerPhone !== current.callerPhone &&
+      current.intakeStatus === 'in_progress'
+    ) {
+      throw new HttpError(409, 'Conversation in progress')
+    }
+    await tx
+      .update(lead)
+      .set({ ...input, callerPhone })
+      .where(eq(lead.id, leadId))
+  })
   return getLeadForOrg(orgId, leadId)
 }
 
@@ -194,9 +261,12 @@ export async function deleteLead(orgId: string, leadId: string): Promise<void> {
   if (row.voicemailRecordingSid) {
     await deleteRecordingIfExists(row.voicemailRecordingSid)
   }
-  await db
-    .delete(lead)
-    .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+  await db.transaction(async (tx) => {
+    await tx.delete(phoneCall).where(eq(phoneCall.leadId, row.id))
+    await tx
+      .delete(lead)
+      .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+  })
 }
 
 // A recording already gone at Twilio (404) must not block the delete forever.

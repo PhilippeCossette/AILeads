@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { hangupTwiml, voicemailTwiml } from './voice.service.js'
+import {
+  dictationTwiml,
+  greetingIntroTwiml,
+  greetingRecordTwiml,
+  hangupTwiml,
+  sayAndHangupTwiml,
+  voicemailTwiml,
+} from './voice.service.js'
+
+describe('sayAndHangupTwiml', () => {
+  it('speaks then hangs up, without recording', () => {
+    const xml = sayAndHangupTwiml('Au revoir')
+    expect(xml).toContain('Au revoir</Say><Hangup/>')
+    expect(xml).not.toContain('<Record')
+  })
+})
 
 describe('voicemailTwiml', () => {
   it('reads the default greeting in Quebec French, then records', () => {
     const xml = voicemailTwiml({
       name: 'Rénovations Tremblay',
       voicemailGreeting: null,
+      greetingAudioId: null,
     })
     expect(xml).toContain('language="fr-CA"')
-    expect(xml).toContain('vous avez joint Rénovations Tremblay')
+    expect(xml).toContain("Rénovations Tremblay n'a pas pu répondre")
     expect(xml).toContain('<Record')
     expect(xml).toContain(
       'recordingStatusCallback="https://api.test/api/twilio/recording"',
@@ -20,9 +36,51 @@ describe('voicemailTwiml', () => {
     const xml = voicemailTwiml({
       name: 'X',
       voicemailGreeting: 'Plomberie <Tremblay> & fils',
+      greetingAudioId: null,
     })
     expect(xml).toContain('Plomberie &lt;Tremblay&gt; &amp; fils')
     expect(xml).not.toContain('<Tremblay>')
+  })
+})
+
+describe('voicemailTwiml: own voice and transcription', () => {
+  const xml = voicemailTwiml({
+    name: 'X',
+    voicemailGreeting: 'Texte',
+    greetingAudioId: 'abc',
+  })
+  it('plays his recording instead of the built-in voice', () => {
+    expect(xml).toContain(
+      '<Play>https://api.test/api/twilio/greeting-audio/abc</Play>',
+    )
+    expect(xml).not.toContain('<Say')
+  })
+  it('transcribes only the voicemail, in French, with Google', () => {
+    expect(xml).toContain('transcriptionEngine="google"')
+    expect(xml).toContain('languageCode="fr-CA"')
+    expect(xml).toMatch(/<\/Play><Start><Transcription.*<\/Start><Record/)
+  })
+})
+
+describe('dictationTwiml', () => {
+  it('asks for the lead, then transcribes like a voicemail', () => {
+    const xml = dictationTwiml()
+    expect(xml).toContain('dictez votre demande')
+    expect(xml).toMatch(/<\/Say><Start><Transcription.*<\/Start><Record/)
+  })
+})
+
+describe('greeting recording call', () => {
+  it('waits for a key, so a voicemail is never recorded', () => {
+    const xml = greetingIntroTwiml()
+    expect(xml).toContain('appuyez sur le 1')
+    expect(xml).not.toContain('<Record')
+    expect(xml).toContain('</Gather><Hangup/>')
+  })
+  it('records for the organization', () => {
+    expect(greetingRecordTwiml('org_1')).toContain(
+      'recordingStatusCallback="https://api.test/api/twilio/greeting/recording/org_1"',
+    )
   })
 })
 

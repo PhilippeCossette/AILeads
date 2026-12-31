@@ -7,7 +7,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 ## Must do before launch
 
 - [ ] **Twilio and AI work runs in-process, not in a job queue.**
-  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) and the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` (a `setInterval`).
+  - Where: `backend/src/lib/background.ts` (first SMS, AI turns) the quiet-lead sweep `startQuietLeadSweep()` in `backend/src/services/lead-summary.service.ts` the first SMS sweep `startFirstSmsSweep()` in `backend/src/services/first-sms.service.ts` and the end-of-day reminder `startDailyReminderSweep()` in `backend/src/services/daily-reminder.service.ts` (`setInterval`).
   - Risk: a server restart mid-turn loses that reply. With several server instances, every instance runs the sweep (the summary is still sent once thanks to `summary_sent_at`, but work is duplicated).
   - Done when: a durable queue (e.g. pg-boss on Neon, or the host's queue) runs these jobs with retries, and the sweep runs once per cluster.
   - When: before the first real user.
@@ -25,7 +25,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **No usage counting or 120% pause.**
   - Every missed call / text-in creates a lead with no limit.
-  - Done when: leads are counted per billing period, the 80 / 100 / 120% emails and banners exist, and at 120% the caller gets the single fixed SMS with no AI (see `docs/PRD.md` → Usage limits).
+  - Done when: leads are counted per billing period (only `lead.source = 'phone'`, not the ones he adds himself), the 80 / 100 / 120% emails and banners exist, and at 120% the caller gets the single fixed SMS with no AI (see `docs/PRD.md` → Usage limits).
   - When: billing feature.
 
 - [ ] **Law 25: Anthropic and Twilio process caller data outside Quebec.**
@@ -63,7 +63,7 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
   - When: billing feature.
 
 - [ ] **Rate limits are kept in memory.**
-  - Where: Better Auth `rateLimit` in `backend/src/lib/auth.ts`.
+  - Where: Better Auth `rateLimit` in `backend/src/lib/auth.ts`, and `createRateLimit` in `backend/src/lib/rate-limit.ts` (AI lead drafts).
   - Done when: in production, rate limits use the database or Redis, so they work with more than one server instance and survive restarts.
   - Also: Better Auth limits per client IP. Behind a proxy/load balancer, configure `advanced.ipAddress` (trusted `x-forwarded-for`) or every user shares one limit.
   - When: before deploying.
@@ -75,7 +75,34 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **Legal review (Quebec).** Privacy policy and terms in French (Law 25, Bill 96), CASL opt-out (ARRÊT/STOP), the 911 warning text. See the open questions in `docs/PRD.md`.
 
+- [ ] **Voicemail transcription (Twilio with Google's engine) processes callers' voices outside Quebec.**
+  - Where: `voicemailTwiml` in `backend/src/services/voice.service.ts`.
+  - Done when: it is in the privacy policy and the Law 25 transfer assessment, Twilio's AI terms are reviewed, its quality is checked on real Quebec calls, and its price is confirmed (Twilio lists real-time transcription at $0.027 per minute).
+  - When: before launch.
+
+- [ ] **Dictation in the app may send his voice to Google or Apple.**
+  - Where: `frontend/src/hooks/use-dictation.ts` uses the browser's own speech recognition. The app never receives the audio, but the browser may send it to its maker. What he says about a customer is then read by Claude.
+  - Done when: it is in the privacy policy, and it was tried on a real iPhone and Android (needs HTTPS).
+  - When: before launch.
+
+- [ ] **Callers are not told that AI analyses their voicemail.**
+  - Where: `defaultVoicemailGreeting` in `backend/src/lib/i18n/sms.fr.ts`, and any greeting the user types or records. The recording notice was removed on 2026-12-29.
+  - Done when: a Quebec lawyer says whether Law 25 requires telling callers (in the greeting, the first text or the privacy policy), and it is done.
+  - When: before the first real customer.
+
+- [x] **No automated tests for the call flow's database steps.** Done on `feat/ring-first-call-flow`: `backend/src/services/call-flow.test.ts` (in-memory Postgres) covers who texts the caller and when, one first SMS per lead, the 911 warning after a voicemail, and the 5-minute safety net.
+
+- [ ] **Twilio webhook URLs are only updated automatically in dev.**
+  - Where: `syncNumberWebhooks()` in `backend/src/services/phone-number.service.ts`, called from `backend/src/index.ts` when `NODE_ENV` is not `production` (the ngrok URL changes at each start).
+  - Done when: production runs it once per deploy when `PUBLIC_API_URL` or a webhook changes (a script or a deploy step), not at every start of every instance.
+  - When: before deploying.
+
 ## Later (after launch is fine)
+
+- [ ] **Automatic lead for each call he answers (second line).** Today the app never sees a call answered on his private number. Idea: his private number forwards *all* calls to Twilio, and Twilio rings a second line (eSIM) on the same phone, so customers keep calling the same number.
+  - First: test it on the owner's phone and carrier (unconditional forwarding, caller ID shown, no voicemail on the second line).
+  - Done when: an answered call creates a lead with the customer's number, date and time, and a text asks him for the details. No recording.
+  - Risks: personal calls go through Twilio too, and calls are missed if the app is down. The code that rang his cell was removed: see commit `2875bf7`.
 
 - [ ] **Let the user decide which channels to track.** Today leads only come from missed calls (phone + SMS). Done when, in his settings, he turns on the channels he wants, each creating leads in the same dashboard:
   - **Phone with SMS** (today's flow).
@@ -85,12 +112,12 @@ Format: **What was skipped** · where it lives in the code · what "done" means 
 
 - [ ] **Let the user choose how his business number works.** Today there is one setup: he keeps his current cell number, and his carrier forwards missed calls to the Twilio number (`frontend/src/routes/_authed/phone.tsx`, forwarding codes). Done when, during setup, he picks one of:
   - **Keep my current number** (today's flow): customers keep calling his cell; unanswered calls are forwarded to Twilio.
-  - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
+  - **Separate business number**: customers call the Twilio number directly, which keeps work apart from his personal cell. Needs: Twilio forwards incoming calls to his cell first (`<Dial>` with a timeout), and only unanswered calls go to the voicemail + SMS flow. This was built then removed: see commit `2875bf7`. Show the number as « votre numéro d'affaires » so he can put it on his truck, cards and website. Optionally use it as caller ID when he calls customers back.
   - Later option: port his existing business number to Twilio.
   - Store the choice on the organization (e.g. `call_mode: 'forwarding' | 'business_number'`). The voice webhook branches on it.
 
-- [ ] **Voicemail greeting in the handyman's own voice.** The Twilio plan (`docs/plans/twilio-sms-intake.md`) only has a typed greeting read by a fr-CA text-to-speech voice (`organization.voicemail_greeting`). Done when: he can record his greeting either by calling his Twilio number from his verified cell (« appuyez sur 1 pour enregistrer »), or in the browser (microphone + upload, which needs file storage, ideally in Canada). The recorded audio is played with `<Play>` instead of `<Say>`, with the typed greeting as a fallback. Its own plan, to be written later.
-- [ ] **No voicemail transcription.** The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
+- [x] **Voicemail greeting in the handyman's own voice.** Done on `feat/ring-first-call-flow`: the app calls his cell to record it.
+- [x] **No voicemail transcription.** Done on `feat/ring-first-call-flow` with Twilio's real-time transcription. Was: The summary SMS links to the recording but doesn't include what the caller said. Done when: voicemails are transcribed in Quebec French (Twilio's built-in transcription is English-focused) and the text is shown on the lead page and in the summary.
 - [ ] **Urgent alerts (rest of PRD feature 2).** Urgent leads only get "URGENT" in the summary SMS. Done when: urgent leads trigger repeated SMS + automated voice calls to the handyman until he replies "OK".
 
 - [ ] **Account deletion is not one transaction.** `beforeDelete` (in `backend/src/lib/auth.ts`) deletes the owned organizations, then Better Auth deletes the user separately. If the second step fails, the business is gone but the user remains. Done when: both happen atomically (e.g. delete through our own service in one transaction), or a retry/cleanup job exists.

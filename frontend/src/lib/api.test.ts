@@ -2,8 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   API_URL,
   ApiError,
+  callToRecordGreeting,
+  completeOnboarding,
+  createLead,
   createOrganization,
   deleteLead,
+  draftLead,
   getLeadSummary,
   getMe,
   getOrganization,
@@ -68,6 +72,15 @@ describe('api', () => {
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PATCH')
   })
 
+  it('completeOnboarding: POST without a body', async () => {
+    const fetchMock = mockFetch(Response.json(org))
+    await completeOnboarding()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/organization/onboarding/complete`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeUndefined()
+  })
+
   it('requestAlertPhoneCode: handles 204 No Content', async () => {
     const fetchMock = mockFetch(new Response(null, { status: 204 }))
     await expect(
@@ -84,6 +97,15 @@ describe('api', () => {
     const init = fetchMock.mock.calls[0]?.[1]
     expect(init?.method).toBe('PUT')
     expect(init?.body).toBe(JSON.stringify({ greeting: null }))
+  })
+
+  it('callToRecordGreeting: POST without a body', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }))
+    await expect(callToRecordGreeting()).resolves.toBeUndefined()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/phone-number/greeting-recording`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeUndefined()
   })
 
   it('leadVoicemailUrl: encodes the id', () => {
@@ -122,6 +144,30 @@ describe('api', () => {
     expect(String(input)).toBe(`${API_URL}/leads/a%2Fb`)
     expect(init?.method).toBe('PATCH')
     expect(init?.body).toBe(JSON.stringify({ status: 'contacted' }))
+  })
+
+  it('createLead and draftLead: POST JSON body', async () => {
+    const fetchMock = mockFetch(Response.json({}))
+    const input = {
+      callerPhone: '514 555-1234',
+      callerName: null,
+      address: null,
+      jobDescription: null,
+      callbackTime: null,
+      urgent: false,
+    }
+    await createLead(input)
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`${API_URL}/leads`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify(input))
+
+    const draftMock = mockFetch(Response.json({}))
+    await draftLead({ text: 'Marie à Laval' })
+    const [draftUrl, draftInit] = draftMock.mock.calls[0] ?? []
+    expect(String(draftUrl)).toBe(`${API_URL}/leads/draft`)
+    expect(draftInit?.method).toBe('POST')
+    expect(draftInit?.body).toBe(JSON.stringify({ text: 'Marie à Laval' }))
   })
 
   it('deleteLead: DELETE, handles 204 No Content', async () => {

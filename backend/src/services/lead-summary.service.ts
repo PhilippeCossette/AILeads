@@ -14,6 +14,10 @@ export function leadUrl(leadId: string): string {
   return `${env.FRONTEND_URL}/leads/${leadId}`
 }
 
+export function newLeadUrl(): string {
+  return `${env.FRONTEND_URL}/leads/new`
+}
+
 // Where to text the handyman: his verified cell, from his Twilio number.
 async function alertRoute(
   orgId: string,

@@ -12,6 +12,7 @@ export default defineConfig({
       TWILIO_AUTH_TOKEN: 'test-twilio-token',
       PUBLIC_API_URL: 'https://api.test',
       ANTHROPIC_API_KEY: 'test-anthropic-key',
+      ANTHROPIC_MODEL: 'test-model',
     },
   },
 })
