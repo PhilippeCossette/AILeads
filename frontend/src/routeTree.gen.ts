@@ -15,6 +15,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedBusinessRouteImport } from './routes/_authed/business'
 import { Route as AuthedOnboardingRouteRouteImport } from './routes/_authed/onboarding/route'
 import { Route as AuthedPhoneRouteImport } from './routes/_authed/phone'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
@@ -54,6 +55,11 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedBusinessRoute = AuthedBusinessRouteImport.update({
+  id: '/business',
+  path: '/business',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedOnboardingRouteRoute = AuthedOnboardingRouteRouteImport.update({
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/onboarding': typeof AuthedOnboardingRouteRouteWithChildren
+  '/business': typeof AuthedBusinessRoute
   '/phone': typeof AuthedPhoneRoute
   '/settings': typeof AuthedSettingsRoute
   '/leads/$leadId': typeof AuthedLeadsLeadIdRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/business': typeof AuthedBusinessRoute
   '/phone': typeof AuthedPhoneRoute
   '/settings': typeof AuthedSettingsRoute
   '/': typeof AuthedIndexRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/_authed/onboarding': typeof AuthedOnboardingRouteRouteWithChildren
+  '/_authed/business': typeof AuthedBusinessRoute
   '/_authed/phone': typeof AuthedPhoneRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -177,6 +186,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/onboarding'
+    | '/business'
     | '/phone'
     | '/settings'
     | '/leads/$leadId'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/verify-email'
+    | '/business'
     | '/phone'
     | '/settings'
     | '/'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/_authed/onboarding'
+    | '/_authed/business'
     | '/_authed/phone'
     | '/_authed/settings'
     | '/_authed/'
@@ -275,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/business': {
+      id: '/_authed/business'
+      path: '/business'
+      fullPath: '/business'
+      preLoaderRoute: typeof AuthedBusinessRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/onboarding': {
@@ -382,6 +401,7 @@ const AuthedOnboardingRouteRouteWithChildren =
 
 interface AuthedRouteChildren {
   AuthedOnboardingRouteRoute: typeof AuthedOnboardingRouteRouteWithChildren
+  AuthedBusinessRoute: typeof AuthedBusinessRoute
   AuthedPhoneRoute: typeof AuthedPhoneRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -391,6 +411,7 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOnboardingRouteRoute: AuthedOnboardingRouteRouteWithChildren,
+  AuthedBusinessRoute: AuthedBusinessRoute,
   AuthedPhoneRoute: AuthedPhoneRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedIndexRoute: AuthedIndexRoute,

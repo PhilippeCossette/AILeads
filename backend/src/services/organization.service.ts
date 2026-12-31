@@ -86,6 +86,11 @@ async function loadOrganization(
     dailyReminder: org.dailyReminder,
     phoneSetup: org.phoneSetup,
     onboardingCompletedAt: org.onboardingCompletedAt?.toISOString() ?? null,
+    trade: org.trade,
+    website: org.website,
+    description: org.description,
+    serviceCities: org.serviceCities,
+    acceptsEmergencies: org.acceptsEmergencies,
     hours: hours.map((h) => ({
       dayOfWeek: h.dayOfWeek,
       opensAt: toHHMM(h.opensAt),
@@ -135,7 +140,12 @@ export function createOrganization(
     const [org] = await tx
       .insert(organization)
       // The wizard goes on after this step (the column defaults to now()).
-      .values({ name: input.name, onboardingCompletedAt: null })
+      .values({
+        name: input.name,
+        timezone: input.timezone,
+        trade: input.trade,
+        onboardingCompletedAt: null,
+      })
       .returning({ id: organization.id })
     if (!org) throw new Error('Organization insert returned no row')
     await tx
@@ -160,6 +170,12 @@ export function updateOrganization(
           name: fields.name,
           dailyReminder: fields.dailyReminder,
           phoneSetup: fields.phoneSetup,
+          timezone: fields.timezone,
+          trade: fields.trade,
+          website: fields.website,
+          description: fields.description,
+          serviceCities: fields.serviceCities,
+          acceptsEmergencies: fields.acceptsEmergencies,
         })
         .where(eq(organization.id, org.id))
     }

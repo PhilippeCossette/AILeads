@@ -13,15 +13,24 @@ const empty: CallFields = {
   address: null,
   jobDescription: null,
   callbackTime: null,
+  callbackFrom: null,
+  callbackUntil: null,
+  urgency: null,
   urgent: false,
+  serviceId: null,
+  fitIssue: null,
   safetyFlag: false,
 }
 const full: CallAnalysis = {
   callerName: 'Marie',
   address: 'Laval',
   jobDescription: 'fuite',
-  callbackTime: 'demain matin',
-  urgent: false,
+  callbackTime: 'mercredi 30 décembre, entre 8 h et 12 h',
+  callbackFrom: new Date('2026-12-30T13:00:00Z'),
+  callbackUntil: new Date('2026-12-30T17:00:00Z'),
+  urgency: 'this_week',
+  serviceId: 'svc_1',
+  fitIssue: 'service_not_offered',
 }
 const businessName = 'Rénovations Tremblay'
 
@@ -43,6 +52,31 @@ describe('mergeAnalysis', () => {
     const merged = mergeAnalysis({ ...empty, callerName: 'Luc' }, full, false)
     expect(merged.callerName).toBe('Luc')
     expect(merged.address).toBe('Laval')
+  })
+  it('takes the callback window as a whole, and the new fields', () => {
+    const merged = mergeAnalysis(empty, full, false)
+    expect(merged).toMatchObject({
+      callbackTime: full.callbackTime,
+      callbackFrom: full.callbackFrom,
+      callbackUntil: full.callbackUntil,
+      urgency: 'this_week',
+      urgent: false,
+      serviceId: 'svc_1',
+      fitIssue: 'service_not_offered',
+    })
+    const kept = mergeAnalysis(
+      { ...empty, callbackTime: "n'importe quand" },
+      full,
+      false,
+    )
+    expect(kept.callbackTime).toBe("n'importe quand")
+    expect(kept.callbackFrom).toBeNull()
+  })
+  it('makes urgent from the level, and emergency on a danger word', () => {
+    expect(
+      mergeAnalysis(empty, { ...full, urgency: 'today' }, false).urgent,
+    ).toBe(true)
+    expect(mergeAnalysis(empty, full, true).urgency).toBe('emergency')
   })
   it('keeps the lead as it is without an analysis', () => {
     expect(mergeAnalysis(empty, null, false)).toEqual(empty)

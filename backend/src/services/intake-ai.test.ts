@@ -15,11 +15,20 @@ const ctx = {
   localNow: '2026-12-29T14:05',
   businessHours: 'lun 08:00–17:00',
   firstMessage: 'Bonjour, ici l’assistant automatisé…',
+  profile: {
+    trade: 'Plombier',
+    description: null,
+    serviceCities: [],
+    acceptsEmergencies: true,
+    services: [],
+    faqs: [],
+  },
   known: {
     callerName: null,
     address: null,
     jobDescription: null,
     callbackTime: null,
+    urgency: null,
   },
 }
 
@@ -29,9 +38,12 @@ const turn = {
   address: null,
   city: null,
   jobDescription: 'fuite',
-  callbackTime: null,
+  callbackFrom: null,
   callbackUntil: null,
-  urgent: true,
+  callbackNote: null,
+  urgency: 'today',
+  serviceRef: null,
+  serviceMatch: 'unclear',
   complete: false,
 }
 
@@ -85,6 +97,10 @@ describe('runIntakeTurn', () => {
       { role: 'user', content: "Marie, j'ai une fuite" },
     ])
     expect(params.output_config.effort).toBe('medium')
+    // The rules are cached; the business's profile is in the second block.
+    expect(params.system[0].cache_control).toEqual({ type: 'ephemeral' })
+    expect(params.system[1].text).toContain('Trade: Plombier')
+    expect(params.system[1].text).toContain('Emergencies: handled')
   })
 
   it('returns null on a refusal', async () => {

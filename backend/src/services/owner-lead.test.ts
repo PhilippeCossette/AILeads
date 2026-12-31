@@ -16,6 +16,7 @@ vi.mock('./call-analysis.service.js', () => ({ analyzeTranscript: vi.fn() }))
 
 import { db } from '../db/index.js'
 import {
+  businessService,
   lead,
   leadMessage,
   organization,
@@ -49,7 +50,9 @@ const nothing: LeadExtraction = {
   address: null,
   jobDescription: null,
   callbackTime: null,
-  urgent: false,
+  callbackFrom: null,
+  callbackUntil: null,
+  urgency: null,
   toCheck: [],
   newCustomer: false,
 }
@@ -65,8 +68,11 @@ const input = {
   callerName: 'Marie',
   address: null,
   jobDescription: null,
+  callbackFrom: null,
+  callbackUntil: null,
   callbackTime: null,
-  urgent: false,
+  urgency: null,
+  serviceId: null,
 }
 
 let sid = 0
@@ -297,6 +303,58 @@ describe('in the app', () => {
     expect(
       await updateLeadForOrg('o', id, { callerPhone: '4505550003' }),
     ).toMatchObject({ callerPhone: '+14505550003' })
+  })
+
+  it('saves a callback window as instants and a date label', async () => {
+    const created = await createLeadForOrg('o', {
+      ...input,
+      callbackFrom: '2027-01-04T17:00',
+      callbackUntil: '2027-01-04T23:59',
+      urgency: 'today',
+    })
+    expect(created).toMatchObject({
+      callbackFrom: '2027-01-04T17:00',
+      callbackUntil: '2027-01-04T23:59',
+      urgency: 'today',
+      urgent: true,
+    })
+    expect(created.callbackTime).toMatch(
+      /^lundi 4 janvier( 2027)?, après 17 h$/,
+    )
+    const [row] = await leads()
+    expect(row?.callbackFrom?.toISOString()).toBe('2027-01-04T22:00:00.000Z')
+    // A note replaces the window.
+    const noted = await updateLeadForOrg('o', created.id, {
+      callbackFrom: null,
+      callbackUntil: null,
+      callbackTime: "n'importe quand",
+    })
+    expect(noted).toMatchObject({
+      callbackTime: "n'importe quand",
+      callbackFrom: null,
+    })
+  })
+
+  it('links only one of his own services', async () => {
+    await db.insert(organization).values({ id: 'other', name: 'Autre' })
+    const [mine] = await db
+      .insert(businessService)
+      .values({ organizationId: 'o', sortOrder: 0, name: 'Plomberie' })
+      .returning()
+    const [theirs] = await db
+      .insert(businessService)
+      .values({ organizationId: 'other', sortOrder: 0, name: 'Toiture' })
+      .returning()
+    const { id } = await createLeadForOrg('o', input)
+    expect(
+      await updateLeadForOrg('o', id, { serviceId: mine?.id ?? null }),
+    ).toMatchObject({ serviceId: mine?.id, serviceName: 'Plomberie' })
+    await expect(
+      updateLeadForOrg('o', id, { serviceId: theirs?.id ?? null }),
+    ).rejects.toMatchObject({ status: 400 })
+    await expect(
+      createLeadForOrg('o', { ...input, serviceId: theirs?.id ?? null }),
+    ).rejects.toMatchObject({ status: 400 })
   })
 
   it("404 for another organization's lead, which stays unchanged", async () => {

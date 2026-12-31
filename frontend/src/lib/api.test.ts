@@ -14,7 +14,10 @@ import {
   isUnauthorized,
   leadVoicemailUrl,
   listLeads,
+  putFaqs,
+  putServices,
   requestAlertPhoneCode,
+  searchCities,
   updateLead,
   updateOrganization,
   updateVoicemailGreeting,
@@ -153,8 +156,11 @@ describe('api', () => {
       callerName: null,
       address: null,
       jobDescription: null,
+      callbackFrom: '2027-01-04T08:00',
+      callbackUntil: '2027-01-04T12:00',
       callbackTime: null,
-      urgent: false,
+      urgency: 'this_week' as const,
+      serviceId: null,
     }
     await createLead(input)
     const [url, init] = fetchMock.mock.calls[0] ?? []
@@ -168,6 +174,27 @@ describe('api', () => {
     expect(String(draftUrl)).toBe(`${API_URL}/leads/draft`)
     expect(draftInit?.method).toBe('POST')
     expect(draftInit?.body).toBe(JSON.stringify({ text: 'Marie à Laval' }))
+  })
+
+  it('putServices and putFaqs: PUT the whole list', async () => {
+    const fetchMock = mockFetch(Response.json({ services: [] }))
+    await putServices({ services: [] })
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`${API_URL}/business/services`)
+    expect(init?.method).toBe('PUT')
+    expect(init?.body).toBe(JSON.stringify({ services: [] }))
+
+    const faqMock = mockFetch(Response.json({ faqs: [] }))
+    await putFaqs({ faqs: [] })
+    expect(String(faqMock.mock.calls[0]?.[0])).toBe(`${API_URL}/business/faqs`)
+  })
+
+  it('searchCities: encodes the query', async () => {
+    const fetchMock = mockFetch(Response.json({ cities: [] }))
+    await searchCities('Saint-Jé & co')
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      `${API_URL}/places/cities?q=Saint-J%C3%A9%20%26%20co`,
+    )
   })
 
   it('deleteLead: DELETE, handles 204 No Content', async () => {

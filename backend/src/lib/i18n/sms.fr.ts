@@ -1,5 +1,6 @@
 // Every fixed text sent by SMS or read on the phone, in Quebec French.
 // Kept here (not inline) so English can be added later.
+import type { LeadFitIssue, LeadUrgency } from '../../contracts/lead.js'
 import { formatPhone } from '../phone.js'
 
 type Business = { businessName: string }
@@ -11,8 +12,22 @@ export type SummaryLead = {
   jobDescription: string | null
   callbackTime: string | null
   urgent: boolean
+  urgency: LeadUrgency | null
+  serviceName: string | null
+  fitIssue: LeadFitIssue | null
   safetyFlag: boolean
   intakeStatus: 'in_progress' | 'completed' | 'abandoned'
+}
+
+// In the summary title. this_week and flexible need no flag.
+const URGENCY_FLAGS: Partial<Record<LeadUrgency, string>> = {
+  emergency: 'URGENCE',
+  today: "URGENT (aujourd'hui)",
+}
+
+const FIT_NOTES: Record<LeadFitIssue, string> = {
+  outside_area: 'hors de votre secteur',
+  service_not_offered: 'service non offert',
 }
 
 const JOB_PREVIEW_MAX = 100
@@ -81,6 +96,14 @@ export const smsFr = {
   // Added before the first AI reply when the caller texted without calling.
   aiNotice: ({ businessName }: Business) =>
     `Ici l'assistant automatisé de ${businessName} (répondez ARRÊT pour ne plus recevoir de messages).`,
+
+  // Sent once when the job or the area may not be his: the lead is kept.
+  fitNotice: ({ businessName }: Business) =>
+    `Je note votre demande. ${businessName} vous confirmera si ce type de travaux et votre secteur font partie de ses services.`,
+
+  // Replaces a reply that quoted a price he never entered.
+  priceLater: ({ businessName }: Business) =>
+    `Pour le prix, ${businessName} pourra vous en parler quand il vous rappellera.`,
 
   // Asked once when the city is not in the official list.
   unknownArea:
@@ -152,10 +175,12 @@ export const smsFr = {
     `Votre code de vérification : ${code}. Il expire dans 10 minutes.`,
 
   leadSummary: (lead: SummaryLead, leadUrl: string | null) => {
-    const flags = [
-      lead.urgent ? 'URGENT' : null,
-      lead.safetyFlag ? '⚠️ 911 mentionné' : null,
-    ].filter(Boolean)
+    const urgency =
+      (lead.urgency && URGENCY_FLAGS[lead.urgency]) ??
+      (lead.urgent ? 'URGENT' : null)
+    const flags = [urgency, lead.safetyFlag ? '⚠️ 911 mentionné' : null].filter(
+      Boolean,
+    )
     const title =
       lead.intakeStatus === 'abandoned'
         ? 'Nouvelle demande (incomplète)'
@@ -164,7 +189,9 @@ export const smsFr = {
       flags.length > 0 ? `${title} — ${flags.join(' ')}` : title,
       `Nom : ${lead.callerName ?? NOT_GIVEN} · Secteur : ${lead.address ?? NOT_GIVEN}`,
       `Travaux : ${lead.jobDescription ?? NOT_GIVEN}`,
+      lead.serviceName ? `Service : ${lead.serviceName}` : null,
       `Rappel : ${lead.callbackTime ?? NOT_GIVEN}`,
+      lead.fitIssue ? `À noter : ${FIT_NOTES[lead.fitIssue]}` : null,
       `Tél. : ${formatPhone(lead.callerPhone)}`,
       leadUrl ? `Message vocal : ${leadUrl}` : null,
     ]

@@ -1,8 +1,9 @@
 import { useEffect, useId } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import type { PhoneSetup } from 'backend/src/contracts/organization'
 import {
+  ArrowRight,
   BellRing,
   Building2,
   Smartphone,
@@ -15,10 +16,10 @@ import { ChangePasswordForm } from '#/components/account/change-password-form'
 import { DeleteAccountDialog } from '#/components/account/delete-account-dialog'
 import { NameForm } from '#/components/account/name-form'
 import { FormAlert } from '#/components/form/form-alert'
-import { OrganizationForm } from '#/components/organization/organization-form'
 import { PageHeader } from '#/components/page-header'
 import { PageSection } from '#/components/page-section'
 import { PhoneSetupChoice } from '#/components/phone/phone-setup-choice'
+import { Button } from '#/components/ui/button'
 import { Label } from '#/components/ui/label'
 import { Separator } from '#/components/ui/separator'
 import { Skeleton } from '#/components/ui/skeleton'
@@ -89,7 +90,15 @@ function SettingsPage() {
       </PageSection>
 
       <PageSection title={t.settings.business} icon={Building2}>
-        <BusinessSettings />
+        <p className="text-muted-foreground text-sm">
+          {t.settings.businessMoved}
+        </p>
+        <Button asChild variant="outline" className="gap-2 self-start">
+          <Link to="/business" className="text-foreground no-underline">
+            {t.settings.businessLink}
+            <ArrowRight className="size-4" />
+          </Link>
+        </Button>
       </PageSection>
 
       <PageSection
@@ -178,28 +187,6 @@ function PhoneSetupSettings() {
       disabled={mutation.isPending}
       onChange={(next) => {
         if (next !== org.data.phoneSetup) mutation.mutate(next)
-      }}
-    />
-  )
-}
-
-function BusinessSettings() {
-  const queryClient = useQueryClient()
-  const org = useQuery(organizationQuery)
-
-  if (org.isPending) return <SectionSkeleton />
-  if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
-
-  return (
-    <OrganizationForm
-      key={org.data.id}
-      initial={org.data}
-      submitLabel={t.common.save}
-      onSubmit={async (input) => {
-        const updated = await updateOrganization(input)
-        queryClient.setQueryData(organizationQuery.queryKey, updated)
-        await queryClient.invalidateQueries({ queryKey: meQuery.queryKey })
-        toast.success(t.common.saved)
       }}
     />
   )

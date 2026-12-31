@@ -22,6 +22,7 @@ import {
   meQuery,
   organizationQuery,
   phoneNumberQuery,
+  servicesQuery,
 } from '#/lib/queries'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -123,17 +124,34 @@ function Leads({
 }
 
 // Shown until the number is bought and the alert cell is verified (he may
-// have finished the wizard with "later").
+// have finished the wizard with "later"), then until the assistant knows
+// what he does.
 function SetupBanner() {
   const settings = useQuery(phoneNumberQuery)
+  const org = useQuery(organizationQuery)
+  const services = useQuery(servicesQuery)
   if (!settings.data) return null
 
-  const message = !settings.data.phoneNumber
+  const phoneMessage = !settings.data.phoneNumber
     ? t.dashboard.setupNoNumber
     : !settings.data.alertPhone?.verified
       ? t.dashboard.setupNoAlertPhone
       : null
-  if (!message) return null
+  const noProfile =
+    org.data !== undefined &&
+    services.data !== undefined &&
+    !org.data.trade &&
+    services.data.services.length === 0
+  const step = phoneMessage
+    ? { message: phoneMessage, to: '/phone', cta: t.dashboard.setupCta }
+    : noProfile
+      ? {
+          message: t.dashboard.setupNoProfile,
+          to: '/business',
+          cta: t.dashboard.setupProfileCta,
+        }
+      : null
+  if (!step) return null
 
   return (
     <div className="border-primary/20 bg-accent flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-center">
@@ -142,11 +160,11 @@ function SetupBanner() {
       </span>
       <div className="flex flex-1 flex-col gap-0.5">
         <span className="font-semibold">{t.dashboard.setupTitle}</span>
-        <span className="text-muted-foreground text-sm">{message}</span>
+        <span className="text-muted-foreground text-sm">{step.message}</span>
       </div>
       <Button asChild className="gap-2 self-start sm:self-center">
-        <Link to="/phone" className="text-primary-foreground no-underline">
-          {t.dashboard.setupCta}
+        <Link to={step.to} className="text-primary-foreground no-underline">
+          {step.cta}
           <ArrowRight className="size-4" />
         </Link>
       </Button>

@@ -29,6 +29,8 @@ type Props = {
   onSubmit: (input: CreateOrganizationInput) => Promise<void>
   // Onboarding: a Back button, shown before Continue in a footer row.
   secondaryAction?: ReactNode
+  // Onboarding also asks for the trade.
+  askTrade?: boolean
 }
 
 const DAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const
@@ -39,19 +41,24 @@ export function OrganizationForm({
   submitLabel,
   onSubmit,
   secondaryAction,
+  askTrade = false,
 }: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const form = useAppForm({
     defaultValues: {
       name: initial?.name ?? '',
+      trade: initial?.trade ?? '',
       days: toDayRows(initial?.hours ?? null),
     },
     validators: { onSubmit: organizationFormSchema },
     onSubmit: async ({ value }) => {
       setError(null)
       try {
-        await onSubmit(toOrganizationInput(value))
+        await onSubmit({
+          ...toOrganizationInput(value),
+          ...(askTrade && { trade: value.trade.trim() || null }),
+        })
       } catch (err) {
         setError(err instanceof ApiError ? err.message : t.common.serverError)
       }
@@ -73,6 +80,17 @@ export function OrganizationForm({
           />
         )}
       </form.AppField>
+      {askTrade && (
+        <form.AppField name="trade">
+          {(field) => (
+            <field.TextField
+              label={t.business.trade}
+              placeholder={t.business.tradePlaceholder}
+              autoComplete="off"
+            />
+          )}
+        </form.AppField>
+      )}
 
       <FieldSet>
         <FieldLegend>{t.organization.hoursLegend}</FieldLegend>

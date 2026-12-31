@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { lead, ownerDraft, phoneCall } from '../db/schema.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
-import { localDateTime } from '../lib/time.js'
+import { localDateTime, localToInstant } from '../lib/time.js'
+import { isUrgent } from './detail-checks.js'
 import { extractLead } from './lead-draft.service.js'
 import type { LeadExtraction } from './lead-draft.service.js'
 import { leadUrl, newLeadUrl } from './lead-summary.service.js'
@@ -21,21 +22,32 @@ export function isOwnerCell(
   return org.alertPhoneVerifiedAt !== null && org.alertPhone === from
 }
 
-// Only what he said; what he didn't say stays as it is.
-function saidDetails(extraction: LeadExtraction) {
-  const { callerPhone, callerName, address, jobDescription, callbackTime } =
+// Only what he said; what he didn't say stays as it is. A callback replaces
+// the whole window (label and dates).
+function saidDetails(extraction: LeadExtraction, timezone: string) {
+  const { callerPhone, callerName, address, jobDescription, urgency } =
     extraction
+  const at = (local: string | null) =>
+    local ? localToInstant(local, timezone) : null
   const details = {
     callerPhone,
     callerName,
     address,
     jobDescription,
-    callbackTime,
-    urgent: extraction.urgent || null,
+    urgency,
+    urgent: isUrgent(urgency) || null,
   }
-  return Object.fromEntries(
+  const said = Object.fromEntries(
     Object.entries(details).filter(([, value]) => value !== null),
   )
+  return extraction.callbackTime === null
+    ? said
+    : {
+        ...said,
+        callbackTime: extraction.callbackTime,
+        callbackFrom: at(extraction.callbackFrom),
+        callbackUntil: at(extraction.callbackUntil),
+      }
 }
 
 type OwnerMessage = {
@@ -100,7 +112,7 @@ async function saveOwnerMessage(
         })
         .where(eq(ownerDraft.organizationId, org.id))
     const allText = continues ? `${earlier.text}\n${text}` : text
-    const said = saidDetails(extraction)
+    const said = saidDetails(extraction, org.timezone)
     const saidNothing = Object.keys(said).length === 0
 
     if (continues && draft.leadId) {
@@ -124,13 +136,20 @@ async function saveOwnerMessage(
       await saveDraft(null, allText)
       return smsFr.ownerNeedsPhone
     }
-    const created = await insertManualLead(tx, org.id, {
+    const created = await insertManualLead(tx, org, {
       callerPhone: extraction.callerPhone,
       callerName: extraction.callerName,
       address: extraction.address,
       jobDescription: extraction.jobDescription,
-      callbackTime: extraction.callbackTime,
-      urgent: extraction.urgent,
+      // The label is rebuilt from the window; the note only when no date.
+      callbackFrom: extraction.callbackFrom,
+      callbackUntil: extraction.callbackUntil,
+      callbackTime:
+        extraction.callbackFrom || extraction.callbackUntil
+          ? null
+          : extraction.callbackTime,
+      urgency: extraction.urgency,
+      serviceId: null,
     })
     await saveDraft(created.id, allText)
     await linkCall(tx, message.sid, created.id)

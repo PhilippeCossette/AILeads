@@ -20,9 +20,10 @@ const output = {
   address: 'Laval',
   city: 'Laval',
   jobDescription: '',
-  callbackTime: null,
+  callbackFrom: null,
   callbackUntil: null,
-  urgent: false,
+  callbackNote: null,
+  urgency: null,
   newCustomer: false,
 }
 const answer = (
@@ -52,10 +53,35 @@ describe('extractLead', () => {
       address: 'Laval',
       jobDescription: null,
       callbackTime: null,
-      urgent: false,
+      callbackFrom: null,
+      callbackUntil: null,
+      urgency: null,
       toCheck: [],
       newCustomer: false,
     })
+  })
+  it('writes the callback as a date, with the window for the form', async () => {
+    answer({
+      callbackFrom: '2026-12-30T08:00',
+      callbackUntil: '2026-12-30T12:00',
+    })
+    expect(await extractLead('x', NOW)).toMatchObject({
+      callbackTime: 'mercredi 30 décembre, entre 8 h et 12 h',
+      callbackFrom: '2026-12-30T08:00',
+      callbackUntil: '2026-12-30T12:00',
+      toCheck: [],
+    })
+    answer({ callbackNote: "n'importe quand" })
+    expect(await extractLead('x', NOW)).toMatchObject({
+      callbackTime: "n'importe quand",
+      callbackFrom: null,
+    })
+  })
+  it('makes a danger word an emergency', async () => {
+    answer({ urgency: 'this_week' })
+    expect(
+      (await extractLead('Il y a de la fumée dans la cuisine', NOW))?.urgency,
+    ).toBe('emergency')
   })
   it('drops a phone number with a missing digit', async () => {
     answer({ callerPhone: '514 555 123' })
@@ -65,12 +91,12 @@ describe('extractLead', () => {
     answer({
       address: 'Olival',
       city: null,
-      callbackTime: 'ce matin',
+      callbackFrom: '2026-12-29T09:00',
       callbackUntil: '2026-12-29T10:00',
     })
     expect(await extractLead('x', NOW)).toMatchObject({
       address: 'Olival',
-      callbackTime: 'ce matin',
+      callbackTime: 'mardi 29 décembre, entre 9 h et 10 h',
       toCheck: ['address', 'callbackTime'],
     })
   })

@@ -20,6 +20,7 @@ import { isOptOutMessage } from '../lib/opt-out.js'
 import { isTextableNumber } from '../lib/phone.js'
 import { mentionsDanger } from '../lib/safety.js'
 import { localDateTime, toHHMM } from '../lib/time.js'
+import { loadBusinessProfile } from './business.service.js'
 import { runIntakeTurn } from './intake-ai.service.js'
 import { planTurn } from './intake-turn.js'
 import type { ConversationMessage } from './intake-ai.service.js'
@@ -253,6 +254,7 @@ export async function runAiTurn(leadId: string): Promise<void> {
 
     const danger = unanswered.some((m) => mentionsDanger(m.body))
     const localNow = localDateTime(org.timezone)
+    const profile = await loadBusinessProfile(tx, org.id)
     const turn = await runIntakeTurn(
       {
         businessName: org.name,
@@ -262,11 +264,13 @@ export async function runAiTurn(leadId: string): Promise<void> {
           ? '(none: the caller texted first)'
           : (history.find((m) => m.direction === 'outbound')?.body ??
             smsFr.firstMessage(business)),
+        profile,
         known: {
           callerName: current.callerName,
           address: current.address,
           jobDescription: current.jobDescription,
           callbackTime: current.callbackTime,
+          urgency: current.urgency,
         },
       },
       history,
@@ -274,10 +278,12 @@ export async function runAiTurn(leadId: string): Promise<void> {
 
     const { body, closing, fields } = planTurn({
       businessName: org.name,
+      profile,
       current,
       turn,
       danger,
       textedIn,
+      timezone: org.timezone,
       localNow,
       alreadySent: history
         .filter((m) => m.direction === 'outbound')

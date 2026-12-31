@@ -39,6 +39,8 @@ const dayRowSchema = z
 
 export const organizationFormSchema = z.object({
   name: z.string().trim().min(1, v.required).max(120, v.nameMax),
+  // Only asked in onboarding; the profile page edits it after.
+  trade: z.string().trim().max(60, v.textMax(60)),
   days: z.array(dayRowSchema).length(7),
 })
 

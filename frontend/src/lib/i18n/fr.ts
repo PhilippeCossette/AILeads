@@ -1,4 +1,10 @@
-import type { LeadStatus } from 'backend/src/contracts/lead'
+import type { PriceUnit } from 'backend/src/contracts/business'
+import type {
+  LeadFitIssue,
+  LeadStatus,
+  LeadUrgency,
+} from 'backend/src/contracts/lead'
+import type { Timezone } from 'backend/src/contracts/organization'
 
 // All user-facing text (Quebec French). Add `en.ts` with the same shape later.
 export const fr = {
@@ -15,6 +21,7 @@ export const fr = {
     dashboard: 'Tableau de bord',
     leads: 'Demandes',
     phone: 'Mon numéro',
+    business: 'Mon entreprise',
     settings: 'Paramètres',
     signOut: 'Se déconnecter',
     main: 'Navigation principale',
@@ -36,6 +43,11 @@ export const fr = {
     closesAfterOpens: 'L’heure de fermeture doit être après l’ouverture.',
     phone: 'Entrez un numéro à 10 chiffres, par exemple 514 555-1234.',
     code: 'Le code contient 6 chiffres.',
+    date: 'Date invalide.',
+    website: 'Adresse de site Web invalide, par exemple monsite.ca.',
+    price: 'Entrez un montant en dollars, sans décimales.',
+    priceOrder: 'Le prix maximum doit être égal ou plus élevé que le minimum.',
+    priceBoth: 'Entrez les deux prix, ou aucun.',
     textMax: (max: number) => `Maximum ${max} caractères.`,
     greetingMax: (max: number) => `Maximum ${max} caractères.`,
   },
@@ -271,6 +283,9 @@ export const fr = {
     setupNoAlertPhone:
       'Confirmez votre cellulaire pour recevoir le résumé de chaque demande.',
     setupCta: 'Configurer mon numéro',
+    setupNoProfile:
+      'Dites à votre assistant ce que vous faites et vos prix : il répondra mieux à vos clients.',
+    setupProfileCta: 'Décrire mon entreprise',
     kpi: {
       saved: 'Appels récupérés',
       savedHint: (count: number) =>
@@ -393,6 +408,22 @@ export const fr = {
     },
     urgent: 'Urgent',
     safety: '911 mentionné',
+    urgencyLabel: 'Urgence',
+    urgency: {
+      emergency: 'Urgence',
+      today: 'Aujourd’hui',
+      this_week: 'Cette semaine',
+      flexible: 'Flexible',
+    } satisfies Record<LeadUrgency, string>,
+    service: 'Service',
+    fit: {
+      outside_area: 'Hors de votre secteur',
+      service_not_offered: 'Service non offert',
+    } satisfies Record<LeadFitIssue, string>,
+    fitHint:
+      'L’assistant a gardé la demande et a dit au client que vous confirmerez.',
+    fitClear: 'Retirer',
+    fitCleared: 'Mention retirée.',
     inProgress: 'Conversation en cours',
     incomplete: 'Incomplète',
     name: 'Nom',
@@ -426,12 +457,28 @@ export const fr = {
     phonePlaceholder: '514 555-1234',
     phoneLocked:
       'Le numéro ne peut pas être modifié pendant la conversation par texto.',
-    callbackPlaceholder: 'Demain matin',
-    urgent: 'Urgent',
+    callbackDate: 'Date du rappel',
+    callbackDateHint: 'Laissez vide si le client n’a pas donné de date.',
+    callbackPeriod: 'Moment de la journée',
+    callbackPeriods: {
+      day: 'N’importe quand',
+      morning: 'Le matin (8 h à 12 h)',
+      afternoon: 'L’après-midi (12 h à 17 h)',
+      evening: 'Le soir (17 h à 21 h)',
+      custom: 'Comme convenu',
+    },
+    callbackNote: 'Note sur le rappel',
+    callbackNotePlaceholder: 'N’importe quand, sauf le mercredi',
+    clearDate: 'Effacer la date',
+    notGiven: 'Non précisé',
+    noServices: 'Ajoutez vos services dans « Mon entreprise ».',
+    urgencyHint:
+      'Urgence ou Aujourd’hui : la demande est marquée urgente.',
     toCheckArea: 'À vérifier : ce secteur n’est pas reconnu.',
     toCheckTime: 'À vérifier : ce moment est passé ou semble impossible.',
     created: 'Demande ajoutée.',
     invalidPhone: 'Entrez un numéro de téléphone canadien.',
+    unknownService: 'Ce service n’existe plus. Choisissez-en un autre.',
     conversationOpen:
       'Une conversation par texto est en cours. Réessayez de changer le numéro dans quelques minutes.',
     dictationTitle: 'Dites-nous la demande',
@@ -520,11 +567,103 @@ export const fr = {
     deleted: 'Demande supprimée',
     deleteError: 'Impossible de supprimer la demande. Veuillez réessayer.',
   },
+  business: {
+    title: 'Mon entreprise',
+    subtitle:
+      'Ce que votre assistant sait de vous. Il répond aux clients seulement avec ces informations.',
+    loadError: 'Impossible de charger les informations. Veuillez réessayer.',
+    profile: 'Profil',
+    profileDescription:
+      'Votre métier et une courte présentation aident l’assistant à comprendre les demandes.',
+    trade: 'Métier',
+    tradePlaceholder: 'Plombier, électricien, homme à tout faire…',
+    website: 'Site Web',
+    websitePlaceholder: 'monsite.ca',
+    description: 'Présentation',
+    descriptionPlaceholder:
+      'Réparations et petites rénovations résidentielles depuis 2010.',
+    descriptionCount: (count: number, max: number) => `${count} / ${max}`,
+    timezone: 'Fuseau horaire',
+    timezoneHint:
+      'Les dates des rappels (« demain », « lundi ») sont calculées dans ce fuseau.',
+    timezones: {
+      'America/Toronto': 'Québec et Ontario (heure de l’Est)',
+      'America/Halifax': 'Atlantique (Îles-de-la-Madeleine)',
+      'America/Blanc-Sablon': 'Basse-Côte-Nord (sans heure avancée)',
+      'America/St_Johns': 'Terre-Neuve',
+      'America/Winnipeg': 'Centre (Manitoba)',
+      'America/Regina': 'Saskatchewan',
+      'America/Edmonton': 'Rocheuses (Alberta)',
+      'America/Vancouver': 'Pacifique (Colombie-Britannique)',
+    } satisfies Record<Timezone, string>,
+    area: 'Secteur desservi',
+    areaDescription:
+      'Les villes où vous travaillez. Une demande d’ailleurs est gardée, avec la mention « Hors de votre secteur ».',
+    areaAll: 'Aucune ville choisie : tout le Québec est accepté.',
+    areaSearch: 'Ajouter une ville',
+    areaSearchPlaceholder: 'Laval, Longueuil…',
+    areaNoResult: (query: string) => `Aucune ville trouvée pour « ${query} ».`,
+    areaRemove: (city: string) => `Retirer ${city}`,
+    areaMax: (max: number) => `Maximum ${max} villes.`,
+    areaCount: (count: number) =>
+      count <= 1 ? `${count} ville` : `${count} villes`,
+    emergencies: 'Urgences',
+    emergenciesDescription:
+      'Dégât d’eau, panne de chauffage, porte barrée… L’assistant le dira au client et vous recevrez une alerte.',
+    emergenciesLabel: 'J’accepte les appels d’urgence',
+    services: 'Services et prix',
+    servicesDescription:
+      'L’assistant donne un prix seulement si le client le demande, et seulement celui que vous avez écrit, comme une estimation. Pas sûr ? Donnez une fourchette.',
+    servicesEmpty:
+      'Aucun service pour l’instant. Ajoutez ce que vous faites, et aussi ce que vous ne faites pas.',
+    serviceName: 'Service',
+    serviceNamePlaceholder: 'Réparation de fuite',
+    serviceOffered: 'Offert',
+    serviceNotOffered: 'Non offert',
+    servicePrice: 'Prix',
+    priceKinds: {
+      none: 'Aucun prix',
+      fixed: 'Prix fixe',
+      range: 'Fourchette',
+    },
+    priceMin: 'De',
+    priceMax: 'À',
+    priceAmount: 'Montant',
+    priceUnit: 'Par',
+    priceUnits: {
+      job: 'Travail',
+      hour: 'Heure',
+      visit: 'Visite',
+    } satisfies Record<PriceUnit, string>,
+    serviceNote: 'Note pour l’assistant',
+    serviceNotePlaceholder: 'Matériel en sus',
+    serviceAdd: 'Ajouter un service',
+    serviceRemove: (name: string) =>
+      name ? `Supprimer « ${name} »` : 'Supprimer ce service',
+    servicesMax: (max: number) => `Maximum ${max} services.`,
+    faqs: 'Questions fréquentes',
+    faqsDescription:
+      'Vos réponses aux questions qu’on vous pose souvent : paiement, garantie, estimation gratuite…',
+    faqsEmpty: 'Aucune question pour l’instant.',
+    faqQuestion: 'Question',
+    faqQuestionPlaceholder: 'Faites-vous les estimations gratuitement ?',
+    faqAnswer: 'Votre réponse',
+    faqAnswerPlaceholder: 'Oui, dans tout mon secteur.',
+    faqAdd: 'Ajouter une question',
+    faqRemove: 'Supprimer cette question',
+    faqsMax: (max: number) => `Maximum ${max} questions.`,
+    hours: 'Nom et heures d’ouverture',
+    saveError: 'Impossible d’enregistrer. Vérifiez les champs et réessayez.',
+    unsaved: 'Modifications non enregistrées',
+  },
   settings: {
     title: 'Paramètres',
     subtitle: 'Gérez votre compte, votre entreprise et vos préférences.',
     account: 'Mon compte',
     business: 'Mon entreprise',
+    businessMoved:
+      'Le nom, les heures, les services et les prix sont maintenant dans « Mon entreprise ».',
+    businessLink: 'Ouvrir Mon entreprise',
     danger: 'Zone dangereuse',
     reminder: 'Rappel de fin de journée',
     reminderDescription:

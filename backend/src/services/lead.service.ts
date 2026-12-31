@@ -9,13 +9,71 @@ import type {
   UpdateLeadInput,
 } from '../contracts/lead.js'
 import { db } from '../db/index.js'
-import { lead, leadMessage, organization, phoneCall } from '../db/schema.js'
+import {
+  businessService,
+  lead,
+  leadMessage,
+  organization,
+  phoneCall,
+} from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
 import type { LeadCursor } from '../lib/lead-cursor.js'
 import { encodeLeadCursor } from '../lib/lead-cursor.js'
 import { toCanadianE164 } from '../lib/phone.js'
 import { parseLeadSearch } from '../lib/lead-search.js'
+import { localDateTime } from '../lib/time.js'
+import { callbackColumns, isUrgent } from './detail-checks.js'
 import * as twilioService from './twilio.service.js'
+
+type Executor = Pick<typeof db, 'select'>
+
+async function orgTimezone(executor: Executor, orgId: string) {
+  const [org] = await executor
+    .select({ timezone: organization.timezone })
+    .from(organization)
+    .where(eq(organization.id, orgId))
+  if (!org) throw new HttpError(404, 'No organization')
+  return org.timezone
+}
+
+// The client sends a service id: it must be one of this business's.
+async function requireOwnService(
+  executor: Executor,
+  orgId: string,
+  serviceId: string | null | undefined,
+) {
+  if (!serviceId) return
+  const [row] = await executor
+    .select({ id: businessService.id })
+    .from(businessService)
+    .where(
+      and(
+        eq(businessService.id, serviceId),
+        eq(businessService.organizationId, orgId),
+      ),
+    )
+  if (!row) throw new HttpError(400, 'Unknown service')
+}
+
+// The owner's local window → instants + the label written by code.
+function callbackFromInput(
+  input: {
+    callbackFrom: string | null
+    callbackUntil: string | null
+    callbackTime: string | null
+  },
+  timezone: string,
+) {
+  return callbackColumns(
+    {
+      callbackFrom: input.callbackFrom,
+      callbackUntil: input.callbackUntil,
+      callbackNote: input.callbackTime,
+    },
+    timezone,
+    localDateTime(timezone),
+  )
+}
 
 // Always filtered by the logged-in user's organization: another
 // organization's lead is a 404, same as one that doesn't exist.
@@ -32,7 +90,21 @@ export async function getLeadForOrg(
   orgId: string,
   leadId: string,
 ): Promise<LeadResponse> {
-  const row = await findLead(orgId, leadId)
+  const [found] = await db
+    .select({
+      row: lead,
+      timezone: organization.timezone,
+      serviceName: businessService.name,
+    })
+    .from(lead)
+    .innerJoin(organization, eq(organization.id, lead.organizationId))
+    .leftJoin(businessService, eq(businessService.id, lead.serviceId))
+    .where(and(eq(lead.id, leadId), eq(lead.organizationId, orgId)))
+  if (!found) throw new HttpError(404, 'Lead not found')
+  const { row, timezone } = found
+  // Callbacks go out in the business's time zone, never in UTC.
+  const local = (date: Date | null) =>
+    date ? localDateTime(timezone, date) : null
   const messages = await db
     .select()
     .from(leadMessage)
@@ -46,7 +118,13 @@ export async function getLeadForOrg(
     address: row.address,
     jobDescription: row.jobDescription,
     callbackTime: row.callbackTime,
+    callbackFrom: local(row.callbackFrom),
+    callbackUntil: local(row.callbackUntil),
     urgent: row.urgent,
+    urgency: row.urgency,
+    serviceId: row.serviceId,
+    serviceName: found.serviceName,
+    fitIssue: row.fitIssue,
     safetyFlag: row.safetyFlag,
     intakeStatus: row.intakeStatus,
     status: row.status,
@@ -109,7 +187,10 @@ export async function listLeadsForOrg(
       callerName: lead.callerName,
       address: lead.address,
       jobDescription: lead.jobDescription,
+      callbackTime: lead.callbackTime,
       urgent: lead.urgent,
+      urgency: lead.urgency,
+      fitIssue: lead.fitIssue,
       safetyFlag: lead.safetyFlag,
       intakeStatus: lead.intakeStatus,
       status: lead.status,
@@ -132,7 +213,10 @@ export async function listLeadsForOrg(
       callerName: row.callerName,
       address: row.address,
       jobDescription: row.jobDescription,
+      callbackTime: row.callbackTime,
       urgent: row.urgent,
+      urgency: row.urgency,
+      fitIssue: row.fitIssue,
       safetyFlag: row.safetyFlag,
       intakeStatus: row.intakeStatus,
       status: row.status,
@@ -189,16 +273,23 @@ function requireCanadianNumber(phone: string): string {
 // A lead the handyman adds himself. `completed`, so no timer ever texts the
 // customer; « contacted », because he already talked to them.
 export async function insertManualLead(
-  executor: Pick<typeof db, 'insert'>,
-  orgId: string,
+  executor: Pick<typeof db, 'insert' | 'select'>,
+  org: { id: string; timezone: string },
   input: CreateLeadInput,
 ) {
+  await requireOwnService(executor, org.id, input.serviceId)
+  const { callbackFrom, callbackUntil, callbackTime, ...fields } = input
   const [created] = await executor
     .insert(lead)
     .values({
-      ...input,
+      ...fields,
+      ...callbackFromInput(
+        { callbackFrom, callbackUntil, callbackTime },
+        org.timezone,
+      ),
+      urgent: isUrgent(input.urgency),
       callerPhone: requireCanadianNumber(input.callerPhone),
-      organizationId: orgId,
+      organizationId: org.id,
       source: 'manual',
       status: 'contacted',
       intakeStatus: 'completed',
@@ -213,7 +304,8 @@ export async function createLeadForOrg(
   orgId: string,
   input: CreateLeadInput,
 ): Promise<LeadResponse> {
-  const created = await insertManualLead(db, orgId, input)
+  const timezone = await orgTimezone(db, orgId)
+  const created = await insertManualLead(db, { id: orgId, timezone }, input)
   return getLeadForOrg(orgId, created.id)
 }
 
@@ -245,9 +337,31 @@ export async function updateLeadForOrg(
     ) {
       throw new HttpError(409, 'Conversation in progress')
     }
+    const { callbackFrom, callbackUntil, callbackTime, urgency, ...fields } =
+      input
+    await requireOwnService(tx, orgId, input.serviceId)
+    // The three callback fields come together (contract).
+    const callback =
+      callbackTime === undefined
+        ? {}
+        : callbackFromInput(
+            {
+              callbackFrom: callbackFrom ?? null,
+              callbackUntil: callbackUntil ?? null,
+              callbackTime,
+            },
+            await orgTimezone(tx, orgId),
+          )
     await tx
       .update(lead)
-      .set({ ...input, callerPhone })
+      .set({
+        ...fields,
+        ...callback,
+        ...(urgency === undefined
+          ? {}
+          : { urgency, urgent: isUrgent(urgency) }),
+        callerPhone,
+      })
       .where(eq(lead.id, leadId))
   })
   return getLeadForOrg(orgId, leadId)

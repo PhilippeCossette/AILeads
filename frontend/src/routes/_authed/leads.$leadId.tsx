@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Link,
   createFileRoute,
@@ -13,10 +13,13 @@ import {
   Bot,
   CalendarClock,
   Clock,
+  Gauge,
   MapPin,
   MessageSquare,
   Pencil,
   Phone,
+  Tag,
+  TriangleAlert,
   User,
   Voicemail,
   Wrench,
@@ -36,7 +39,7 @@ import { formatRelativeTime } from '#/lib/date'
 import { toLeadChanges } from '#/lib/forms/lead'
 import { t } from '#/lib/i18n'
 import { formatPhoneNumber, telHref } from '#/lib/phone'
-import { leadKeys, leadQuery } from '#/lib/queries'
+import { leadKeys, leadQuery, organizationQuery } from '#/lib/queries'
 import { cn } from '#/lib/utils'
 
 // Opened from the lead summary SMS (mobile first).
@@ -47,11 +50,14 @@ export const Route = createFileRoute('/_authed/leads/$leadId')({
   component: LeadPage,
 })
 
-const dateFormat = new Intl.DateTimeFormat('fr-CA', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone: 'America/Toronto',
-})
+// In the business's time zone, like the callback dates.
+function formatDate(iso: string, timeZone: string) {
+  return new Intl.DateTimeFormat('fr-CA', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone,
+  }).format(new Date(iso))
+}
 
 function LeadPage() {
   const { leadId } = Route.useParams()
@@ -120,7 +126,11 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
   const manual = lead.source === 'manual'
   const phone = formatPhoneNumber(lead.callerPhone)
   const name = lead.callerName ?? phone
-  const createdOn = dateFormat.format(new Date(lead.createdAt))
+  const org = useQuery(organizationQuery)
+  const createdOn = formatDate(
+    lead.createdAt,
+    org.data?.timezone ?? 'America/Toronto',
+  )
 
   return (
     <>
@@ -212,6 +222,7 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6 lg:col-start-1 lg:row-start-1">
+          {lead.fitIssue && !editing && <FitNotice lead={lead} />}
           {editing ? (
             <EditLead lead={lead} onClose={() => setEditing(false)} />
           ) : (
@@ -253,6 +264,16 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
                   label={t.lead.callback}
                   value={lead.callbackTime}
                 />
+                <DetailTile
+                  icon={Gauge}
+                  label={t.lead.urgencyLabel}
+                  value={lead.urgency && t.lead.urgency[lead.urgency]}
+                />
+                <DetailTile
+                  icon={Tag}
+                  label={t.lead.service}
+                  value={lead.serviceName}
+                />
               </dl>
             </Panel>
           )}
@@ -291,6 +312,38 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
         </div>
       </div>
     </>
+  )
+}
+
+// The assistant flagged the job as maybe not his; he can take the flag off.
+function FitNotice({ lead }: { lead: LeadResponse }) {
+  const queryClient = useQueryClient()
+  const clear = useMutation({
+    mutationFn: () => updateLead(lead.id, { fitIssue: null }),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(leadQuery(lead.id).queryKey, updated)
+      toast.success(t.lead.fitCleared)
+      await queryClient.invalidateQueries({ queryKey: leadKeys.lists })
+    },
+    onError: () => toast.error(t.common.serverError),
+  })
+  if (!lead.fitIssue) return null
+  return (
+    <div className="border-warning/40 bg-warning-soft flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
+      <TriangleAlert className="text-warning size-5 shrink-0" aria-hidden="true" />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="text-sm font-semibold">{t.lead.fit[lead.fitIssue]}</p>
+        <p className="text-muted-foreground text-sm">{t.lead.fitHint}</p>
+      </div>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={clear.isPending}
+        onClick={() => clear.mutate()}
+      >
+        {t.lead.fitClear}
+      </Button>
+    </div>
   )
 }
 

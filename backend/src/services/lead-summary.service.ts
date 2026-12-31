@@ -2,7 +2,12 @@
 // conversations where the caller went quiet.
 import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm'
 import { db } from '../db/index.js'
-import { lead, organization, phoneNumber } from '../db/schema.js'
+import {
+  businessService,
+  lead,
+  organization,
+  phoneNumber,
+} from '../db/schema.js'
 import { env } from '../lib/env.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import * as twilioService from './twilio.service.js'
@@ -54,11 +59,20 @@ export async function sendLeadSummary(leadId: string): Promise<void> {
   if (!claimed) return
 
   const link = claimed.voicemailRecordingSid ? leadUrl(claimed.id) : null
+  const [service] = claimed.serviceId
+    ? await db
+        .select({ name: businessService.name })
+        .from(businessService)
+        .where(eq(businessService.id, claimed.serviceId))
+    : []
   try {
     await twilioService.sendSms(
       route.from,
       route.to,
-      smsFr.leadSummary(claimed, link),
+      smsFr.leadSummary(
+        { ...claimed, serviceName: service?.name ?? null },
+        link,
+      ),
     )
   } catch (err) {
     // Release the claim so a later close (or voicemail) can retry.

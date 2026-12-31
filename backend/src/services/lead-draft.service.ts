@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { leadDraftSchema } from '../contracts/lead.js'
+import { leadDraftSchema, leadUrgencies } from '../contracts/lead.js'
 import type { DraftCheck, LeadDraft } from '../contracts/lead.js'
 import { db } from '../db/index.js'
 import { organization } from '../db/schema.js'
@@ -13,9 +13,10 @@ import { HttpError } from '../lib/http-error.js'
 import { toCanadianE164 } from '../lib/phone.js'
 import { createRateLimit } from '../lib/rate-limit.js'
 import { mentionsDanger } from '../lib/safety.js'
-import { localDateTime } from '../lib/time.js'
+import { callbackLabel, isLocalDateTime, localDateTime } from '../lib/time.js'
 import {
   DETAIL_RULES,
+  URGENCY_RULES,
   dateContext,
   isAreaKnown,
   isCallbackPossible,
@@ -27,9 +28,10 @@ const draftSchema = z.object({
   address: z.string().nullable(),
   city: z.string().nullable(),
   jobDescription: z.string().nullable(),
-  callbackTime: z.string().nullable(),
+  callbackFrom: z.string().nullable(),
   callbackUntil: z.string().nullable(),
-  urgent: z.boolean(),
+  callbackNote: z.string().nullable(),
+  urgency: z.enum(leadUrgencies).nullable(),
   newCustomer: z.boolean(),
 })
 
@@ -45,10 +47,11 @@ Rules:
 - callerPhone: the customer's phone number, digits only. Turn spoken numbers into digits (« cinq cent quatorze » → 514). Copy it exactly: if a digit seems to be missing, don't add one.
 - callerName: the customer's name.
 - jobDescription: what the work is, with the useful details (what, where in the house, since when).
-- urgent: true for active water leaks, flooding, no heat in cold weather, no electricity, lockouts, or if they say it is urgent.
 - newCustomer: false when there is no <earlier> text. Otherwise true if <latest> is about a different customer than <earlier>. Another phone number normally means another customer, unless they are correcting the number.
 
-${DETAIL_RULES}`
+${DETAIL_RULES}
+
+${URGENCY_RULES}`
 
 export type EarlierText = { text: string; savedAsLead: boolean }
 export type LeadExtraction = LeadDraft & { newCustomer: boolean }
@@ -94,12 +97,27 @@ export async function extractLead(
       console.warn('Lead draft returned nothing', response.stop_reason)
       return null
     }
-    const { city, callbackUntil, ...result } = response.parsed_output
+    const result = response.parsed_output
     const address = result.address?.trim() || null
-    const callbackTime = result.callbackTime?.trim() || null
+    // Local moments for the form; the label is written by code.
+    let callbackFrom =
+      result.callbackFrom && isLocalDateTime(result.callbackFrom)
+        ? result.callbackFrom
+        : null
+    let callbackUntil =
+      result.callbackUntil && isLocalDateTime(result.callbackUntil)
+        ? result.callbackUntil
+        : null
+    if (callbackFrom && callbackUntil && callbackFrom > callbackUntil) {
+      callbackFrom = null
+      callbackUntil = null
+    }
+    const callbackTime =
+      callbackLabel(callbackFrom, callbackUntil, localNow) ??
+      (result.callbackNote?.trim() || null)
     const toCheck: DraftCheck[] = []
-    if (address && !isAreaKnown(city)) toCheck.push('address')
-    if (callbackTime && !isCallbackPossible(callbackUntil, localNow)) {
+    if (address && !isAreaKnown(result.city)) toCheck.push('address')
+    if (callbackTime && !isCallbackPossible(result.callbackUntil, localNow)) {
       toCheck.push('callbackTime')
     }
     return {
@@ -108,7 +126,9 @@ export async function extractLead(
       address,
       jobDescription: result.jobDescription?.trim() || null,
       callbackTime,
-      urgent: result.urgent || mentionsDanger(text),
+      callbackFrom,
+      callbackUntil,
+      urgency: mentionsDanger(text) ? 'emergency' : result.urgency,
       toCheck,
       newCustomer: earlier !== null && result.newCustomer,
     }

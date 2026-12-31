@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { toCanadianE164 } from '../lib/phone.js'
+import { isLocalDateTime } from '../lib/time.js'
 
 export const leadIntakeStatuses = [
   'in_progress',
@@ -10,6 +11,22 @@ export const leadStatuses = ['new', 'contacted', 'won', 'lost'] as const
 // phone = missed call or text from a customer. manual = added by the handyman.
 export const leadSources = ['phone', 'manual'] as const
 export const messageDirections = ['inbound', 'outbound'] as const
+// emergency = danger now; today = can't wait (leak, no heat, lockout);
+// this_week = blocking but stable; flexible = renovations, quotes.
+export const leadUrgencies = [
+  'emergency',
+  'today',
+  'this_week',
+  'flexible',
+] as const
+// The job may not be for him (the lead is still kept).
+export const leadFitIssues = ['outside_area', 'service_not_offered'] as const
+
+// "YYYY-MM-DDTHH:MM" in the business's time zone. The API never uses UTC for
+// callbacks, so the browser's own time zone can't shift them.
+const localMomentSchema = z
+  .string()
+  .refine(isLocalDateTime, { message: 'Use YYYY-MM-DDTHH:MM' })
 
 // /api/leads/:leadId and /api/leads/:leadId/voicemail
 export const leadIdParamsSchema = z.object({
@@ -29,8 +46,15 @@ export const leadResponseSchema = z.object({
   callerName: z.string().nullable(),
   address: z.string().nullable(),
   jobDescription: z.string().nullable(),
+  // The label: « vendredi 1er janvier 2027, après 17 h », or a note.
   callbackTime: z.string().nullable(),
+  callbackFrom: z.string().nullable(),
+  callbackUntil: z.string().nullable(),
   urgent: z.boolean(),
+  urgency: z.enum(leadUrgencies).nullable(),
+  serviceId: z.string().nullable(),
+  serviceName: z.string().nullable(),
+  fitIssue: z.enum(leadFitIssues).nullable(),
   safetyFlag: z.boolean(),
   intakeStatus: z.enum(leadIntakeStatuses),
   status: z.enum(leadStatuses),
@@ -58,7 +82,10 @@ export const leadListItemSchema = z.object({
   callerName: z.string().nullable(),
   address: z.string().nullable(),
   jobDescription: z.string().nullable(),
+  callbackTime: z.string().nullable(),
   urgent: z.boolean(),
+  urgency: z.enum(leadUrgencies).nullable(),
+  fitIssue: z.enum(leadFitIssues).nullable(),
   safetyFlag: z.boolean(),
   intakeStatus: z.enum(leadIntakeStatuses),
   status: z.enum(leadStatuses),
@@ -94,8 +121,26 @@ const optionalText = (max: number) =>
     .nullable()
     .transform((value) => value || null)
 
-// POST /api/leads: a lead the handyman adds himself.
-export const createLeadInputSchema = z.object({
+// When to call back: a window in the business's time zone, or a note when
+// there is no date (« n'importe quand »). The server writes the label.
+const callbackFields = {
+  callbackFrom: localMomentSchema.nullable(),
+  callbackUntil: localMomentSchema.nullable(),
+  callbackTime: optionalText(200),
+}
+const windowInOrder = (input: {
+  callbackFrom?: string | null
+  callbackUntil?: string | null
+}) =>
+  !input.callbackFrom ||
+  !input.callbackUntil ||
+  input.callbackFrom <= input.callbackUntil
+const windowMessage = {
+  message: 'callbackUntil must be after callbackFrom',
+  path: ['callbackUntil'],
+}
+
+const leadFields = {
   callerPhone: z
     .string()
     .max(40)
@@ -105,18 +150,41 @@ export const createLeadInputSchema = z.object({
   callerName: optionalText(120),
   address: optionalText(200),
   jobDescription: optionalText(2000),
-  callbackTime: optionalText(200),
-  urgent: z.boolean(),
-})
+  ...callbackFields,
+  urgency: z.enum(leadUrgencies).nullable(),
+  // One of the business's services (checked on the server).
+  serviceId: z.uuid().nullable(),
+}
 
-// PATCH /api/leads/:leadId: only the fields sent are changed.
-export const updateLeadInputSchema = createLeadInputSchema
-  .extend({ status: z.enum(leadStatuses) })
+// POST /api/leads: a lead the handyman adds himself.
+export const createLeadInputSchema = z
+  .object(leadFields)
+  .refine(windowInOrder, windowMessage)
+
+// PATCH /api/leads/:leadId: only the fields sent are changed. The three
+// callback fields go together. fitIssue can only be cleared.
+export const updateLeadInputSchema = z
+  .object({
+    ...leadFields,
+    status: z.enum(leadStatuses),
+    fitIssue: z.null(),
+  })
   .partial()
   .refine(
     (input) => Object.values(input).some((value) => value !== undefined),
     { message: 'Nothing to update' },
   )
+  .refine(
+    (input) =>
+      [input.callbackFrom, input.callbackUntil, input.callbackTime].every(
+        (value) => value === undefined,
+      ) ||
+      [input.callbackFrom, input.callbackUntil, input.callbackTime].every(
+        (value) => value !== undefined,
+      ),
+    { message: 'Send the three callback fields together' },
+  )
+  .refine(windowInOrder, windowMessage)
 
 // POST /api/leads/draft: what he said → a filled form. Saves nothing.
 export const LEAD_DRAFT_TEXT_MAX = 2000
@@ -130,12 +198,16 @@ export const leadDraftSchema = z.object({
   address: z.string().nullable(),
   jobDescription: z.string().nullable(),
   callbackTime: z.string().nullable(),
-  urgent: z.boolean(),
+  callbackFrom: z.string().nullable(),
+  callbackUntil: z.string().nullable(),
+  urgency: z.enum(leadUrgencies).nullable(),
   // Details that look wrong (unknown city, past time): kept, but to verify.
   toCheck: z.array(z.enum(draftChecks)),
 })
 
 export type LeadStatus = (typeof leadStatuses)[number]
+export type LeadUrgency = (typeof leadUrgencies)[number]
+export type LeadFitIssue = (typeof leadFitIssues)[number]
 export type LeadListQuery = z.infer<typeof leadListQuerySchema>
 export type LeadListItem = z.infer<typeof leadListItemSchema>
 export type LeadListResponse = z.infer<typeof leadListResponseSchema>
