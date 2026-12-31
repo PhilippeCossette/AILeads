@@ -98,7 +98,7 @@ export function OrganizationForm({
                       {open ? t.organization.open : t.organization.closed}
                     </label>
                     {open && (
-                      <div className="flex flex-1 basis-56 items-start gap-2">
+                      <div className="flex flex-1 basis-56 items-start gap-2 sm:max-w-sm">
                         <form.AppField name={`days[${i}].opensAt`}>
                           {(field) => (
                             <field.TextField

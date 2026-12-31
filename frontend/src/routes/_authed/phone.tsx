@@ -62,33 +62,35 @@ function PhonePage() {
         </PageSection>
       ) : (
         <>
-          {businessNumber ? (
-            <PageSection title={t.phone.businessNumberSection} icon={Store}>
-              <BusinessNumberTips e164={settings.data.phoneNumber.e164} />
-              <SetupLink />
-            </PageSection>
-          ) : (
-            <PageSection title={t.phone.numberSection} icon={Phone}>
-              <p className="text-muted-foreground text-sm">{t.phone.intro}</p>
-              <p className="bg-accent/60 flex flex-col gap-0.5 rounded-lg p-4">
-                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                  {t.phone.yourNumber}
-                </span>
-                <span className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
-                  {formatPhoneNumber(settings.data.phoneNumber.e164)}
-                </span>
-              </p>
-              <SetupLink />
-            </PageSection>
-          )}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {businessNumber ? (
+              <PageSection title={t.phone.businessNumberSection} icon={Store}>
+                <BusinessNumberTips e164={settings.data.phoneNumber.e164} />
+                <SetupLink />
+              </PageSection>
+            ) : (
+              <PageSection title={t.phone.numberSection} icon={Phone}>
+                <p className="text-muted-foreground text-sm">{t.phone.intro}</p>
+                <p className="bg-accent/60 flex flex-col gap-0.5 rounded-lg p-4">
+                  <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                    {t.phone.yourNumber}
+                  </span>
+                  <span className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
+                    {formatPhoneNumber(settings.data.phoneNumber.e164)}
+                  </span>
+                </p>
+                <SetupLink />
+              </PageSection>
+            )}
 
-          <PageSection
-            title={t.phone.alertSection}
-            icon={BellRing}
-            description={t.phone.alertDescription}
-          >
-            <AlertPhoneForm alertPhone={settings.data.alertPhone} />
-          </PageSection>
+            <PageSection
+              title={t.phone.alertSection}
+              icon={BellRing}
+              description={t.phone.alertDescription}
+            >
+              <AlertPhoneForm alertPhone={settings.data.alertPhone} />
+            </PageSection>
+          </div>
 
           {!businessNumber && (
             <PageSection

@@ -76,13 +76,15 @@ function SettingsPage() {
         ) : me.isError ? (
           <FormAlert>{t.common.serverError}</FormAlert>
         ) : (
-          <>
-            <NameForm name={me.data.name} />
-            <Separator />
-            <ChangeEmailForm currentEmail={me.data.email} />
-            <Separator />
+          <div className="grid gap-6 lg:grid-cols-2 lg:gap-10">
+            <div className="flex flex-col gap-6">
+              <NameForm name={me.data.name} />
+              <Separator />
+              <ChangeEmailForm currentEmail={me.data.email} />
+            </div>
+            <Separator className="lg:hidden" />
             <ChangePasswordForm />
-          </>
+          </div>
         )}
       </PageSection>
 
@@ -98,20 +100,26 @@ function SettingsPage() {
         <PhoneSetupSettings />
       </PageSection>
 
-      <PageSection
-        title={t.settings.reminder}
-        icon={BellRing}
-        description={t.settings.reminderDescription}
-      >
-        <DailyReminderSwitch />
-      </PageSection>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <PageSection
+          title={t.settings.reminder}
+          icon={BellRing}
+          description={t.settings.reminderDescription}
+        >
+          <DailyReminderSwitch />
+        </PageSection>
 
-      <PageSection title={t.settings.danger} icon={TriangleAlert} tone="danger">
-        <p className="text-muted-foreground text-sm">
-          {t.settings.deleteDescription}
-        </p>
-        <DeleteAccountDialog />
-      </PageSection>
+        <PageSection
+          title={t.settings.danger}
+          icon={TriangleAlert}
+          tone="danger"
+        >
+          <p className="text-muted-foreground text-sm">
+            {t.settings.deleteDescription}
+          </p>
+          <DeleteAccountDialog />
+        </PageSection>
+      </div>
     </div>
   )
 }

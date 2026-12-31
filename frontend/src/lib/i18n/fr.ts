@@ -19,6 +19,8 @@ export const fr = {
     signOut: 'Se déconnecter',
     main: 'Navigation principale',
     profile: 'Menu du profil',
+    newLeads: (count: number) =>
+      count === 1 ? 'nouvelle demande' : 'nouvelles demandes',
   },
   validation: {
     required: 'Ce champ est obligatoire.',

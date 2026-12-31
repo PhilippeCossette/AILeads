@@ -76,14 +76,14 @@ function AppShell({
   pathname: string
   onSignOut: () => void
 }) {
-  // The dashboard table uses the full width, a lead page two columns;
-  // forms read better narrow.
+  // The dashboard table uses the full width; the new-lead form reads
+  // better narrow; the other pages lay their panels out in two columns.
   const width =
     pathname === '/'
       ? 'max-w-6xl'
-      : pathname.startsWith('/leads/') && pathname !== '/leads/new'
-        ? 'max-w-5xl'
-        : 'max-w-3xl'
+      : pathname === '/leads/new'
+        ? 'max-w-3xl'
+        : 'max-w-5xl'
   return (
     <TooltipProvider>
       <SidebarProvider>

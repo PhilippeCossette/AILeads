@@ -1,5 +1,7 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import type { LeadStatus } from 'backend/src/contracts/lead'
+import { Link } from '@tanstack/react-router'
+import { Inbox, Plus, SearchX } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { FormAlert } from '#/components/form/form-alert'
 import { EmptyLeadsIllustration } from '#/components/illustrations'
@@ -43,26 +45,10 @@ export function LeadList({ status, q, view, onReset }: Props) {
 
   const leads = list.data.pages.flatMap((page) => page.leads)
   if (leads.length === 0) {
-    const filtered = Boolean(q || status)
-    return (
-      <div className="bg-card flex flex-col items-center gap-4 rounded-xl border border-dashed px-6 py-12 text-center">
-        <EmptyLeadsIllustration className="h-32 w-auto" />
-        {!filtered && (
-          <h3 className="text-lg font-semibold">{t.leads.emptyAllTitle}</h3>
-        )}
-        <p className="text-muted-foreground max-w-md text-sm">
-          {q
-            ? t.leads.emptySearch(q)
-            : status
-              ? t.leads.emptyStatus
-              : t.leads.emptyAll}
-        </p>
-        {filtered && (
-          <Button variant="outline" onClick={onReset}>
-            {t.leads.resetFilters}
-          </Button>
-        )}
-      </div>
+    return q || status ? (
+      <EmptyFiltered q={q} onReset={onReset} />
+    ) : (
+      <EmptyAll />
     )
   }
 
@@ -130,6 +116,51 @@ function ListSkeleton() {
           <Skeleton className="hidden h-7 w-24 rounded-full sm:block" />
         </div>
       ))}
+    </div>
+  )
+}
+
+// No lead at all yet: open layout, no box, with a way to add one by hand.
+function EmptyAll() {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+      <EmptyLeadsIllustration className="mb-2 h-36 w-auto" />
+      <h3 className="text-lg font-semibold tracking-tight">
+        {t.leads.emptyAllTitle}
+      </h3>
+      <p className="text-muted-foreground max-w-md text-sm text-balance">
+        {t.leads.emptyAll}
+      </p>
+      <Button asChild variant="outline" className="mt-2 gap-2">
+        <Link to="/leads/new" className="text-foreground no-underline">
+          <Plus className="size-4" aria-hidden="true" />
+          {t.leadForm.add}
+        </Link>
+      </Button>
+    </div>
+  )
+}
+
+// A search or a status with nothing in it.
+function EmptyFiltered({
+  q,
+  onReset,
+}: {
+  q: string | undefined
+  onReset: () => void
+}) {
+  const Icon = q ? SearchX : Inbox
+  return (
+    <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+      <span className="bg-muted text-muted-foreground mb-2 flex size-12 items-center justify-center rounded-full">
+        <Icon className="size-5" aria-hidden="true" />
+      </span>
+      <p className="font-medium">
+        {q ? t.leads.emptySearch(q) : t.leads.emptyStatus}
+      </p>
+      <Button variant="link" onClick={onReset} className="h-auto p-0">
+        {t.leads.resetFilters}
+      </Button>
     </div>
   )
 }

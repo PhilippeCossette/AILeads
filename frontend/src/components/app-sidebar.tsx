@@ -11,6 +11,7 @@ import {
   Plus,
   Settings,
 } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BrandMark } from '#/components/brand-logo'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
@@ -30,14 +31,13 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from '#/components/ui/sidebar'
 import { t } from '#/lib/i18n'
 import { initials } from '#/lib/initials'
-import { leadSummaryQuery } from '#/lib/queries'
+import { LEADS_REFETCH_MS, leadSummaryQuery } from '#/lib/queries'
 
 const NAV = [
   { to: '/', label: t.nav.dashboard, icon: LayoutDashboard },
@@ -46,8 +46,13 @@ const NAV = [
 ] as const
 
 function isActive(pathname: string, to: string) {
-  // The lead pages belong to the dashboard.
-  if (to === '/') return pathname === '/' || pathname.startsWith('/leads')
+  // A lead's page belongs to the dashboard; the new-lead form doesn't.
+  if (to === '/') {
+    return (
+      pathname === '/' ||
+      (pathname.startsWith('/leads/') && pathname !== '/leads/new')
+    )
+  }
   return pathname.startsWith(to)
 }
 
@@ -56,7 +61,11 @@ type Props = { me: MeResponse; onSignOut: () => void }
 export function AppSidebar({ me, onSignOut }: Props) {
   const { pathname } = useLocation()
   const { setOpenMobile } = useSidebar()
-  const summary = useQuery(leadSummaryQuery)
+  // Polled so the badge shows new leads on every page.
+  const summary = useQuery({
+    ...leadSummaryQuery,
+    refetchInterval: LEADS_REFETCH_MS,
+  })
   const newCount = summary.data?.byStatus.new ?? 0
   // On phones the sidebar is a sheet: close it once a page is picked.
   const close = () => setOpenMobile(false)
@@ -97,13 +106,9 @@ export function AppSidebar({ me, onSignOut }: Props) {
                     <Link to={to} onClick={close} className="no-underline">
                       <Icon />
                       <span>{label}</span>
+                      {to === '/' && <NewLeadsBadge count={newCount} />}
                     </Link>
                   </SidebarMenuButton>
-                  {to === '/' && newCount > 0 && (
-                    <SidebarMenuBadge className="bg-primary text-primary-foreground top-2.5 rounded-full px-1.5">
-                      {newCount}
-                    </SidebarMenuBadge>
-                  )}
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -115,6 +120,38 @@ export function AppSidebar({ me, onSignOut }: Props) {
         <ProfileMenu me={me} onSignOut={onSignOut} />
       </SidebarFooter>
     </Sidebar>
+  )
+}
+
+// Pops in when a new lead arrives; the dot pulses until they're seen.
+function NewLeadsBadge({ count }: { count: number }) {
+  const reduceMotion = useReducedMotion()
+  return (
+    <AnimatePresence initial={false}>
+      {count > 0 && (
+        <motion.span
+          key="badge"
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+          className="bg-primary text-primary-foreground ml-auto flex h-5 items-center gap-1.5 rounded-full pr-2 pl-1.5 text-[11px] font-semibold tabular-nums shadow-sm"
+        >
+          <span className="relative flex size-1.5" aria-hidden="true">
+            <span className="bg-primary-foreground absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+            <span className="bg-primary-foreground relative inline-flex size-1.5 rounded-full" />
+          </span>
+          <motion.span
+            key={count}
+            initial={reduceMotion ? false : { y: -6, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+          >
+            {count}
+          </motion.span>
+          <span className="sr-only"> {t.nav.newLeads(count)}</span>
+        </motion.span>
+      )}
+    </AnimatePresence>
   )
 }
 
