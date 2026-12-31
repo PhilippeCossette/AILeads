@@ -5,6 +5,7 @@ import {
   getLeadSummary,
   getMe,
   getOrganization,
+  getAssistantFirstMessage,
   getPhoneNumber,
   listFaqs,
   listLeads,
@@ -36,6 +37,11 @@ export const servicesQuery = queryOptions({
 export const faqsQuery = queryOptions({
   queryKey: ['business', 'faqs'],
   queryFn: listFaqs,
+})
+
+export const assistantFirstMessageQuery = queryOptions({
+  queryKey: ['assistant', 'first-message'],
+  queryFn: getAssistantFirstMessage,
 })
 
 // The list never changes: kept for the session.
