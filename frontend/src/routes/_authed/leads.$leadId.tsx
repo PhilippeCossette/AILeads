@@ -317,7 +317,10 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
                 className="w-full"
               />
               {lead.voicemailTranscript && (
-                <Transcript text={lead.voicemailTranscript} />
+                <Transcript
+                  original={lead.voicemailTranscript}
+                  clean={lead.voicemailTranscriptClean}
+                />
               )}
             </Panel>
           )}

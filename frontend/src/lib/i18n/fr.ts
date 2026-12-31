@@ -444,6 +444,10 @@ export const fr = {
     voicemail: 'Message vocal',
     voicemailDuration: (seconds: number) => `${seconds} s`,
     autoTranscript: 'Transcription automatique (peut contenir des erreurs)',
+    cleanTranscript:
+      'Transcription corrigée par l’IA (peut contenir des erreurs)',
+    showOriginalTranscript: 'Voir la transcription originale',
+    showCleanTranscript: 'Voir la transcription corrigée',
     conversation: 'Conversation par texto',
     noMessages: 'Aucun texto pour l’instant.',
     fromCaller: 'Client',
