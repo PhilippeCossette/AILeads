@@ -41,8 +41,8 @@ export function StepLayout({
         <div className="flex flex-col gap-3">
           <Illustration
             className={cn(
-              'h-28 w-auto self-start sm:h-32',
-              !wide && 'lg:hidden',
+              'w-auto self-start',
+              wide ? 'h-20 sm:h-24' : 'h-28 sm:h-32 lg:hidden',
             )}
           />
           {kicker && (
