@@ -96,16 +96,9 @@ function Leads({
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="leads-title">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h2 id="leads-title" className="text-xl font-semibold tracking-tight">
-          {t.leads.title}
-        </h2>
-        {(search.status || search.q) && (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            {t.leads.resetFilters}
-          </Button>
-        )}
-      </div>
+      <h2 id="leads-title" className="text-xl font-semibold tracking-tight">
+        {t.leads.title}
+      </h2>
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <StatusFilter
           value={search.status}
