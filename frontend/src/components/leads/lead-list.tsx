@@ -158,7 +158,7 @@ function EmptyFiltered({
       <p className="font-medium">
         {q ? t.leads.emptySearch(q) : t.leads.emptyStatus}
       </p>
-      <Button variant="link" onClick={onReset} className="h-auto p-0">
+      <Button variant="link" onClick={onReset} className="text-link h-auto p-0">
         {t.leads.resetFilters}
       </Button>
     </div>

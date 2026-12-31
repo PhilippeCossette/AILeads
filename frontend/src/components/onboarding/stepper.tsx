@@ -48,7 +48,7 @@ export function Stepper({ current }: { current: OnboardingStep }) {
                 className={cn(
                   'flex size-5 items-center justify-center rounded-full text-[0.65rem] font-bold',
                   done && 'bg-primary text-primary-foreground',
-                  active && 'bg-primary/10 text-primary ring-primary ring-1',
+                  active && 'bg-primary/10 text-link ring-primary ring-1',
                   !done && !active && 'bg-muted',
                 )}
               >

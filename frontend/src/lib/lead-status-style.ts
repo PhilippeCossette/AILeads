@@ -3,8 +3,8 @@ import type { LeadStatus } from 'backend/src/contracts/lead'
 // One color per status, used by pills, dots and the filter.
 export const LEAD_STATUS_STYLE = {
   new: {
-    dot: 'bg-primary',
-    pill: 'bg-accent text-accent-foreground ring-primary/20',
+    dot: 'bg-info',
+    pill: 'bg-info-soft text-blue-800 ring-info/20 dark:text-blue-200',
   },
   contacted: {
     dot: 'bg-amber-500',

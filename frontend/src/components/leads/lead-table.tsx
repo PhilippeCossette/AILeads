@@ -112,7 +112,7 @@ export function LeadTable({ leads }: { leads: LeadListItem[] }) {
                       asChild
                       variant="ghost"
                       size="icon"
-                      className="text-muted-foreground hover:text-primary size-8"
+                      className="text-muted-foreground hover:text-link size-8"
                     >
                       <a
                         href={telHref(lead.callerPhone)}

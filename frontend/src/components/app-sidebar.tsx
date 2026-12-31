@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { BrandMark } from '#/components/brand-logo'
+import { ThemeSwitch } from '#/components/theme-switch'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import {
@@ -101,7 +102,7 @@ export function AppSidebar({ me, onSignOut }: Props) {
                     asChild
                     size="lg"
                     isActive={isActive(pathname, to)}
-                    className="text-sidebar-foreground hover:text-sidebar-foreground data-[active=true]:text-primary h-10 font-medium"
+                    className="text-sidebar-foreground hover:text-sidebar-foreground data-[active=true]:bg-selected data-[active=true]:text-link data-[active=true]:shadow-xs h-10 font-medium"
                   >
                     <Link to={to} onClick={close} className="no-underline">
                       <Icon />
@@ -135,11 +136,11 @@ function NewLeadsBadge({ count }: { count: number }) {
           animate={{ opacity: 1, scale: 1 }}
           exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
           transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-          className="bg-primary text-primary-foreground ml-auto flex h-5 items-center gap-1.5 rounded-full pr-2 pl-1.5 text-[11px] font-semibold tabular-nums shadow-sm"
+          className="bg-info text-info-foreground ml-auto flex h-5 items-center gap-1.5 rounded-full pr-2 pl-1.5 text-[11px] font-semibold tabular-nums shadow-sm"
         >
           <span className="relative flex size-1.5" aria-hidden="true">
-            <span className="bg-primary-foreground absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
-            <span className="bg-primary-foreground relative inline-flex size-1.5 rounded-full" />
+            <span className="bg-info-foreground absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
+            <span className="bg-info-foreground relative inline-flex size-1.5 rounded-full" />
           </span>
           <motion.span
             key={count}
@@ -159,7 +160,7 @@ function NewLeadButton({ onPick }: { onPick: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="h-10 w-full justify-start gap-2 shadow-sm">
+        <Button className="h-10 w-full gap-2 shadow-sm">
           <Plus className="size-4" />
           {t.leadForm.add}
         </Button>
@@ -220,6 +221,8 @@ function ProfileMenu({ me, onSignOut }: Props) {
           <p className="truncate font-semibold">{me.name}</p>
           <p className="text-muted-foreground truncate text-xs">{me.email}</p>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <ThemeSwitch />
         <DropdownMenuSeparator />
         <DropdownMenuItem className="py-2.5" onSelect={onSignOut}>
           <LogOut /> {t.nav.signOut}

@@ -24,7 +24,7 @@ type Props = {
 export function KpiCards({ summary, plan, onFilter }: Props) {
   if (!summary) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-36 rounded-xl" />
         ))}
@@ -37,7 +37,7 @@ export function KpiCards({ summary, plan, onFilter }: Props) {
   const rate = winRate(byStatus.won, byStatus.lost)
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <SavedCallsCard count={missedCallsMonth} />
       <Kpi
         icon={PhoneCall}
@@ -75,7 +75,7 @@ export function KpiCards({ summary, plan, onFilter }: Props) {
 // The headline: what the app saved him this month.
 function SavedCallsCard({ count }: { count: number }) {
   return (
-    <div className="from-primary relative overflow-hidden rounded-xl bg-gradient-to-br to-indigo-700 p-5 text-white shadow-md sm:col-span-2 lg:col-span-1">
+    <div className="from-primary text-primary-foreground relative overflow-hidden rounded-xl bg-gradient-to-br to-[color-mix(in_oklab,var(--primary),white_25%)] p-5 shadow-md sm:col-span-2 xl:col-span-1">
       <div
         aria-hidden="true"
         className="absolute -top-10 -right-10 size-36 rounded-full bg-white/10"
@@ -84,19 +84,19 @@ function SavedCallsCard({ count }: { count: number }) {
         aria-hidden="true"
         className="absolute -right-4 -bottom-14 size-28 rounded-full bg-white/5"
       />
-      <div className="relative flex items-center justify-between">
-        <span className="flex items-center gap-2 text-sm font-semibold text-white/90">
-          <PhoneIncoming className="size-4" aria-hidden="true" />
-          {k.saved}
-        </span>
-        <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-medium">
+      <span className="relative flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
+        <PhoneIncoming className="size-4" aria-hidden="true" />
+        {k.saved}
+      </span>
+      <div className="relative mt-3 flex items-center justify-between gap-2">
+        <p className="text-4xl font-extrabold tracking-tight tabular-nums">
+          <CountUp value={count} />
+        </p>
+        <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
           {k.savedBadge}
         </span>
       </div>
-      <p className="relative mt-3 text-4xl font-extrabold tracking-tight tabular-nums">
-        <CountUp value={count} />
-      </p>
-      <p className="relative mt-1 text-sm text-white/80">
+      <p className="relative mt-1 text-sm">
         {k.savedHint(count)}
       </p>
     </div>
@@ -122,12 +122,12 @@ function Kpi({
 }) {
   const body = (
     <>
-      <span className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
+      <span className="text-muted-foreground flex items-center gap-2 text-sm font-medium whitespace-nowrap">
         <span
           className={cn(
             'flex size-7 items-center justify-center rounded-lg',
             highlight
-              ? 'bg-primary text-primary-foreground'
+              ? 'bg-info text-info-foreground'
               : 'bg-accent text-accent-foreground',
           )}
         >

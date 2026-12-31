@@ -19,6 +19,9 @@ export const fr = {
     signOut: 'Se déconnecter',
     main: 'Navigation principale',
     profile: 'Menu du profil',
+    theme: 'Thème',
+    themeLight: 'Clair',
+    themeDark: 'Sombre',
     newLeads: (count: number) =>
       count === 1 ? 'nouvelle demande' : 'nouvelles demandes',
   },

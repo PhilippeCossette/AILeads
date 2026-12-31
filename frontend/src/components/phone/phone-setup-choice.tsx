@@ -59,7 +59,7 @@ export function PhoneSetupChoice({ value, onChange, disabled }: Props) {
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-primary text-xs font-semibold tracking-wide uppercase">
+                <span className="text-link text-xs font-semibold tracking-wide uppercase">
                   {copy.tag}
                 </span>
                 <span className="text-base leading-tight font-semibold">

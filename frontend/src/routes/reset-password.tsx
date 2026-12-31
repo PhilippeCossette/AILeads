@@ -25,7 +25,7 @@ function ResetPasswordPage() {
           <FormAlert>{t.resetPassword.invalidLink}</FormAlert>
           <Link
             to="/forgot-password"
-            className="text-primary text-center text-sm font-medium"
+            className="text-link text-center text-sm font-medium"
           >
             {t.resetPassword.requestNewLink}
           </Link>

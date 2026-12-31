@@ -36,7 +36,7 @@ export function StatusFilter({ value, counts, onChange }: Props) {
     <div
       role="radiogroup"
       aria-label={t.leads.filterLabel}
-      className="bg-muted/70 scrollbar-none flex w-fit max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl p-1"
+      className="bg-muted scrollbar-none flex w-fit max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl p-1"
     >
       {options.map((option) => {
         const active = option.status === value
@@ -58,7 +58,7 @@ export function StatusFilter({ value, counts, onChange }: Props) {
               <motion.span
                 layoutId="status-filter-active"
                 aria-hidden="true"
-                className="bg-card absolute inset-0 rounded-lg shadow-sm ring-1 ring-black/5"
+                className="bg-selected absolute inset-0 rounded-lg shadow-sm ring-1 ring-black/5"
                 transition={
                   reduceMotion
                     ? { duration: 0 }

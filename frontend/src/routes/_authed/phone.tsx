@@ -132,7 +132,7 @@ function SetupLink() {
   return (
     <Link
       to="/settings"
-      className="text-primary inline-flex items-center gap-1 self-start text-sm font-medium hover:underline"
+      className="text-link inline-flex items-center gap-1 self-start text-sm font-medium hover:underline"
     >
       {t.phone.changeSetup}
       <ArrowRight className="size-3.5" aria-hidden="true" />
