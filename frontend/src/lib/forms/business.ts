@@ -35,19 +35,17 @@ const text = (max: number) => z.string().trim().max(max, v.textMax(max))
 
 // --- Profile (PATCH /api/organization) ---
 
+// « monsite.ca » is fine: the server adds https://.
+const isWebsite = (site: string) =>
+  /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(site)
+
 export const profileFormSchema = z.object({
   trade: text(60),
-  // « monsite.ca » is fine: the server adds https://.
   website: z
     .string()
     .trim()
     .max(200, v.textMax(200))
-    .refine(
-      (site) =>
-        site === '' ||
-        /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(site),
-      { message: v.website },
-    ),
+    .refine((site) => site === '' || isWebsite(site), { message: v.website }),
   description: text(DESCRIPTION_MAX),
   timezone: z.enum(timezones as [Timezone, ...Timezone[]]),
 })
@@ -78,6 +76,16 @@ export function toProfileInput(
   }
 }
 
+// The site the AI reads to pre-fill the profile (POST /api/business/suggest).
+export const prefillFormSchema = z.object({
+  website: z
+    .string()
+    .trim()
+    .min(1, v.required)
+    .max(200, v.textMax(200))
+    .refine(isWebsite, { message: v.website }),
+})
+
 // --- Services and prices (PUT /api/business/services) ---
 
 // fixed = one price; range = « entre … et … » when he isn't sure.
@@ -107,6 +115,8 @@ const serviceRowSchema = z
     priceMax: z.string(),
     priceUnit: z.enum(priceUnits),
     note: text(200),
+    // Read on his website by the AI; not saved until he accepts it.
+    suggested: z.boolean().optional(),
   })
   .superRefine((row, ctx) => {
     if (!row.offered || row.priceKind === 'none') return
@@ -161,26 +171,29 @@ export function toServiceRows(services: BusinessService[]): ServiceRow[] {
   }))
 }
 
-// A service he doesn't offer has no price.
+// A service he doesn't offer has no price. AI suggestions he hasn't
+// accepted are left out.
 export function toServicesInput(
   values: ServicesFormValues,
 ): PutBusinessServicesInput {
   return {
-    services: values.services.map((row) => {
-      const priced = row.offered && row.priceKind !== 'none'
-      const min = priced ? parsePrice(row.priceMin) : null
-      const max =
-        priced && row.priceKind === 'range' ? parsePrice(row.priceMax) : min
-      return {
-        ...(row.id ? { id: row.id } : {}),
-        name: row.name.trim(),
-        offered: row.offered,
-        priceMin: min,
-        priceMax: max,
-        priceUnit: min === null ? null : row.priceUnit,
-        note: row.note.trim() || null,
-      }
-    }),
+    services: values.services
+      .filter((row) => !row.suggested)
+      .map((row) => {
+        const priced = row.offered && row.priceKind !== 'none'
+        const min = priced ? parsePrice(row.priceMin) : null
+        const max =
+          priced && row.priceKind === 'range' ? parsePrice(row.priceMax) : min
+        return {
+          ...(row.id ? { id: row.id } : {}),
+          name: row.name.trim(),
+          offered: row.offered,
+          priceMin: min,
+          priceMax: max,
+          priceUnit: min === null ? null : row.priceUnit,
+          note: row.note.trim() || null,
+        }
+      }),
   }
 }
 
@@ -189,6 +202,8 @@ export function toServicesInput(
 const faqRowSchema = z.object({
   question: z.string().trim().min(1, v.required).max(150, v.textMax(150)),
   answer: z.string().trim().min(1, v.required).max(400, v.textMax(400)),
+  // Read on his website by the AI; not saved until he accepts it.
+  suggested: z.boolean().optional(),
 })
 
 export const faqsFormSchema = z.object({
@@ -203,11 +218,14 @@ export function toFaqRows(faqs: BusinessFaq[]): FaqRow[] {
   return faqs.map(({ question, answer }) => ({ question, answer }))
 }
 
+// AI suggestions he hasn't accepted are left out.
 export function toFaqsInput(values: FaqsFormValues): PutBusinessFaqsInput {
   return {
-    faqs: values.faqs.map((row) => ({
-      question: row.question.trim(),
-      answer: row.answer.trim(),
-    })),
+    faqs: values.faqs
+      .filter((row) => !row.suggested)
+      .map((row) => ({
+        question: row.question.trim(),
+        answer: row.answer.trim(),
+      })),
   }
 }

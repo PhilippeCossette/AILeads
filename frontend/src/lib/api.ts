@@ -5,7 +5,9 @@ import type {
 } from 'backend/src/contracts/assistant'
 import type {
   BusinessFaqsResponse,
+  BusinessProfileDraft,
   BusinessServicesResponse,
+  BusinessSuggestInput,
   PutBusinessFaqsInput,
   PutBusinessServicesInput,
 } from 'backend/src/contracts/business'
@@ -133,6 +135,13 @@ export const getAssistantFirstMessage = () =>
 
 export const previewAssistant = (input: AssistantPreviewInput) =>
   request<AssistantPreviewResponse>('/assistant/preview', {
+    method: 'POST',
+    body: input,
+  })
+
+// Reads his website and suggests a profile. Nothing is saved.
+export const suggestBusinessProfile = (input: BusinessSuggestInput) =>
+  request<BusinessProfileDraft>('/business/suggest', {
     method: 'POST',
     body: input,
   })

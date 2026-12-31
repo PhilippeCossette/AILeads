@@ -1,8 +1,15 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { BusinessService } from 'backend/src/contracts/business'
+import type {
+  BusinessProfileDraft,
+  BusinessService,
+} from 'backend/src/contracts/business'
 import { Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import {
+  SUGGESTED_RING,
+  SuggestionActions,
+} from '#/components/business/suggestion'
 import { FormAlert } from '#/components/form/form-alert'
 import { useAppForm } from '#/components/form/form'
 import { Button } from '#/components/ui/button'
@@ -21,7 +28,9 @@ import {
   toServicesInput,
 } from '#/lib/forms/business'
 import type { PriceKind } from '#/lib/forms/business'
+import { withSuggestedServices } from '#/lib/forms/suggestions'
 import { t } from '#/lib/i18n'
+import { cn } from '#/lib/utils'
 import { leadKeys, servicesQuery } from '#/lib/queries'
 
 const unitOptions = priceUnits.map((value) => ({
@@ -33,8 +42,15 @@ const isPriceKind = (value: string): value is PriceKind =>
   (priceKinds as readonly string[]).includes(value)
 
 // What he does (and doesn't), with the price he is sure of. The whole list
-// is saved at once; the ids come back so leads stay linked.
-export function ServicesForm({ services }: { services: BusinessService[] }) {
+// is saved at once; the ids come back so leads stay linked. draft: what the
+// AI read on his site, added as rows to accept or remove.
+export function ServicesForm({
+  services,
+  draft,
+}: {
+  services: BusinessService[]
+  draft: BusinessProfileDraft | null
+}) {
   const queryClient = useQueryClient()
   const offeredId = useId()
   const [error, setError] = useState<string | null>(null)
@@ -47,8 +63,14 @@ export function ServicesForm({ services }: { services: BusinessService[] }) {
       try {
         const saved = await putServices(toServicesInput(value))
         queryClient.setQueryData(servicesQuery.queryKey, saved)
-        // New rows now have an id: the next save must send it.
-        form.reset({ services: toServiceRows(saved.services) })
+        // New rows now have an id: the next save must send it. Suggestions
+        // still waiting stay at the end.
+        form.reset({
+          services: [
+            ...toServiceRows(saved.services),
+            ...value.services.filter((row) => row.suggested),
+          ],
+        })
         toast.success(t.common.saved)
         // A lead shows its service's name.
         await queryClient.invalidateQueries({ queryKey: leadKeys.all })
@@ -57,6 +79,13 @@ export function ServicesForm({ services }: { services: BusinessService[] }) {
       }
     },
   })
+
+  useEffect(() => {
+    if (!draft) return
+    form.setFieldValue('services', (rows) =>
+      withSuggestedServices(rows, draft.services),
+    )
+  }, [draft, form])
 
   // No price, one price, or « entre … et … », and what it is for.
   const priceFields = (index: number) => (
@@ -143,67 +172,92 @@ export function ServicesForm({ services }: { services: BusinessService[] }) {
             ) : (
               <ol className="flex flex-col gap-3">
                 {list.state.value.map((row, i) => (
-                  <li
+                  <form.Subscribe
                     key={row.id ?? `new-${i}`}
-                    className="bg-background flex flex-col gap-4 rounded-xl border p-4"
+                    // Its own flag: the list re-renders only on add or remove.
+                    selector={(state) =>
+                      state.values.services[i]?.suggested === true
+                    }
                   >
-                    <div className="flex items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        <form.AppField name={`services[${i}].name`}>
+                    {(suggested) => (
+                      <li
+                        className={cn(
+                          'bg-background flex flex-col gap-4 rounded-xl border p-4',
+                          suggested && SUGGESTED_RING,
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            <form.AppField name={`services[${i}].name`}>
+                              {(field) => (
+                                <field.TextField
+                                  label={t.business.serviceName}
+                                  placeholder={
+                                    t.business.serviceNamePlaceholder
+                                  }
+                                  autoComplete="off"
+                                />
+                              )}
+                            </form.AppField>
+                          </div>
+                          <form.Field name={`services[${i}].offered`}>
+                            {(field) => (
+                              <div className="flex flex-col items-center gap-2 pt-0.5">
+                                <Label
+                                  htmlFor={`${offeredId}-${i}`}
+                                  className="text-muted-foreground text-xs"
+                                >
+                                  {field.state.value
+                                    ? t.business.serviceOffered
+                                    : t.business.serviceNotOffered}
+                                </Label>
+                                <Switch
+                                  id={`${offeredId}-${i}`}
+                                  checked={field.state.value}
+                                  onCheckedChange={(checked) =>
+                                    field.handleChange(checked)
+                                  }
+                                />
+                              </div>
+                            )}
+                          </form.Field>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-destructive mt-5"
+                            aria-label={t.business.serviceRemove(row.name)}
+                            onClick={() => list.removeValue(i)}
+                          >
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </div>
+
+                        {row.offered && priceFields(i)}
+
+                        <form.AppField name={`services[${i}].note`}>
                           {(field) => (
                             <field.TextField
-                              label={t.business.serviceName}
-                              placeholder={t.business.serviceNamePlaceholder}
+                              label={t.business.serviceNote}
+                              placeholder={t.business.serviceNotePlaceholder}
                               autoComplete="off"
                             />
                           )}
                         </form.AppField>
-                      </div>
-                      <form.Field name={`services[${i}].offered`}>
-                        {(field) => (
-                          <div className="flex flex-col items-center gap-2 pt-0.5">
-                            <Label
-                              htmlFor={`${offeredId}-${i}`}
-                              className="text-muted-foreground text-xs"
-                            >
-                              {field.state.value
-                                ? t.business.serviceOffered
-                                : t.business.serviceNotOffered}
-                            </Label>
-                            <Switch
-                              id={`${offeredId}-${i}`}
-                              checked={field.state.value}
-                              onCheckedChange={(checked) =>
-                                field.handleChange(checked)
-                              }
-                            />
-                          </div>
+                        {suggested && (
+                          <SuggestionActions
+                            onAccept={() =>
+                              form.setFieldValue(
+                                `services[${i}].suggested`,
+                                false,
+                              )
+                            }
+                            onRemove={() => list.removeValue(i)}
+                          />
                         )}
-                      </form.Field>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-destructive mt-5"
-                        aria-label={t.business.serviceRemove(row.name)}
-                        onClick={() => list.removeValue(i)}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    </div>
-
-                    {row.offered && priceFields(i)}
-
-                    <form.AppField name={`services[${i}].note`}>
-                      {(field) => (
-                        <field.TextField
-                          label={t.business.serviceNote}
-                          placeholder={t.business.serviceNotePlaceholder}
-                          autoComplete="off"
-                        />
-                      )}
-                    </form.AppField>
-                  </li>
+                      </li>
+                    )}
+                  </form.Subscribe>
                 ))}
               </ol>
             )}
@@ -224,6 +278,19 @@ export function ServicesForm({ services }: { services: BusinessService[] }) {
                 </span>
               )}
             </div>
+            <form.Subscribe
+              selector={(state) =>
+                state.values.services.some((row) => row.suggested)
+              }
+            >
+              {(pending) =>
+                pending && (
+                  <p className="text-muted-foreground text-sm">
+                    {t.business.suggestionsPending}
+                  </p>
+                )
+              }
+            </form.Subscribe>
           </>
         )}
       </form.Field>

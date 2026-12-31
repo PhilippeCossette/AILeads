@@ -1,18 +1,29 @@
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { BusinessProfileDraft } from 'backend/src/contracts/business'
 import type { OrganizationResponse } from 'backend/src/contracts/organization'
-import { MapPin, Plus, X } from 'lucide-react'
+import { Check, MapPin, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { SuggestionBadge } from '#/components/business/suggestion'
+import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import { useDebouncedValue } from '#/hooks/use-debounced-value'
 import { updateOrganization } from '#/lib/api'
 import { SERVICE_CITIES_MAX } from '#/lib/forms/business'
+import { suggestedCities } from '#/lib/forms/suggestions'
 import { t } from '#/lib/i18n'
 import { citySearchQuery, organizationQuery } from '#/lib/queries'
 
 // The cities he works in. Saved on each change; none = all of Quebec.
-export function ServiceArea({ org }: { org: OrganizationResponse }) {
+// draft: cities the AI read on his site, each added only if he accepts it.
+export function ServiceArea({
+  org,
+  draft,
+}: {
+  org: OrganizationResponse
+  draft: BusinessProfileDraft | null
+}) {
   const inputId = useId()
   const listId = useId()
   const queryClient = useQueryClient()
@@ -38,6 +49,18 @@ export function ServiceArea({ org }: { org: OrganizationResponse }) {
 
   // Shown right away while it saves.
   const cities = save.isPending ? save.variables : org.serviceCities
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  // Only when a new draft arrives: his own changes don't bring them back.
+  const [seenDraft, setSeenDraft] = useState(draft)
+  if (draft !== seenDraft) {
+    setSeenDraft(draft)
+    setSuggestions(
+      draft ? suggestedCities(org.serviceCities, draft.serviceCities) : [],
+    )
+  }
+  const pending = suggestions.filter((city) => !cities.includes(city))
+  const dismiss = (city: string) =>
+    setSuggestions((names) => names.filter((name) => name !== city))
   const full = cities.length >= SERVICE_CITIES_MAX
   const options = (results.data?.cities ?? []).filter(
     (city) => !cities.includes(city),
@@ -76,6 +99,57 @@ export function ServiceArea({ org }: { org: OrganizationResponse }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {pending.length > 0 && (
+        <div className="border-primary/40 flex flex-col gap-2 rounded-lg border border-dashed p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-sm font-medium">
+              <SuggestionBadge />
+              {t.business.suggestedCities}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-7"
+              disabled={save.isPending || full}
+              onClick={() => {
+                const room = SERVICE_CITIES_MAX - cities.length
+                save.mutate([...cities, ...pending.slice(0, room)])
+              }}
+            >
+              {t.business.suggestionAddAll}
+            </Button>
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {pending.map((city) => (
+              <li
+                key={city}
+                className="flex h-8 items-center gap-1 rounded-full border border-dashed pr-1 pl-3 text-sm"
+              >
+                {city}
+                <button
+                  type="button"
+                  disabled={save.isPending || full}
+                  onClick={() => add(city)}
+                  aria-label={t.business.suggestionAddCity(city)}
+                  className="hover:bg-muted focus-visible:ring-ring flex size-6 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <Check className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => dismiss(city)}
+                  aria-label={t.business.suggestionRemoveCity(city)}
+                  className="hover:bg-muted focus-visible:ring-ring flex size-6 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <div className="flex flex-col gap-2 md:max-w-md">
