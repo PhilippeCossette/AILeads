@@ -7,8 +7,9 @@ vi.mock('@anthropic-ai/sdk', () => ({
   },
 }))
 
-const { MAX_REPLY_LENGTH, runIntakeTurn, toClaudeMessages, truncateReply } =
+const { runGuardedIntakeTurn, runIntakeTurn, toClaudeMessages } =
   await import('./intake-ai.service.js')
+const { smsFr } = await import('../lib/i18n/sms.fr.js')
 
 const ctx = {
   businessName: 'Rénovations Tremblay',
@@ -18,6 +19,7 @@ const ctx = {
   profile: {
     trade: 'Plombier',
     description: null,
+    website: null,
     serviceCities: [],
     acceptsEmergencies: true,
     services: [],
@@ -44,6 +46,8 @@ const turn = {
   urgency: 'today',
   serviceRef: null,
   serviceMatch: 'unclear',
+  questions: [],
+  flag: null,
   complete: false,
 }
 
@@ -71,15 +75,6 @@ describe('toClaudeMessages', () => {
     expect(
       toClaudeMessages([{ direction: 'outbound', body: 'Bonjour' }]),
     ).toEqual([])
-  })
-})
-
-describe('truncateReply', () => {
-  it('keeps short replies and cuts long ones', () => {
-    expect(truncateReply('  Bonjour  ')).toBe('Bonjour')
-    const cut = truncateReply('a'.repeat(1000))
-    expect(cut.length).toBe(MAX_REPLY_LENGTH)
-    expect(cut.endsWith('…')).toBe(true)
   })
 })
 
@@ -125,5 +120,76 @@ describe('runIntakeTurn', () => {
   it('does not call the API when the caller has not written', async () => {
     await expect(runIntakeTurn(ctx, [history[0]!])).resolves.toBeNull()
     expect(parse).not.toHaveBeenCalled()
+  })
+})
+
+describe('runGuardedIntakeTurn', () => {
+  const rules = {
+    services: [],
+    allowedPhones: ['+15145550000'],
+    website: null,
+    callerTexts: ["Marie, j'ai une fuite"],
+  }
+  const answer = (reply: string) => ({
+    stop_reason: 'end_turn',
+    parsed_output: { ...turn, reply },
+  })
+
+  afterEach(() => {
+    parse.mockReset()
+  })
+
+  it('sends a reply that passes the checks as is', async () => {
+    parse.mockResolvedValueOnce(answer('Merci Marie! Dans quel secteur?'))
+    const out = await runGuardedIntakeTurn(ctx, history, rules)
+    expect(out?.turn.reply).toBe('Merci Marie! Dans quel secteur?')
+    expect(out?.refusals).toEqual([])
+    expect(parse).toHaveBeenCalledTimes(1)
+  })
+
+  it('writes a refused reply again, telling the model why', async () => {
+    parse
+      .mockResolvedValueOnce(answer('Il passera demain à 9 h.'))
+      .mockResolvedValueOnce(
+        answer('Il vous en parlera quand il vous rappellera.'),
+      )
+    const out = await runGuardedIntakeTurn(ctx, history, rules)
+    expect(out?.turn.reply).toBe('Il vous en parlera quand il vous rappellera.')
+    expect(out?.refusals).toEqual(['time_promise'])
+    const retry = parse.mock.calls[1]?.[0]
+    expect(retry.system[1].text).toContain('« Il passera demain à 9 h. »')
+    expect(retry.system[1].text).toContain('promises a visit')
+  })
+
+  it('sends a fixed safe reply when the second one is refused too', async () => {
+    parse
+      .mockResolvedValueOnce(answer('Appelez le 438 555-9999.'))
+      .mockResolvedValueOnce(answer('Écrivez à info@exemple.ca.'))
+    const out = await runGuardedIntakeTurn(ctx, history, rules)
+    expect(out?.turn.reply).toBe(smsFr.safeReply(ctx))
+    expect(out?.turn.callerName).toBe('Marie')
+    expect(out?.refusals).toEqual(['contact', 'contact'])
+  })
+
+  it('a price that keeps coming back gets the price sentence', async () => {
+    parse
+      .mockResolvedValueOnce(answer('Ça coûte 90 $.'))
+      .mockResolvedValueOnce(answer('Environ 100 $.'))
+    const out = await runGuardedIntakeTurn(ctx, history, rules)
+    expect(out?.turn.reply).toBe(smsFr.priceLater(ctx))
+  })
+
+  it('keeps the first turn when the rewrite fails', async () => {
+    parse
+      .mockResolvedValueOnce(answer('Appelez le 438 555-9999.'))
+      .mockRejectedValueOnce(new Error('overloaded'))
+    const out = await runGuardedIntakeTurn(ctx, history, rules)
+    expect(out?.turn.reply).toBe(smsFr.safeReply(ctx))
+    expect(out?.refusals).toEqual(['contact'])
+  })
+
+  it('is null when the model cannot be used', async () => {
+    parse.mockRejectedValueOnce(new Error('overloaded'))
+    await expect(runGuardedIntakeTurn(ctx, history, rules)).resolves.toBeNull()
   })
 })

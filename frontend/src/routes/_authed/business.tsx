@@ -5,6 +5,7 @@ import type { UseQueryResult } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import type { OrganizationResponse } from 'backend/src/contracts/organization'
 import {
+  Bot,
   Clock,
   MapPin,
   MessageCircleQuestion,
@@ -13,6 +14,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { AssistantPreview } from '#/components/business/assistant-preview'
 import { FaqsForm } from '#/components/business/faqs-form'
 import { ProfileForm } from '#/components/business/profile-form'
 import { ServiceArea } from '#/components/business/service-area'
@@ -98,6 +100,16 @@ function BusinessPage() {
       >
         <Loaded query={faqs}>{(data) => <FaqsForm faqs={data.faqs} />}</Loaded>
       </PageSection>
+
+      {org.data && org.data.role !== 'member' && (
+        <PageSection
+          title={t.business.preview}
+          icon={Bot}
+          description={t.business.previewDescription}
+        >
+          <AssistantPreview />
+        </PageSection>
+      )}
 
       <PageSection title={t.business.hours} icon={Clock}>
         <Loaded query={org}>

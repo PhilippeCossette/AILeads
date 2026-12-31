@@ -335,6 +335,9 @@ export const leadFitIssueEnum = pgEnum('lead_fit_issue', [
   'outside_area',
   'service_not_offered',
 ])
+// The conversation went off the job (kept, counted) or was abusive (kept,
+// not counted toward the monthly limit).
+export const leadFlagEnum = pgEnum('lead_flag', ['off_topic', 'abusive'])
 // phone = missed call or text from a customer. manual = added by the handyman.
 export const leadSourceEnum = pgEnum('lead_source', ['phone', 'manual'])
 export const messageDirectionEnum = pgEnum('message_direction', [
@@ -370,6 +373,9 @@ export const lead = pgTable(
       onDelete: 'set null',
     }),
     fitIssue: leadFitIssueEnum('fit_issue'),
+    flags: leadFlagEnum('flags').array().notNull().default([]),
+    // What the caller asked that the assistant could not answer.
+    openQuestions: text('open_questions').array().notNull().default([]),
     // Written by code from callback_from/until (« jeudi 1 janvier, après
     // 17 h »), or a short note when no date was given (« n'importe quand »).
     callbackTime: text('callback_time'),

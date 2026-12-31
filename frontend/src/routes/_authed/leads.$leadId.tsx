@@ -15,6 +15,7 @@ import {
   Clock,
   Gauge,
   MapPin,
+  MessageCircleQuestion,
   MessageSquare,
   Pencil,
   Phone,
@@ -278,6 +279,24 @@ function LeadDetails({ lead }: { lead: LeadResponse }) {
             </Panel>
           )}
 
+          {lead.openQuestions.length > 0 && (
+            <Panel title={t.lead.questions} icon={MessageCircleQuestion}>
+              <p className="text-muted-foreground -mt-2 text-sm">
+                {t.lead.questionsHint}
+              </p>
+              <ul className="flex flex-col gap-2">
+                {lead.openQuestions.map((question) => (
+                  <li
+                    key={question}
+                    className="bg-muted/50 rounded-lg px-3 py-2 text-sm font-medium"
+                  >
+                    {question}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
           {lead.hasVoicemail && (
             <Panel
               title={t.lead.voicemail}
@@ -330,7 +349,10 @@ function FitNotice({ lead }: { lead: LeadResponse }) {
   if (!lead.fitIssue) return null
   return (
     <div className="border-warning/40 bg-warning-soft flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
-      <TriangleAlert className="text-warning size-5 shrink-0" aria-hidden="true" />
+      <TriangleAlert
+        className="text-warning size-5 shrink-0"
+        aria-hidden="true"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p className="text-sm font-semibold">{t.lead.fit[lead.fitIssue]}</p>
         <p className="text-muted-foreground text-sm">{t.lead.fitHint}</p>

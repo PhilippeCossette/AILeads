@@ -18,6 +18,8 @@ const empty: LeadFields = {
   urgent: false,
   serviceId: null,
   fitIssue: null,
+  flags: [],
+  openQuestions: [],
   safetyFlag: false,
   aiTurns: 0,
 }
@@ -34,6 +36,8 @@ const aiTurn: IntakeTurn = {
   urgency: null,
   serviceRef: null,
   serviceMatch: 'unclear',
+  questions: [],
+  flag: null,
   complete: false,
 }
 
@@ -157,18 +161,58 @@ describe('planTurn', () => {
     expect(out.body).toBe(`${smsFr.aiNotice(business)}\n${aiTurn.reply}`)
   })
 
-  describe('prices', () => {
-    it('lets his own price through', () => {
-      const reply =
-        'C’est entre 150 $ et 250 $, à confirmer par le propriétaire.'
-      expect(planTurn({ ...base, turn: { ...aiTurn, reply } }).body).toBe(reply)
-    })
-    it('never sends a price he did not enter', () => {
+  describe('questions', () => {
+    it('keeps the ones it could not answer, once each', () => {
       const out = planTurn({
         ...base,
-        turn: { ...aiTurn, reply: 'Ça coûte environ 400 $.' },
+        current: { ...empty, openQuestions: ['Est-ce le joint?'] },
+        turn: {
+          ...aiTurn,
+          questions: [
+            { text: 'Est-ce le joint?', answer: 'cannot_answer' },
+            { text: 'Faites-vous Laval?', answer: 'answered' },
+            { text: ' Pouvez-vous venir ce soir? ', answer: 'cannot_answer' },
+          ],
+        },
       })
-      expect(out.body).toBe(smsFr.priceLater(business))
+      expect(out.fields.openQuestions).toEqual([
+        'Est-ce le joint?',
+        'Pouvez-vous venir ce soir?',
+      ])
+    })
+
+    it('keeps at most ten', () => {
+      const questions = Array.from({ length: 12 }, (_, i) => ({
+        text: `Question ${i}?`,
+        answer: 'cannot_answer' as const,
+      }))
+      const out = planTurn({ ...base, turn: { ...aiTurn, questions } })
+      expect(out.fields.openQuestions).toHaveLength(10)
+    })
+  })
+
+  describe('flags', () => {
+    it('adds a flag once and keeps the earlier ones', () => {
+      const out = planTurn({
+        ...base,
+        current: { ...empty, flags: ['off_topic'] },
+        turn: { ...aiTurn, flag: 'abusive' },
+      })
+      expect(out.fields.flags).toEqual(['off_topic', 'abusive'])
+      const again = planTurn({
+        ...base,
+        current: out.fields,
+        turn: { ...aiTurn, flag: 'abusive' },
+      })
+      expect(again.fields.flags).toEqual(['off_topic', 'abusive'])
+    })
+
+    it('a turn without a flag keeps the lead as it was', () => {
+      const out = planTurn({
+        ...base,
+        current: { ...empty, flags: ['off_topic'] },
+      })
+      expect(out.fields.flags).toEqual(['off_topic'])
     })
   })
 

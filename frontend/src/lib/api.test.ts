@@ -14,6 +14,7 @@ import {
   isUnauthorized,
   leadVoicemailUrl,
   listLeads,
+  previewAssistant,
   putFaqs,
   putServices,
   requestAlertPhoneCode,
@@ -187,6 +188,16 @@ describe('api', () => {
     const faqMock = mockFetch(Response.json({ faqs: [] }))
     await putFaqs({ faqs: [] })
     expect(String(faqMock.mock.calls[0]?.[0])).toBe(`${API_URL}/business/faqs`)
+  })
+
+  it('previewAssistant: POSTs the conversation', async () => {
+    const fetchMock = mockFetch(Response.json({ reply: 'Merci!' }))
+    const messages = [{ direction: 'inbound' as const, body: 'Allo' }]
+    await previewAssistant({ messages })
+    const [url, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(url)).toBe(`${API_URL}/assistant/preview`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe(JSON.stringify({ messages }))
   })
 
   it('searchCities: encodes the query', async () => {

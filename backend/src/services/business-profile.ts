@@ -17,6 +17,8 @@ export type ProfileService = {
 export type BusinessProfile = {
   trade: string | null
   description: string | null
+  // Only for the reply checks: a link to it is allowed.
+  website: string | null
   serviceCities: string[]
   acceptsEmergencies: boolean
   services: ProfileService[]

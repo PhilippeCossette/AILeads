@@ -7,6 +7,7 @@ type Props = Pick<
   | 'urgent'
   | 'urgency'
   | 'fitIssue'
+  | 'flags'
   | 'safetyFlag'
   | 'intakeStatus'
   | 'hasVoicemail'
@@ -19,6 +20,7 @@ export function LeadBadges({
   urgent,
   urgency,
   fitIssue,
+  flags,
   safetyFlag,
   intakeStatus,
   hasVoicemail,
@@ -40,6 +42,14 @@ export function LeadBadges({
           {t.lead.fit[fitIssue]}
         </Badge>
       )}
+      {flags.map((flag) => (
+        <Badge
+          key={flag}
+          variant={flag === 'abusive' ? 'destructive' : 'outline'}
+        >
+          {t.lead.flags[flag]}
+        </Badge>
+      ))}
       {intakeStatus === 'in_progress' && (
         <Badge variant="secondary">{t.lead.inProgress}</Badge>
       )}

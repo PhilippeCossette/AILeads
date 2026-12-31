@@ -1,6 +1,7 @@
 import type { PriceUnit } from 'backend/src/contracts/business'
 import type {
   LeadFitIssue,
+  LeadFlag,
   LeadStatus,
   LeadUrgency,
 } from 'backend/src/contracts/lead'
@@ -423,6 +424,13 @@ export const fr = {
     fitHint:
       'L’assistant a gardé la demande et a dit au client que vous confirmerez.',
     fitClear: 'Retirer',
+    flags: {
+      off_topic: 'Hors sujet',
+      abusive: 'Propos abusifs',
+    } satisfies Record<LeadFlag, string>,
+    questions: 'Questions du client',
+    questionsHint:
+      'L’assistant n’a pas pu répondre à ces questions. Répondez-y quand vous rappelez.',
     fitCleared: 'Mention retirée.',
     inProgress: 'Conversation en cours',
     incomplete: 'Incomplète',
@@ -472,8 +480,7 @@ export const fr = {
     clearDate: 'Effacer la date',
     notGiven: 'Non précisé',
     noServices: 'Ajoutez vos services dans « Mon entreprise ».',
-    urgencyHint:
-      'Urgence ou Aujourd’hui : la demande est marquée urgente.',
+    urgencyHint: 'Urgence ou Aujourd’hui : la demande est marquée urgente.',
     toCheckArea: 'À vérifier : ce secteur n’est pas reconnu.',
     toCheckTime: 'À vérifier : ce moment est passé ou semble impossible.',
     created: 'Demande ajoutée.',
@@ -653,6 +660,24 @@ export const fr = {
     faqRemove: 'Supprimer cette question',
     faqsMax: (max: number) => `Maximum ${max} questions.`,
     hours: 'Nom et heures d’ouverture',
+    preview: 'Tester mon assistant',
+    previewDescription:
+      'Écrivez comme un client. Votre assistant répond avec ce qui est enregistré ci-dessus. Aucun texto n’est envoyé.',
+    previewPlaceholder: 'Bonjour, j’ai une fuite sous l’évier…',
+    previewSend: 'Envoyer',
+    previewThinking: 'L’assistant écrit…',
+    previewRestart: 'Recommencer',
+    previewDone:
+      'La conversation est terminée : le propriétaire recevrait maintenant le résumé.',
+    previewMax: 'Fin de l’essai. Recommencez pour une nouvelle conversation.',
+    previewError: 'L’assistant n’a pas pu répondre. Réessayez.',
+    previewTooMany: 'Trop d’essais. Réessayez dans une heure.',
+    previewClient: 'Vous (client)',
+    previewAssistant: 'Assistant',
+    previewUnderstood: 'Ce que l’assistant a compris',
+    previewNothingYet: 'Rien pour l’instant.',
+    previewSaveFirst:
+      'Enregistrez vos changements ci-dessus pour que l’assistant les utilise.',
     saveError: 'Impossible d’enregistrer. Vérifiez les champs et réessayez.',
     unsaved: 'Modifications non enregistrées',
   },

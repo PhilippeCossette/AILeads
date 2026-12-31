@@ -1,4 +1,9 @@
 import type {
+  AssistantFirstMessageResponse,
+  AssistantPreviewInput,
+  AssistantPreviewResponse,
+} from 'backend/src/contracts/assistant'
+import type {
   BusinessFaqsResponse,
   BusinessServicesResponse,
   PutBusinessFaqsInput,
@@ -118,6 +123,17 @@ export const listFaqs = () => request<BusinessFaqsResponse>('/business/faqs')
 export const putFaqs = (input: PutBusinessFaqsInput) =>
   request<BusinessFaqsResponse>('/business/faqs', {
     method: 'PUT',
+    body: input,
+  })
+
+// « Tester mon assistant »: the same AI turn as a real client gets. Nothing
+// is sent or saved.
+export const getAssistantFirstMessage = () =>
+  request<AssistantFirstMessageResponse>('/assistant/preview')
+
+export const previewAssistant = (input: AssistantPreviewInput) =>
+  request<AssistantPreviewResponse>('/assistant/preview', {
+    method: 'POST',
     body: input,
   })
 

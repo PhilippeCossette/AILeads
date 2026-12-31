@@ -142,6 +142,12 @@ Migration `0008`: generate, read the SQL, then migrate **dev** after you approve
 
 ## Phase 2: smarter and safer conversation
 
+> **As built:**
+> - `services/reply-guard.ts` (pure) + `runGuardedIntakeTurn` in `intake-ai.service.ts`: one rewrite with the reason, then `smsFr.safeReply` (or `priceLater` when the price kept coming back). The old price check in `planTurn` moved there.
+> - Migration `0009`: `lead.flags` (`lead_flag[]`) and `lead.open_questions` (`text[]`, max 10 kept). `monthCount` leaves out abusive leads.
+> - Preview: `GET /api/assistant/preview` (the first SMS) and `POST /api/assistant/preview` `{ messages }` (max 12, last one the client's), owner/admin, 30 / hour / org. It uses the **saved** profile (no draft profile in the input), sends and saves nothing.
+> - `backend/evals/` (`fixtures.ts`, `run.ts`): 40 cases (32 SMS, 8 voicemails). `pnpm --filter backend eval:ai [filter]`.
+
 ### Behaviour
 
 - **Questions:**

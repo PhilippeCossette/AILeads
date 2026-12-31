@@ -8,8 +8,14 @@ import type {
   PutBusinessServicesInput,
 } from '../contracts/business.js'
 import { db } from '../db/index.js'
-import { businessFaq, businessService, organization } from '../db/schema.js'
+import {
+  businessFaq,
+  businessHours,
+  businessService,
+  organization,
+} from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
+import { toHHMM } from '../lib/time.js'
 import type { BusinessProfile } from './business-profile.js'
 
 type Executor = Pick<typeof db, 'select'>
@@ -139,6 +145,7 @@ export async function loadBusinessProfile(
     .select({
       trade: organization.trade,
       description: organization.description,
+      website: organization.website,
       serviceCities: organization.serviceCities,
       acceptsEmergencies: organization.acceptsEmergencies,
     })
@@ -149,4 +156,25 @@ export async function loadBusinessProfile(
   const services = await selectServices(executor, orgId)
   const faqs = await selectFaqs(executor, orgId)
   return { ...org, services, faqs }
+}
+
+const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
+
+// For the assistant: « lun 08:00–17:00, mar 08:00–17:00 ».
+export async function describeHours(
+  executor: Executor,
+  orgId: string,
+): Promise<string> {
+  const rows = await executor
+    .select()
+    .from(businessHours)
+    .where(eq(businessHours.organizationId, orgId))
+    .orderBy(asc(businessHours.dayOfWeek))
+  if (rows.length === 0) return 'non précisées'
+  return rows
+    .map(
+      (h) =>
+        `${DAY_NAMES[h.dayOfWeek - 1]} ${toHHMM(h.opensAt)}–${toHHMM(h.closesAt)}`,
+    )
+    .join(', ')
 }

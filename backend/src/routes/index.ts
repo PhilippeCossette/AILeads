@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { assistantRouter } from './assistant.routes.js'
 import { businessRouter } from './business.routes.js'
 import { healthRouter } from './health.routes.js'
 import { leadRouter } from './lead.routes.js'
@@ -15,6 +16,7 @@ apiRouter.use('/health', healthRouter)
 apiRouter.use('/me', meRouter)
 apiRouter.use('/organization', organizationRouter)
 apiRouter.use('/business', businessRouter)
+apiRouter.use('/assistant', assistantRouter)
 apiRouter.use('/places', placeRouter)
 apiRouter.use('/phone-number', phoneNumberRouter)
 apiRouter.use('/leads', leadRouter)
