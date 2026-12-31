@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { AuthCard } from '#/components/auth/auth-card'
+import { AuthLayout } from '#/components/auth/auth-layout'
 import { FormAlert } from '#/components/form/form-alert'
 import { Button } from '#/components/ui/button'
 import { authClient } from '#/lib/auth-client'
@@ -46,7 +46,7 @@ function VerifyEmailPage() {
   }
 
   return (
-    <AuthCard title={t.verifyEmail.title}>
+    <AuthLayout title={t.verifyEmail.title}>
       <p className="text-sm">
         {email ? t.verifyEmail.body(email) : t.verifyEmail.bodyNoEmail}
       </p>
@@ -61,10 +61,10 @@ function VerifyEmailPage() {
       <Link
         to="/auth"
         search={{ mode: 'login' }}
-        className="text-center text-sm underline"
+        className="text-muted-foreground hover:text-foreground text-center text-sm"
       >
         {t.verifyEmail.backToLogin}
       </Link>
-    </AuthCard>
+    </AuthLayout>
   )
 }

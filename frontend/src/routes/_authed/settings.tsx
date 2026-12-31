@@ -2,6 +2,13 @@ import { useEffect, useId } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import type { PhoneSetup } from 'backend/src/contracts/organization'
+import {
+  BellRing,
+  Building2,
+  Smartphone,
+  TriangleAlert,
+  UserRound,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { ChangeEmailForm } from '#/components/account/change-email-form'
 import { ChangePasswordForm } from '#/components/account/change-password-form'
@@ -9,10 +16,12 @@ import { DeleteAccountDialog } from '#/components/account/delete-account-dialog'
 import { NameForm } from '#/components/account/name-form'
 import { FormAlert } from '#/components/form/form-alert'
 import { OrganizationForm } from '#/components/organization/organization-form'
+import { PageHeader } from '#/components/page-header'
 import { PageSection } from '#/components/page-section'
 import { PhoneSetupChoice } from '#/components/phone/phone-setup-choice'
 import { Label } from '#/components/ui/label'
 import { Separator } from '#/components/ui/separator'
+import { Skeleton } from '#/components/ui/skeleton'
 import { Switch } from '#/components/ui/switch'
 import { updateOrganization } from '#/lib/api'
 import { authErrorMessage } from '#/lib/auth-errors'
@@ -59,13 +68,11 @@ function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        {t.settings.title}
-      </h1>
+      <PageHeader title={t.settings.title} description={t.settings.subtitle} />
 
-      <PageSection title={t.settings.account}>
+      <PageSection title={t.settings.account} icon={UserRound}>
         {me.isPending ? (
-          <p className="text-sm">{t.common.loading}</p>
+          <SectionSkeleton />
         ) : me.isError ? (
           <FormAlert>{t.common.serverError}</FormAlert>
         ) : (
@@ -79,12 +86,13 @@ function SettingsPage() {
         )}
       </PageSection>
 
-      <PageSection title={t.settings.business}>
+      <PageSection title={t.settings.business} icon={Building2}>
         <BusinessSettings />
       </PageSection>
 
       <PageSection
         title={t.phoneSetup.sectionTitle}
+        icon={Smartphone}
         description={t.phoneSetup.sectionDescription}
       >
         <PhoneSetupSettings />
@@ -92,12 +100,13 @@ function SettingsPage() {
 
       <PageSection
         title={t.settings.reminder}
+        icon={BellRing}
         description={t.settings.reminderDescription}
       >
         <DailyReminderSwitch />
       </PageSection>
 
-      <PageSection title={t.settings.danger}>
+      <PageSection title={t.settings.danger} icon={TriangleAlert} tone="danger">
         <p className="text-muted-foreground text-sm">
           {t.settings.deleteDescription}
         </p>
@@ -121,7 +130,7 @@ function DailyReminderSwitch() {
     onError: () => toast.error(t.settings.reminderError),
   })
 
-  if (org.isPending) return <p className="text-sm">{t.common.loading}</p>
+  if (org.isPending) return <SectionSkeleton />
   if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
 
   return (
@@ -152,7 +161,7 @@ function PhoneSetupSettings() {
     onError: () => toast.error(t.phoneSetup.error),
   })
 
-  if (org.isPending) return <p className="text-sm">{t.common.loading}</p>
+  if (org.isPending) return <SectionSkeleton />
   if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
 
   return (
@@ -170,7 +179,7 @@ function BusinessSettings() {
   const queryClient = useQueryClient()
   const org = useQuery(organizationQuery)
 
-  if (org.isPending) return <p className="text-sm">{t.common.loading}</p>
+  if (org.isPending) return <SectionSkeleton />
   if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
 
   return (
@@ -185,5 +194,15 @@ function BusinessSettings() {
         toast.success(t.common.saved)
       }}
     />
+  )
+}
+
+function SectionSkeleton() {
+  return (
+    <div className="flex flex-col gap-3" aria-busy="true">
+      <span className="sr-only">{t.common.loading}</span>
+      <Skeleton className="h-4 w-32" />
+      <Skeleton className="h-9 w-full" />
+    </div>
   )
 }

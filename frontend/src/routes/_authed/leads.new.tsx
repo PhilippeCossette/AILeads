@@ -1,8 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { ArrowLeft, Mic, NotebookPen } from 'lucide-react'
 import { toast } from 'sonner'
 import { LeadForm } from '#/components/leads/lead-form'
+import { PageHeader } from '#/components/page-header'
 import { PageSection } from '#/components/page-section'
+import { Button } from '#/components/ui/button'
 import { createLead } from '#/lib/api'
 import { toLeadInput } from '#/lib/forms/lead'
 import { t } from '#/lib/i18n'
@@ -26,10 +29,23 @@ function NewLeadPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t.leadForm.title}</h1>
+      <PageHeader title={t.leadForm.title} description={t.leadForm.subtitle}>
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-foreground mb-2 -ml-2 gap-2 self-start"
+        >
+          <Link to="/" className="no-underline">
+            <ArrowLeft className="size-4" aria-hidden="true" />
+            {t.lead.backToDashboard}
+          </Link>
+        </Button>
+      </PageHeader>
       <PageSection
         title={voice ? t.leadForm.dictationTitle : t.lead.title}
         description={voice ? t.leadForm.dictationHint : undefined}
+        icon={voice ? Mic : NotebookPen}
       >
         <LeadForm
           dictation={voice}

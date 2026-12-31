@@ -37,6 +37,8 @@ export const fr = {
   auth: {
     title: 'Bienvenue',
     subtitle: 'Connectez-vous ou créez votre compte.',
+    brandFooter:
+      'Conçu pour les entrepreneurs et les gens de métier du Québec.',
     tabs: { login: 'Connexion', signup: 'Inscription' },
     fields: {
       name: 'Nom complet',
@@ -287,6 +289,8 @@ export const fr = {
   },
   phone: {
     title: 'Mon numéro',
+    subtitle:
+      'Votre numéro, vos alertes et le message que vos clients entendent.',
     loadError: 'Impossible de charger votre numéro. Veuillez réessayer.',
     numberSection: 'Votre numéro de transfert',
     businessNumberSection: 'Votre numéro d’affaires',
@@ -411,6 +415,8 @@ export const fr = {
     byVoice: 'Par la voix',
     byHand: 'Manuellement',
     title: 'Nouvelle demande',
+    subtitle:
+      'Notez un appel auquel vous avez répondu pour garder toutes vos demandes au même endroit.',
     phone: 'Téléphone du client',
     phonePlaceholder: '514 555-1234',
     phoneLocked:
@@ -511,6 +517,7 @@ export const fr = {
   },
   settings: {
     title: 'Paramètres',
+    subtitle: 'Gérez votre compte, votre entreprise et vos préférences.',
     account: 'Mon compte',
     business: 'Mon entreprise',
     danger: 'Zone dangereuse',

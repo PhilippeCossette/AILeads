@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
+import {
+  ArrowRight,
+  BellRing,
+  Phone,
+  PhoneForwarded,
+  Store,
+  Voicemail,
+} from 'lucide-react'
 import { FormAlert } from '#/components/form/form-alert'
+import { PageHeader } from '#/components/page-header'
 import { PageSection } from '#/components/page-section'
 import { AlertPhoneForm } from '#/components/phone/alert-phone-form'
 import { BusinessNumberTips } from '#/components/phone/business-number-tips'
@@ -28,9 +37,7 @@ function PhonePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-        {t.phone.title}
-      </h1>
+      <PageHeader title={t.phone.title} description={t.phone.subtitle} />
 
       {settings.isPending || org.isPending ? (
         <div className="flex flex-col gap-4">
@@ -46,6 +53,7 @@ function PhonePage() {
               ? t.phone.businessNumberSection
               : t.phone.numberSection
           }
+          icon={businessNumber ? Store : Phone}
         >
           <p className="text-muted-foreground text-sm">
             {businessNumber ? t.phone.businessIntro : t.phone.intro}
@@ -55,18 +63,18 @@ function PhonePage() {
       ) : (
         <>
           {businessNumber ? (
-            <PageSection title={t.phone.businessNumberSection}>
+            <PageSection title={t.phone.businessNumberSection} icon={Store}>
               <BusinessNumberTips e164={settings.data.phoneNumber.e164} />
               <SetupLink />
             </PageSection>
           ) : (
-            <PageSection title={t.phone.numberSection}>
+            <PageSection title={t.phone.numberSection} icon={Phone}>
               <p className="text-muted-foreground text-sm">{t.phone.intro}</p>
-              <p>
-                <span className="text-muted-foreground block text-sm">
+              <p className="bg-accent/60 flex flex-col gap-0.5 rounded-lg p-4">
+                <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                   {t.phone.yourNumber}
                 </span>
-                <span className="text-2xl font-bold tabular-nums">
+                <span className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">
                   {formatPhoneNumber(settings.data.phoneNumber.e164)}
                 </span>
               </p>
@@ -76,19 +84,24 @@ function PhonePage() {
 
           <PageSection
             title={t.phone.alertSection}
+            icon={BellRing}
             description={t.phone.alertDescription}
           >
             <AlertPhoneForm alertPhone={settings.data.alertPhone} />
           </PageSection>
 
           {!businessNumber && (
-            <PageSection title={t.phone.forwardingSection}>
+            <PageSection
+              title={t.phone.forwardingSection}
+              icon={PhoneForwarded}
+            >
               <ForwardingInstructions e164={settings.data.phoneNumber.e164} />
             </PageSection>
           )}
 
           <PageSection
             title={t.phone.greetingSection}
+            icon={Voicemail}
             description={t.phone.greetingDescription}
           >
             <GreetingRecording
@@ -115,8 +128,12 @@ function PhonePage() {
 
 function SetupLink() {
   return (
-    <Link to="/settings" className="self-start text-sm font-medium">
+    <Link
+      to="/settings"
+      className="text-primary inline-flex items-center gap-1 self-start text-sm font-medium hover:underline"
+    >
       {t.phone.changeSetup}
+      <ArrowRight className="size-3.5" aria-hidden="true" />
     </Link>
   )
 }
