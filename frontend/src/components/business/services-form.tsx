@@ -4,7 +4,7 @@ import type {
   BusinessProfileDraft,
   BusinessService,
 } from 'backend/src/contracts/business'
-import { Plus, Trash2 } from 'lucide-react'
+import { Check, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   SUGGESTED_RING,
@@ -285,9 +285,25 @@ export function ServicesForm({
             >
               {(pending) =>
                 pending && (
-                  <p className="text-muted-foreground text-sm">
-                    {t.business.suggestionsPending}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="gap-1"
+                      onClick={() =>
+                        form.setFieldValue('services', (rows) =>
+                          rows.map((row) => ({ ...row, suggested: false })),
+                        )
+                      }
+                    >
+                      <Check className="size-3.5" />
+                      {t.business.suggestionAcceptAll}
+                    </Button>
+                    <p className="text-muted-foreground text-sm">
+                      {t.business.suggestionsPending}
+                    </p>
+                  </div>
                 )
               }
             </form.Subscribe>

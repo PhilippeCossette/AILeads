@@ -4,7 +4,10 @@ import type {
   BusinessProfileDraft,
   DraftService,
 } from 'backend/src/contracts/business'
-import type { OrganizationResponse } from 'backend/src/contracts/organization'
+import type {
+  BusinessHoursEntry,
+  OrganizationResponse,
+} from 'backend/src/contracts/organization'
 import { FAQS_MAX, SERVICES_MAX, SERVICE_CITIES_MAX } from './business'
 import type { FaqRow, ServiceRow } from './business'
 
@@ -75,13 +78,34 @@ export function suggestedCities(current: string[], draft: string[]): string[] {
   return draft.filter((city) => !current.includes(city)).slice(0, room)
 }
 
+// Same days and times, whatever the order.
+export function sameHours(
+  a: BusinessHoursEntry[],
+  b: BusinessHoursEntry[],
+): boolean {
+  const sorted = (hours: BusinessHoursEntry[]) =>
+    [...hours]
+      .sort((x, y) => x.dayOfWeek - y.dayOfWeek)
+      .map((h) => `${h.dayOfWeek} ${h.opensAt}-${h.closesAt}`)
+      .join(',')
+  return sorted(a) === sorted(b)
+}
+
+// The hours read on his site, unless they are the ones he already has.
+export function suggestedHours(
+  draft: BusinessHoursEntry[] | null,
+  saved: BusinessHoursEntry[],
+): BusinessHoursEntry[] | null {
+  return draft && !sameHours(draft, saved) ? draft : null
+}
+
 // How many suggestions the draft adds to what he saved (0 = nothing new).
 export function countSuggestions(
   draft: BusinessProfileDraft,
   saved: {
     org: Pick<
       OrganizationResponse,
-      'trade' | 'description' | 'serviceCities' | 'acceptsEmergencies'
+      'trade' | 'description' | 'serviceCities' | 'acceptsEmergencies' | 'hours'
     >
     services: { name: string }[]
     faqs: { question: string }[]
@@ -93,9 +117,11 @@ export function countSuggestions(
   ).length
   const emergencies =
     draft.acceptsEmergencies && !org.acceptsEmergencies ? 1 : 0
+  const hours = suggestedHours(draft.hours, org.hours) ? 1 : 0
   return (
     fields +
     emergencies +
+    hours +
     suggestedCities(org.serviceCities, draft.serviceCities).length +
     newServices(saved.services, draft.services).length +
     newFaqs(saved.faqs, draft.faqs).length

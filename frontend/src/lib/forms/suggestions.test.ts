@@ -4,6 +4,8 @@ import { emptyServiceRow } from './business'
 import {
   countSuggestions,
   suggestedCities,
+  sameHours,
+  suggestedHours,
   suggestedServiceRow,
   withSuggestedFaqs,
   withSuggestedServices,
@@ -40,6 +42,10 @@ const draft: BusinessProfileDraft = {
   faqs: [
     { question: 'Garantie ?', answer: 'Un an.' },
     { question: 'Paiement ?', answer: 'Interac ou comptant.' },
+  ],
+  hours: [
+    { dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' },
+    { dayOfWeek: 6, opensAt: '09:00', closesAt: '12:00' },
   ],
   sources: ['https://plomberie.ca/'],
 }
@@ -121,14 +127,16 @@ describe('countSuggestions', () => {
       description: null,
       serviceCities: [],
       acceptsEmergencies: false,
+      hours: [],
     },
     services: [],
     faqs: [],
   }
 
   it('counts every suggestion for an empty profile', () => {
-    // trade + description + 2 cities + emergencies + 3 services + 2 questions
-    expect(countSuggestions(draft, empty)).toBe(10)
+    // trade + description + 2 cities + emergencies + hours + 3 services +
+    // 2 questions
+    expect(countSuggestions(draft, empty)).toBe(11)
   })
 
   it('is 0 when the site adds nothing he has not already saved', () => {
@@ -139,10 +147,30 @@ describe('countSuggestions', () => {
           description: 'Autre',
           serviceCities: ['Laval', 'Montréal'],
           acceptsEmergencies: true,
+          hours: [...draft.hours!].reverse(),
         },
         services: draft.services,
         faqs: draft.faqs,
       }),
     ).toBe(0)
+  })
+})
+
+describe('suggestedHours', () => {
+  const saved = [{ dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' }]
+
+  it('offers the site hours only when they differ from his', () => {
+    expect(suggestedHours(draft.hours, saved)).toBe(draft.hours)
+    expect(suggestedHours(saved, [...saved])).toBeNull()
+    expect(suggestedHours(null, saved)).toBeNull()
+  })
+
+  it('compares days whatever the order', () => {
+    const week = [
+      { dayOfWeek: 2, opensAt: '08:00', closesAt: '17:00' },
+      { dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' },
+    ]
+    expect(sameHours(week, [...week].reverse())).toBe(true)
+    expect(sameHours(week, week.slice(1))).toBe(false)
   })
 })

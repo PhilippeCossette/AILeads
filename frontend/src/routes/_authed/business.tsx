@@ -155,7 +155,7 @@ function BusinessPage() {
 
       <PageSection title={t.business.hours} icon={Clock}>
         <Loaded query={org}>
-          {(data) => <HoursForm key={data.id} org={data} />}
+          {(data) => <HoursForm key={data.id} org={data} draft={draft} />}
         </Loaded>
       </PageSection>
     </div>
@@ -235,11 +235,18 @@ function EmergenciesSwitch({
 }
 
 // Name and opening hours (moved here from Settings).
-function HoursForm({ org }: { org: OrganizationResponse }) {
+function HoursForm({
+  org,
+  draft,
+}: {
+  org: OrganizationResponse
+  draft: BusinessProfileDraft | null
+}) {
   const queryClient = useQueryClient()
   return (
     <OrganizationForm
       initial={org}
+      draftHours={draft?.hours ?? null}
       submitLabel={t.common.save}
       onSubmit={async (input) => {
         const updated = await updateOrganization(input)

@@ -719,6 +719,10 @@ export const fr = {
       'Les suggestions non acceptées ne sont pas enregistrées.',
     suggestedCities: 'Villes suggérées par l’IA',
     suggestionAddAll: 'Tout ajouter',
+    suggestionAcceptAll: 'Tout accepter',
+    suggestedHours: 'Heures trouvées sur votre site',
+    suggestedHoursHint:
+      'Accepter les met dans le formulaire. Cliquez ensuite sur Enregistrer.',
     suggestionAddCity: (city: string) => `Ajouter ${city}`,
     suggestionRemoveCity: (city: string) => `Retirer la suggestion ${city}`,
     suggestedEmergencies: 'Votre site mentionne les appels d’urgence.',
