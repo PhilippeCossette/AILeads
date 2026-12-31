@@ -7,6 +7,7 @@ import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
 import { runInBackground } from '../lib/background.js'
 import { mentionsDanger } from '../lib/safety.js'
 import { localDateTime } from '../lib/time.js'
+import { loadBusinessProfile } from './business.service.js'
 import { analyzeTranscript } from './call-analysis.service.js'
 import { sendLeadSummary } from './lead-summary.service.js'
 import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
@@ -97,10 +98,11 @@ export async function processVoicemail(callSid: string): Promise<void> {
   if (!org?.leadId || !org.transcript) return
   const { leadId, transcript } = org
   const danger = mentionsDanger(transcript)
-  const analysis = await analyzeTranscript(
-    transcript,
-    localDateTime(org.timezone),
-  )
+  const analysis = await analyzeTranscript(transcript, {
+    localNow: localDateTime(org.timezone),
+    timezone: org.timezone,
+    profile: await loadBusinessProfile(db, org.id),
+  })
 
   // The row lock and the due time decide who texts the caller: this, or the
   // first SMS sweep. Never both.

@@ -28,8 +28,14 @@ const leadResponse: LeadResponse = {
   callerName: 'Marie Tremblay',
   address: 'Laval',
   jobDescription: "fuite sous l'évier",
-  callbackTime: 'ce soir',
+  callbackTime: 'jeudi 31 décembre, après 17 h',
+  callbackFrom: '2026-12-31T17:00',
+  callbackUntil: '2026-12-31T23:59',
   urgent: true,
+  urgency: 'today',
+  serviceId: null,
+  serviceName: null,
+  fitIssue: null,
   safetyFlag: false,
   intakeStatus: 'completed',
   status: 'new',
@@ -45,10 +51,23 @@ const leadInput = {
   callerName: 'Marie',
   address: 'Laval',
   jobDescription: 'fuite',
+  callbackFrom: '2027-01-04T08:00',
+  callbackUntil: '2027-01-04T12:00',
   callbackTime: null,
-  urgent: false,
+  urgency: 'this_week' as const,
+  serviceId: null,
 }
-const draft = { ...leadInput, callerPhone: '+15145550001', toCheck: [] }
+const draft = {
+  callerPhone: '+15145550001',
+  callerName: 'Marie',
+  address: 'Laval',
+  jobDescription: 'fuite',
+  callbackTime: 'lundi 4 janvier 2027, entre 8 h et 12 h',
+  callbackFrom: '2027-01-04T08:00',
+  callbackUntil: '2027-01-04T12:00',
+  urgency: 'this_week' as const,
+  toCheck: [],
+}
 
 describe('/api/leads', () => {
   beforeEach(() => {
@@ -180,10 +199,48 @@ describe('/api/leads', () => {
       ['an empty body', LEAD_ID, {}],
       ['a foreign number', LEAD_ID, { callerPhone: '212 555-0001' }],
       ['a non-uuid id', 'not-a-uuid', { status: 'won' }],
+      ['a callback field alone', LEAD_ID, { callbackFrom: '2027-01-04T08:00' }],
+      [
+        'a callback window that ends first',
+        LEAD_ID,
+        {
+          callbackFrom: '2027-01-04T12:00',
+          callbackUntil: '2027-01-04T08:00',
+          callbackTime: null,
+        },
+      ],
+      [
+        'a date that does not exist',
+        LEAD_ID,
+        {
+          callbackFrom: '2027-02-31T08:00',
+          callbackUntil: null,
+          callbackTime: null,
+        },
+      ],
+      ['setting a fit issue', LEAD_ID, { fitIssue: 'outside_area' }],
+      ['a bad urgency', LEAD_ID, { urgency: 'asap' }],
+      ['a non-uuid service', LEAD_ID, { serviceId: 'svc_1' }],
     ])('400 for %s', async (_label, id, body) => {
       const res = await request(app).patch(`/api/leads/${id}`).send(body)
       expect(res.status).toBe(400)
       expect(leads.updateLeadForOrg).not.toHaveBeenCalled()
+    })
+
+    it('can clear the fit flag and send the callback window together', async () => {
+      const window = {
+        callbackFrom: '2027-01-04T08:00',
+        callbackUntil: '2027-01-04T12:00',
+        callbackTime: null,
+      }
+      const res = await request(app)
+        .patch(`/api/leads/${LEAD_ID}`)
+        .send({ fitIssue: null, ...window })
+      expect(res.status).toBe(200)
+      expect(leads.updateLeadForOrg).toHaveBeenCalledWith('org_1', LEAD_ID, {
+        fitIssue: null,
+        ...window,
+      })
     })
 
     it("404 for another organization's lead", async () => {

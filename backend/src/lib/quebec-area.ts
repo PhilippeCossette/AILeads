@@ -11,8 +11,29 @@ function cityKey(name: string): string {
     .replace(/\bste\b/g, 'sainte')
 }
 
-const CITY_KEYS = new Set(QUEBEC_CITIES.map(cityKey))
+// key → official spelling
+const CITIES = new Map(QUEBEC_CITIES.map((name) => [cityKey(name), name]))
 
 export function isQuebecCity(name: string): boolean {
-  return CITY_KEYS.has(cityKey(name))
+  return CITIES.has(cityKey(name))
+}
+
+// « st jerome » → « Saint-Jérôme ». Null when it isn't a Quebec place.
+export function officialCityName(name: string): string | null {
+  return CITIES.get(cityKey(name)) ?? null
+}
+
+// For the city picker: names starting with the search first, then names
+// with a word starting with it. Accents and case don't matter.
+export function searchCities(query: string, limit: number): string[] {
+  const key = cityKey(query)
+  if (!key) return []
+  const starts: string[] = []
+  const words: string[] = []
+  for (const [cityKeyValue, name] of CITIES) {
+    if (cityKeyValue.startsWith(key)) starts.push(name)
+    else if (cityKeyValue.includes(` ${key}`)) words.push(name)
+  }
+  const byName = (a: string, b: string) => a.localeCompare(b, 'fr')
+  return [...starts.sort(byName), ...words.sort(byName)].slice(0, limit)
 }

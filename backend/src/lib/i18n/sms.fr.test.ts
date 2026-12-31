@@ -9,6 +9,9 @@ const lead: SummaryLead = {
   jobDescription: "fuite sous l'évier",
   callbackTime: 'ce soir après 18 h',
   urgent: false,
+  urgency: null,
+  serviceName: null,
+  fitIssue: null,
   safetyFlag: false,
   intakeStatus: 'completed',
 }
@@ -35,6 +38,28 @@ describe('smsFr.leadSummary', () => {
       'Nouvelle demande — URGENT ⚠️ 911 mentionné',
     )
     expect(text).toContain('Message vocal : https://app.test/leads/1')
+  })
+
+  it('shows the urgency level, the service and a fit note', () => {
+    const text = smsFr.leadSummary(
+      {
+        ...lead,
+        urgent: true,
+        urgency: 'today',
+        serviceName: 'Plomberie',
+        fitIssue: 'outside_area',
+      },
+      null,
+    )
+    expect(text.split('\n')[0]).toBe("Nouvelle demande — URGENT (aujourd'hui)")
+    expect(text).toContain('Service : Plomberie')
+    expect(text).toContain('À noter : hors de votre secteur')
+    expect(
+      smsFr.leadSummary({ ...lead, urgency: 'emergency', urgent: true }, null),
+    ).toContain('— URGENCE')
+    expect(
+      smsFr.leadSummary({ ...lead, urgency: 'flexible' }, null),
+    ).not.toContain('—')
   })
 
   it('marks incomplete leads and missing fields', () => {

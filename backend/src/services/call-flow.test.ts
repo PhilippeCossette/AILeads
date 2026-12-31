@@ -39,14 +39,22 @@ const complete: CallAnalysis = {
   address: 'Laval',
   jobDescription: 'fuite sous l’évier',
   callbackTime: 'demain matin',
-  urgent: false,
+  callbackFrom: null,
+  callbackUntil: null,
+  urgency: null,
+  serviceId: null,
+  fitIssue: null,
 }
 const partial: CallAnalysis = {
   callerName: null,
   address: null,
   jobDescription: 'fuite',
   callbackTime: null,
-  urgent: false,
+  callbackFrom: null,
+  callbackUntil: null,
+  urgency: null,
+  serviceId: null,
+  fitIssue: null,
 }
 
 let sid = 0

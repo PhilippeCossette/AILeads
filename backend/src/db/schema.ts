@@ -9,6 +9,7 @@ import {
   check,
   date,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -126,6 +127,9 @@ export const phoneSetupEnum = pgEnum('phone_setup', [
   'business_number',
 ])
 
+// How a service price is counted (null = not said).
+export const priceUnitEnum = pgEnum('price_unit', ['job', 'hour', 'visit'])
+
 // The business. Stripe fields stay null until the billing feature.
 export const organization = pgTable('organization', {
   id: text('id')
@@ -157,6 +161,13 @@ export const organization = pgTable('organization', {
   onboardingCompletedAt: timestamp('onboarding_completed_at', {
     withTimezone: true,
   }).defaultNow(),
+  // --- What the assistant knows about the business (owner-written) ---
+  website: text('website'),
+  trade: text('trade'),
+  description: text('description'),
+  // Official municipality names. Empty = all of Quebec.
+  serviceCities: text('service_cities').array().notNull().default([]),
+  acceptsEmergencies: boolean('accepts_emergencies').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true })
     .defaultNow()
     .notNull(),
@@ -215,6 +226,59 @@ export const businessHours = pgTable(
   ],
 )
 
+// A service the business offers (or says it doesn't). Prices are whole
+// dollars, both or neither; equal = a fixed price.
+export const businessService = pgTable(
+  'business_service',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    sortOrder: smallint('sort_order').notNull(),
+    name: text('name').notNull(),
+    offered: boolean('offered').notNull().default(true),
+    priceMin: integer('price_min'),
+    priceMax: integer('price_max'),
+    priceUnit: priceUnitEnum('price_unit'),
+    note: text('note'),
+  },
+  (table) => [
+    index('business_service_organization_idx').on(
+      table.organizationId,
+      table.sortOrder,
+    ),
+    check(
+      'business_service_price_check',
+      sql`(${table.priceMin} IS NULL) = (${table.priceMax} IS NULL) AND ${table.priceMin} <= ${table.priceMax}`,
+    ),
+  ],
+)
+
+// A question the assistant may answer, with the owner's answer.
+export const businessFaq = pgTable(
+  'business_faq',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    organizationId: text('organization_id')
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    sortOrder: smallint('sort_order').notNull(),
+    question: text('question').notNull(),
+    answer: text('answer').notNull(),
+  },
+  (table) => [
+    index('business_faq_organization_idx').on(
+      table.organizationId,
+      table.sortOrder,
+    ),
+  ],
+)
+
 // Pending SMS code to verify organization.alert_phone. One per organization.
 export const phoneVerification = pgTable('phone_verification', {
   organizationId: text('organization_id')
@@ -258,6 +322,19 @@ export const leadStatusEnum = pgEnum('lead_status', [
   'won',
   'lost',
 ])
+// emergency = danger now; today = can't wait (leak, no heat, lockout);
+// this_week = blocking but stable; flexible = renovations, quotes.
+export const leadUrgencyEnum = pgEnum('lead_urgency', [
+  'emergency',
+  'today',
+  'this_week',
+  'flexible',
+])
+// The job may not be for him; the lead is still kept.
+export const leadFitIssueEnum = pgEnum('lead_fit_issue', [
+  'outside_area',
+  'service_not_offered',
+])
 // phone = missed call or text from a customer. manual = added by the handyman.
 export const leadSourceEnum = pgEnum('lead_source', ['phone', 'manual'])
 export const messageDirectionEnum = pgEnum('message_direction', [
@@ -282,12 +359,22 @@ export const lead = pgTable(
       .notNull()
       .default('in_progress'),
     status: leadStatusEnum('status').notNull().default('new'),
+    // Set from urgency (emergency or today) or the 911 keywords; drives alerts.
     urgent: boolean('urgent').notNull().default(false),
+    urgency: leadUrgencyEnum('urgency'),
     safetyFlag: boolean('safety_flag').notNull().default(false),
     callerName: text('caller_name'),
     address: text('address'),
     jobDescription: text('job_description'),
+    serviceId: text('service_id').references(() => businessService.id, {
+      onDelete: 'set null',
+    }),
+    fitIssue: leadFitIssueEnum('fit_issue'),
+    // Written by code from callback_from/until (« jeudi 1 janvier, après
+    // 17 h »), or a short note when no date was given (« n'importe quand »).
     callbackTime: text('callback_time'),
+    callbackFrom: timestamp('callback_from', { withTimezone: true }),
+    callbackUntil: timestamp('callback_until', { withTimezone: true }),
     aiTurns: smallint('ai_turns').notNull().default(0),
     voicemailRecordingSid: text('voicemail_recording_sid'),
     voicemailDurationSeconds: smallint('voicemail_duration_seconds'),
@@ -328,6 +415,8 @@ export const lead = pgTable(
       table.lastMessageAt,
     ),
     index('lead_first_sms_due_idx').on(table.firstSmsDueAt),
+    // The service delete sets it to null.
+    index('lead_service_idx').on(table.serviceId),
   ],
 )
 

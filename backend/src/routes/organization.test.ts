@@ -18,6 +18,11 @@ const orgResponse: OrganizationResponse = {
   dailyReminder: true,
   phoneSetup: null,
   onboardingCompletedAt: null,
+  trade: null,
+  website: null,
+  description: null,
+  serviceCities: [],
+  acceptsEmergencies: false,
   hours: [{ dayOfWeek: 1, opensAt: '08:00', closesAt: '17:00' }],
 }
 const validInput = {
@@ -171,6 +176,49 @@ describe('/api/organization', () => {
       expect(service.updateOrganization).toHaveBeenCalledWith(membership, {
         phoneSetup: 'business_number',
       })
+    })
+
+    it('saves the business profile, in its official form', async () => {
+      mockLoggedIn()
+      const membership = { id: 'org_1', name: 'R', role: 'owner' as const }
+      service.getMembershipForUser.mockResolvedValue(membership)
+      const res = await request(app)
+        .patch('/api/organization')
+        .send({
+          timezone: 'America/Halifax',
+          trade: ' Plombier ',
+          website: 'plomberie-tremblay.ca',
+          description: '',
+          serviceCities: ['laval', 'st jerome', 'Laval'],
+          acceptsEmergencies: true,
+        })
+      expect(res.status).toBe(200)
+      expect(service.updateOrganization).toHaveBeenCalledWith(membership, {
+        timezone: 'America/Halifax',
+        trade: 'Plombier',
+        website: 'https://plomberie-tremblay.ca/',
+        description: null,
+        serviceCities: ['Laval', 'Saint-Jérôme'],
+        acceptsEmergencies: true,
+      })
+    })
+
+    it.each([
+      ['a time zone outside Canada', { timezone: 'Europe/Paris' }],
+      ['an unknown city', { serviceCities: ['Laval', 'Poudlard'] }],
+      ['a website that is not one', { website: 'pas un site' }],
+      ['an ftp website', { website: 'ftp://exemple.ca' }],
+      ['a trade that is too long', { trade: 'a'.repeat(61) }],
+    ])('400 for %s', async (_label, body) => {
+      mockLoggedIn()
+      service.getMembershipForUser.mockResolvedValue({
+        id: 'org_1',
+        name: 'R',
+        role: 'owner',
+      })
+      const res = await request(app).patch('/api/organization').send(body)
+      expect(res.status).toBe(400)
+      expect(service.updateOrganization).not.toHaveBeenCalled()
     })
 
     it('400 on an unknown phone setup', async () => {

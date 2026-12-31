@@ -1,12 +1,19 @@
 // Pure rules after a voicemail was analysed: what to save on the lead and
 // what to text the caller. No I/O here, so they are unit-tested directly.
 import { z } from 'zod'
+import type { LeadFitIssue, LeadUrgency } from '../contracts/lead.js'
 import { smsFr } from '../lib/i18n/sms.fr.js'
 import type { MissingDetail } from '../lib/i18n/sms.fr.js'
 import type { CallAnalysis } from './call-analysis.service.js'
+import { isUrgent } from './detail-checks.js'
 
 export type CallFields = Record<MissingDetail, string | null> & {
+  callbackFrom: Date | null
+  callbackUntil: Date | null
+  urgency: LeadUrgency | null
   urgent: boolean
+  serviceId: string | null
+  fitIssue: LeadFitIssue | null
   safetyFlag: boolean
 }
 
@@ -35,12 +42,31 @@ export function mergeAnalysis(
   analysis: CallAnalysis | null,
   danger: boolean,
 ): CallFields {
+  // The callback window goes as a whole: label and dates together.
+  const callback =
+    current.callbackTime !== null || !analysis
+      ? {
+          callbackTime: current.callbackTime,
+          callbackFrom: current.callbackFrom,
+          callbackUntil: current.callbackUntil,
+        }
+      : {
+          callbackTime: analysis.callbackTime,
+          callbackFrom: analysis.callbackFrom,
+          callbackUntil: analysis.callbackUntil,
+        }
+  const urgency: LeadUrgency | null = danger
+    ? 'emergency'
+    : (current.urgency ?? analysis?.urgency ?? null)
   return {
     callerName: current.callerName ?? analysis?.callerName ?? null,
     address: current.address ?? analysis?.address ?? null,
     jobDescription: current.jobDescription ?? analysis?.jobDescription ?? null,
-    callbackTime: current.callbackTime ?? analysis?.callbackTime ?? null,
-    urgent: current.urgent || danger || (analysis?.urgent ?? false),
+    ...callback,
+    urgency,
+    urgent: current.urgent || danger || isUrgent(urgency),
+    serviceId: current.serviceId ?? analysis?.serviceId ?? null,
+    fitIssue: current.fitIssue ?? analysis?.fitIssue ?? null,
     safetyFlag: current.safetyFlag || danger,
   }
 }

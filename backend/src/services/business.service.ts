@@ -1,0 +1,152 @@
+// The business's services and answers, and the whole profile the assistant
+// reads. Always the logged-in user's organization.
+import { and, asc, eq, inArray, notInArray } from 'drizzle-orm'
+import type {
+  BusinessFaqsResponse,
+  BusinessServicesResponse,
+  PutBusinessFaqsInput,
+  PutBusinessServicesInput,
+} from '../contracts/business.js'
+import { db } from '../db/index.js'
+import { businessFaq, businessService, organization } from '../db/schema.js'
+import { HttpError } from '../lib/http-error.js'
+import type { BusinessProfile } from './business-profile.js'
+
+type Executor = Pick<typeof db, 'select'>
+
+function selectServices(executor: Executor, orgId: string) {
+  return executor
+    .select({
+      id: businessService.id,
+      name: businessService.name,
+      offered: businessService.offered,
+      priceMin: businessService.priceMin,
+      priceMax: businessService.priceMax,
+      priceUnit: businessService.priceUnit,
+      note: businessService.note,
+    })
+    .from(businessService)
+    .where(eq(businessService.organizationId, orgId))
+    .orderBy(asc(businessService.sortOrder))
+}
+
+function selectFaqs(executor: Executor, orgId: string) {
+  return executor
+    .select({
+      id: businessFaq.id,
+      question: businessFaq.question,
+      answer: businessFaq.answer,
+    })
+    .from(businessFaq)
+    .where(eq(businessFaq.organizationId, orgId))
+    .orderBy(asc(businessFaq.sortOrder))
+}
+
+export async function listServices(
+  orgId: string,
+): Promise<BusinessServicesResponse> {
+  return { services: await selectServices(db, orgId) }
+}
+
+// Rows keep their id, so the leads linked to a service stay linked. A row
+// left out is deleted (its leads keep the job, without the link).
+export async function putServices(
+  orgId: string,
+  input: PutBusinessServicesInput,
+): Promise<BusinessServicesResponse> {
+  return db.transaction(async (tx) => {
+    const sentIds = input.services
+      .map((service) => service.id)
+      .filter((id) => id !== undefined)
+    if (new Set(sentIds).size !== sentIds.length) {
+      throw new HttpError(400, 'Each service can only appear once')
+    }
+    if (sentIds.length > 0) {
+      const owned = await tx
+        .select({ id: businessService.id })
+        .from(businessService)
+        .where(
+          and(
+            eq(businessService.organizationId, orgId),
+            inArray(businessService.id, sentIds),
+          ),
+        )
+      // Another business's id, or one already deleted.
+      if (owned.length !== sentIds.length) {
+        throw new HttpError(400, 'Unknown service')
+      }
+    }
+    await tx
+      .delete(businessService)
+      .where(
+        and(
+          eq(businessService.organizationId, orgId),
+          ...(sentIds.length > 0
+            ? [notInArray(businessService.id, sentIds)]
+            : []),
+        ),
+      )
+    for (const [sortOrder, { id, ...fields }] of input.services.entries()) {
+      if (id) {
+        await tx
+          .update(businessService)
+          .set({ ...fields, sortOrder })
+          .where(
+            and(
+              eq(businessService.id, id),
+              eq(businessService.organizationId, orgId),
+            ),
+          )
+      } else {
+        await tx
+          .insert(businessService)
+          .values({ ...fields, sortOrder, organizationId: orgId })
+      }
+    }
+    return { services: await selectServices(tx, orgId) }
+  })
+}
+
+export async function listFaqs(orgId: string): Promise<BusinessFaqsResponse> {
+  return { faqs: await selectFaqs(db, orgId) }
+}
+
+export async function putFaqs(
+  orgId: string,
+  input: PutBusinessFaqsInput,
+): Promise<BusinessFaqsResponse> {
+  return db.transaction(async (tx) => {
+    await tx.delete(businessFaq).where(eq(businessFaq.organizationId, orgId))
+    if (input.faqs.length > 0) {
+      await tx.insert(businessFaq).values(
+        input.faqs.map((faq, sortOrder) => ({
+          ...faq,
+          sortOrder,
+          organizationId: orgId,
+        })),
+      )
+    }
+    return { faqs: await selectFaqs(tx, orgId) }
+  })
+}
+
+// Everything the assistant reads about the business, for one conversation.
+export async function loadBusinessProfile(
+  executor: Executor,
+  orgId: string,
+): Promise<BusinessProfile> {
+  const [org] = await executor
+    .select({
+      trade: organization.trade,
+      description: organization.description,
+      serviceCities: organization.serviceCities,
+      acceptsEmergencies: organization.acceptsEmergencies,
+    })
+    .from(organization)
+    .where(eq(organization.id, orgId))
+  if (!org) throw new HttpError(404, 'No organization')
+  // One after the other: a transaction runs one query at a time.
+  const services = await selectServices(executor, orgId)
+  const faqs = await selectFaqs(executor, orgId)
+  return { ...org, services, faqs }
+}

@@ -2,27 +2,47 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
+import { leadUrgencies } from '../contracts/lead.js'
+import type { LeadFitIssue, LeadUrgency } from '../contracts/lead.js'
 import { env } from '../lib/env.js'
 import {
+  fitIssueFor,
+  profileBlock,
+  serviceIdForRef,
+  serviceMatches,
+} from './business-profile.js'
+import type { BusinessProfile } from './business-profile.js'
+import {
   DETAIL_RULES,
+  URGENCY_RULES,
+  callbackColumns,
   dateContext,
   isAreaKnown,
   isCallbackPossible,
 } from './detail-checks.js'
+import type { CallbackColumns } from './detail-checks.js'
 
 const analysisSchema = z.object({
   callerName: z.string().nullable(),
   address: z.string().nullable(),
   city: z.string().nullable(),
   jobDescription: z.string().nullable(),
-  callbackTime: z.string().nullable(),
+  callbackFrom: z.string().nullable(),
   callbackUntil: z.string().nullable(),
-  urgent: z.boolean(),
+  callbackNote: z.string().nullable(),
+  urgency: z.enum(leadUrgencies).nullable(),
+  serviceRef: z.string().nullable(),
+  serviceMatch: z.enum(serviceMatches),
 })
-export type CallAnalysis = Omit<
-  z.infer<typeof analysisSchema>,
-  'city' | 'callbackUntil'
->
+
+export type CallAnalysis = CallbackColumns & {
+  callerName: string | null
+  address: string | null
+  jobDescription: string | null
+  urgency: LeadUrgency | null
+  serviceId: string | null
+  fitIssue: LeadFitIssue | null
+}
 
 const SYSTEM_PROMPT = `You read the automatic transcript of a voicemail left for a small trades business in Quebec (handyman, plumber, electrician...) and extract the job request.
 
@@ -33,10 +53,13 @@ Rules:
 - Only use what was said. Use null for anything not said. Never invent a detail.
 - Write short values in French, in the caller's words.
 - callerName: the caller's own name, never the name of the person or business they are calling.
-- jobDescription: what the work is, with the useful details (what, where in the house, since when). Null if they only ask to be called back.
-- urgent: true for active water leaks, flooding, no heat in cold weather, no electricity, lockouts, or if the caller says it is urgent.
+- jobDescription: what the work is, with the useful details (what, where in the house, since when), using the trade's usual words. Null if they only ask to be called back.
+- The business profile tells you the trade, its services and the places it serves: use it to understand words the machine misheard. It never adds facts the caller didn't say.
+- "serviceRef": the ref (s1, s2…) of the profile service the job matches, or null. "serviceMatch": "offered" if it matches an offered service, "not_offered" if it matches a service marked NOT offered or is clearly outside the trade, otherwise "unclear" (also when the profile lists no services).
 
-${DETAIL_RULES}`
+${DETAIL_RULES}
+
+${URGENCY_RULES}`
 
 let client: Anthropic | null = null
 function anthropic(): Anthropic {
@@ -48,8 +71,9 @@ function anthropic(): Anthropic {
 // asked for it. Returns null when the model can't be used.
 export async function analyzeTranscript(
   transcript: string,
-  localNow: string,
+  business: { localNow: string; timezone: string; profile: BusinessProfile },
 ): Promise<CallAnalysis | null> {
+  const { localNow, timezone, profile } = business
   try {
     const response = await anthropic().messages.parse({
       model: env.ANTHROPIC_MODEL,
@@ -58,7 +82,7 @@ export async function analyzeTranscript(
       messages: [
         {
           role: 'user',
-          content: `${dateContext(localNow)}\n\n<transcript>\n${transcript}\n</transcript>`,
+          content: `${dateContext(localNow)}\n\n${profileBlock(profile)}\n\n<transcript>\n${transcript}\n</transcript>`,
         },
       ],
       output_config: {
@@ -70,15 +94,25 @@ export async function analyzeTranscript(
       console.warn('Call analysis returned nothing', response.stop_reason)
       return null
     }
-    const { city, callbackUntil, ...result } = response.parsed_output
+    const result = response.parsed_output
+    const callback: CallbackColumns = isCallbackPossible(
+      result.callbackUntil,
+      localNow,
+    )
+      ? callbackColumns(result, timezone, localNow)
+      : { callbackFrom: null, callbackUntil: null, callbackTime: null }
     return {
-      ...result,
+      ...callback,
       callerName: result.callerName?.trim() || null,
-      address: isAreaKnown(city) ? result.address?.trim() || null : null,
+      address: isAreaKnown(result.city) ? result.address?.trim() || null : null,
       jobDescription: result.jobDescription?.trim() || null,
-      callbackTime: isCallbackPossible(callbackUntil, localNow)
-        ? result.callbackTime?.trim() || null
-        : null,
+      urgency: result.urgency,
+      serviceId: serviceIdForRef(profile.services, result.serviceRef),
+      fitIssue: fitIssueFor({
+        city: result.city,
+        serviceCities: profile.serviceCities,
+        serviceMatch: result.serviceMatch,
+      }),
     }
   } catch (err) {
     console.error('Call analysis failed', err)

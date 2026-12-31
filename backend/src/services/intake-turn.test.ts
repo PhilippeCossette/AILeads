@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { smsFr } from '../lib/i18n/sms.fr.js'
+import type { ProfileService } from './business-profile.js'
 import type { IntakeTurn } from './intake-ai.service.js'
 import { MAX_AI_TURNS, planTurn } from './intake-turn.js'
-import type { LeadFields } from './intake-turn.js'
+import type { LeadFields, TurnInput } from './intake-turn.js'
 
 const business = { businessName: 'Rénovations Tremblay' }
 
@@ -11,7 +12,12 @@ const empty: LeadFields = {
   address: null,
   jobDescription: null,
   callbackTime: null,
+  callbackFrom: null,
+  callbackUntil: null,
+  urgency: null,
   urgent: false,
+  serviceId: null,
+  fitIssue: null,
   safetyFlag: false,
   aiTurns: 0,
 }
@@ -22,18 +28,33 @@ const aiTurn: IntakeTurn = {
   address: null,
   city: null,
   jobDescription: 'fuite',
-  callbackTime: null,
+  callbackFrom: null,
   callbackUntil: null,
-  urgent: false,
+  callbackNote: null,
+  urgency: null,
+  serviceRef: null,
+  serviceMatch: 'unclear',
   complete: false,
 }
 
-const base = {
+const heater: ProfileService = {
+  id: 'svc_heater',
+  name: 'Chauffe-eau',
+  offered: true,
+  priceMin: 150,
+  priceMax: 250,
+  priceUnit: 'job',
+  note: null,
+}
+
+const base: TurnInput = {
   businessName: business.businessName,
+  profile: { serviceCities: [], services: [heater] },
   current: empty,
   turn: aiTurn,
   danger: false,
   textedIn: false,
+  timezone: 'America/Toronto',
   localNow: '2026-12-29T14:05',
   alreadySent: [],
 }
@@ -51,9 +72,14 @@ describe('planTurn', () => {
   })
 
   it('starts with the 911 warning and flags the lead when danger was mentioned, even if the AI says not urgent', () => {
-    const out = planTurn({ ...base, danger: true })
+    const out = planTurn({
+      ...base,
+      danger: true,
+      turn: { ...aiTurn, urgency: 'flexible' },
+    })
     expect(out.body.startsWith(smsFr.emergencyPrefix)).toBe(true)
     expect(out.fields.urgent).toBe(true)
+    expect(out.fields.urgency).toBe('emergency')
     expect(out.fields.safetyFlag).toBe(true)
   })
 
@@ -68,12 +94,41 @@ describe('planTurn', () => {
   it('never clears a field the AI returns as null', () => {
     const out = planTurn({
       ...base,
-      current: { ...empty, address: 'Laval', urgent: true, safetyFlag: true },
-      turn: { ...aiTurn, address: null, urgent: false },
+      current: {
+        ...empty,
+        address: 'Laval',
+        urgency: 'today',
+        urgent: true,
+        safetyFlag: true,
+        serviceId: 'svc_heater',
+      },
+      turn: { ...aiTurn, address: null, urgency: null, serviceRef: null },
     })
     expect(out.fields.address).toBe('Laval')
+    expect(out.fields.urgency).toBe('today')
     expect(out.fields.urgent).toBe(true)
     expect(out.fields.safetyFlag).toBe(true)
+    expect(out.fields.serviceId).toBe('svc_heater')
+  })
+
+  it('makes the lead urgent for today and emergency only', () => {
+    for (const [urgency, urgent] of [
+      ['emergency', true],
+      ['today', true],
+      ['this_week', false],
+      ['flexible', false],
+    ] as const) {
+      const out = planTurn({ ...base, turn: { ...aiTurn, urgency } })
+      expect(out.fields.urgent, urgency).toBe(urgent)
+    }
+  })
+
+  it('links the service from its ref', () => {
+    const out = planTurn({
+      ...base,
+      turn: { ...aiTurn, serviceRef: 's1', serviceMatch: 'offered' },
+    })
+    expect(out.fields.serviceId).toBe('svc_heater')
   })
 
   it('sends the fixed closing message when the AI says complete', () => {
@@ -100,6 +155,59 @@ describe('planTurn', () => {
   it('adds the automated-assistant notice for a caller who texted first', () => {
     const out = planTurn({ ...base, textedIn: true })
     expect(out.body).toBe(`${smsFr.aiNotice(business)}\n${aiTurn.reply}`)
+  })
+
+  describe('prices', () => {
+    it('lets his own price through', () => {
+      const reply =
+        'C’est entre 150 $ et 250 $, à confirmer par le propriétaire.'
+      expect(planTurn({ ...base, turn: { ...aiTurn, reply } }).body).toBe(reply)
+    })
+    it('never sends a price he did not enter', () => {
+      const out = planTurn({
+        ...base,
+        turn: { ...aiTurn, reply: 'Ça coûte environ 400 $.' },
+      })
+      expect(out.body).toBe(smsFr.priceLater(business))
+    })
+  })
+
+  describe('fit', () => {
+    const laval = { serviceCities: ['Laval'], services: [heater] }
+
+    it('flags a city outside his area and tells the caller once', () => {
+      const turn = { ...aiTurn, address: 'Longueuil', city: 'Longueuil' }
+      const out = planTurn({ ...base, profile: laval, turn })
+      expect(out.fields.fitIssue).toBe('outside_area')
+      expect(out.body).toBe(`${smsFr.fitNotice(business)}\n${aiTurn.reply}`)
+      // Already said: only the reply.
+      const again = planTurn({
+        ...base,
+        profile: laval,
+        turn,
+        current: { ...empty, fitIssue: 'outside_area' },
+      })
+      expect(again.body).toBe(aiTurn.reply)
+    })
+
+    it('flags a service he does not offer, and keeps collecting', () => {
+      const out = planTurn({
+        ...base,
+        turn: { ...aiTurn, serviceMatch: 'not_offered' },
+      })
+      expect(out.fields.fitIssue).toBe('service_not_offered')
+      expect(out.closing).toBe(false)
+    })
+
+    it('clears the flag when the caller corrects the city', () => {
+      const out = planTurn({
+        ...base,
+        profile: laval,
+        current: { ...empty, fitIssue: 'outside_area' },
+        turn: { ...aiTurn, address: 'Laval', city: 'Laval' },
+      })
+      expect(out.fields.fitIssue).toBeNull()
+    })
   })
 
   describe('area check', () => {
@@ -135,10 +243,40 @@ describe('planTurn', () => {
     })
   })
 
-  describe('callback time check', () => {
+  describe('callback time', () => {
+    const tomorrowMorning = {
+      ...aiTurn,
+      callbackFrom: '2026-12-30T08:00',
+      callbackUntil: '2026-12-30T12:00',
+      complete: true,
+    }
+
+    it('saves a date written by code, and the instants', () => {
+      const out = planTurn({ ...base, turn: tomorrowMorning })
+      expect(out.closing).toBe(true)
+      expect(out.fields.callbackTime).toBe(
+        'mercredi 30 décembre, entre 8 h et 12 h',
+      )
+      expect(out.fields.callbackFrom?.toISOString()).toBe(
+        '2026-12-30T13:00:00.000Z',
+      )
+      expect(out.fields.callbackUntil?.toISOString()).toBe(
+        '2026-12-30T17:00:00.000Z',
+      )
+    })
+
+    it('keeps a note when the caller gave no date', () => {
+      const out = planTurn({
+        ...base,
+        turn: { ...aiTurn, callbackNote: "n'importe quand" },
+      })
+      expect(out.fields.callbackTime).toBe("n'importe quand")
+      expect(out.fields.callbackFrom).toBeNull()
+    })
+
     const past = {
       ...aiTurn,
-      callbackTime: "aujourd'hui à 10 h",
+      callbackFrom: '2026-12-29T10:00',
       callbackUntil: '2026-12-29T10:00',
       complete: true,
     }
@@ -149,11 +287,15 @@ describe('planTurn', () => {
       expect(out.closing).toBe(false)
       expect(out.fields.callbackTime).toBeNull()
     })
-    it('accepts a coming time, or no limit', () => {
-      for (const callbackUntil of ['2026-12-30T12:00', null]) {
-        const out = planTurn({ ...base, turn: { ...past, callbackUntil } })
-        expect(out.closing).toBe(true)
-      }
+    it('accepts no limit', () => {
+      const out = planTurn({
+        ...base,
+        turn: { ...past, callbackUntil: null },
+      })
+      expect(out.closing).toBe(true)
+      expect(out.fields.callbackTime).toBe(
+        'à partir du mardi 29 décembre, 10 h',
+      )
     })
     it('never asks on the last turn', () => {
       const out = planTurn({
@@ -162,7 +304,7 @@ describe('planTurn', () => {
         current: { ...empty, aiTurns: MAX_AI_TURNS - 1 },
       })
       expect(out.closing).toBe(true)
-      expect(out.fields.callbackTime).toBe(past.callbackTime)
+      expect(out.fields.callbackTime).toBe('mardi 29 décembre, à 10 h')
     })
   })
 })
