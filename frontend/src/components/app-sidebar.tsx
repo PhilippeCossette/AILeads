@@ -92,7 +92,7 @@ export function AppSidebar({ me, onSignOut }: Props) {
                     asChild
                     size="lg"
                     isActive={isActive(pathname, to)}
-                    className="data-[active=true]:text-primary h-10 font-medium"
+                    className="text-sidebar-foreground hover:text-sidebar-foreground data-[active=true]:text-primary h-10 font-medium"
                   >
                     <Link to={to} onClick={close} className="no-underline">
                       <Icon />

@@ -96,7 +96,7 @@ function Leads({
 
   return (
     <section className="flex flex-col gap-4" aria-labelledby="leads-title">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
         <h2 id="leads-title" className="text-xl font-semibold tracking-tight">
           {t.leads.title}
         </h2>
@@ -114,7 +114,7 @@ function Leads({
             void navigate({ search: (prev) => ({ ...prev, status }) })
           }
         />
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <LeadSearch value={searchText} onChange={setSearchText} />
           <LeadViewToggle value={view} onChange={setView} />
         </div>

@@ -468,7 +468,7 @@ export const fr = {
     open: 'Voir la demande',
     emptyAllTitle: 'Votre premier appel récupéré arrive bientôt',
     searchLabel: 'Rechercher une demande',
-    searchPlaceholder: 'Rechercher un nom ou un numéro',
+    searchPlaceholder: 'Nom ou numéro',
     loadError: 'Impossible de charger vos demandes.',
     retry: 'Réessayer',
     emptyAll:

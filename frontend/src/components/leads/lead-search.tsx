@@ -13,7 +13,7 @@ type Props = {
 export function LeadSearch({ value, onChange }: Props) {
   const id = useId()
   return (
-    <div className="relative w-full sm:max-w-xs">
+    <div className="relative w-full min-w-0 sm:w-72">
       <Label htmlFor={id} className="sr-only">
         {t.leads.searchLabel}
       </Label>

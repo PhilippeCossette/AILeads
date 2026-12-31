@@ -161,6 +161,14 @@ body {
   }
 }
 
+/* Sideways scrolling on phones without a visible bar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 code {
   font-size: 0.9em;
   border: 1px solid var(--border);

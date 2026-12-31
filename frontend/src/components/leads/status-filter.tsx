@@ -36,7 +36,7 @@ export function StatusFilter({ value, counts, onChange }: Props) {
     <div
       role="radiogroup"
       aria-label={t.leads.filterLabel}
-      className="bg-muted/70 -mx-1 flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:mx-0"
+      className="bg-muted/70 scrollbar-none flex w-fit max-w-full shrink-0 gap-1 overflow-x-auto rounded-xl p-1"
     >
       {options.map((option) => {
         const active = option.status === value
