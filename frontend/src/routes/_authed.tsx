@@ -6,13 +6,23 @@ import {
   useLocation,
   useNavigate,
 } from '@tanstack/react-router'
+import type { MeResponse } from 'backend/src/contracts/me'
 import { AddLeadButton } from '#/components/add-lead-button'
-import { AppHeader } from '#/components/app-header'
+import { AppSidebar } from '#/components/app-sidebar'
+import { BrandLogo } from '#/components/brand-logo'
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from '#/components/ui/sidebar'
+import { TooltipProvider } from '#/components/ui/tooltip'
 import { isUnauthorized } from '#/lib/api'
 import { authClient } from '#/lib/auth-client'
 import { meQuery } from '#/lib/queries'
+import { cn } from '#/lib/utils'
 
-// Guard for every logged-in page: no session → /auth; no business yet → /onboarding.
+// Guard for every logged-in page: no session → /auth; setup wizard not
+// finished → /onboarding.
 export const Route = createFileRoute('/_authed')({
   ssr: false, // the session cookie is only visible from the browser
   beforeLoad: async ({ context, location }) => {
@@ -28,16 +38,14 @@ export const Route = createFileRoute('/_authed')({
         }
         throw err
       })
-    if (!me.organization && location.pathname !== '/onboarding') {
+    const inWizard = location.pathname.startsWith('/onboarding')
+    if (!me.organization?.onboardingCompleted && !inWizard) {
       throw redirect({ to: '/onboarding' })
     }
     return { me }
   },
   component: AuthedLayout,
 })
-
-// Pages where the « + » button would be in the way.
-const WITHOUT_ADD_BUTTON = ['/onboarding', '/leads/new']
 
 function AuthedLayout() {
   const { pathname } = useLocation()
@@ -51,16 +59,46 @@ function AuthedLayout() {
     await navigate({ to: '/auth', search: { mode: 'login' } })
   }
 
-  const showAddButton =
-    Boolean(me?.organization) && !WITHOUT_ADD_BUTTON.includes(pathname)
+  // The wizard has its own full-screen layout.
+  if (pathname.startsWith('/onboarding') || !me) return <Outlet />
 
   return (
-    <div className="min-h-svh">
-      <AppHeader me={me} onSignOut={() => void signOut()} />
-      <main className="mx-auto w-full max-w-3xl p-4 pb-28 sm:p-8 sm:pb-28">
-        <Outlet />
-      </main>
-      {showAddButton && <AddLeadButton />}
-    </div>
+    <AppShell me={me} pathname={pathname} onSignOut={() => void signOut()} />
+  )
+}
+
+function AppShell({
+  me,
+  pathname,
+  onSignOut,
+}: {
+  me: MeResponse
+  pathname: string
+  onSignOut: () => void
+}) {
+  // The dashboard table uses the full width; forms and details read better narrow.
+  const wide = pathname === '/'
+  return (
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar me={me} onSignOut={onSignOut} />
+        <SidebarInset className="bg-background min-w-0">
+          {/* Phones: a slim bar to open the menu. */}
+          <header className="bg-background/85 sticky top-0 z-30 flex h-14 items-center gap-3 border-b px-4 backdrop-blur md:hidden">
+            <SidebarTrigger className="-ml-1 size-9" />
+            <BrandLogo />
+          </header>
+          <div
+            className={cn(
+              'mx-auto w-full p-4 pb-28 sm:p-8 md:pb-12',
+              wide ? 'max-w-6xl' : 'max-w-3xl',
+            )}
+          >
+            <Outlet />
+          </div>
+        </SidebarInset>
+        {pathname !== '/leads/new' && <AddLeadButton />}
+      </SidebarProvider>
+    </TooltipProvider>
   )
 }

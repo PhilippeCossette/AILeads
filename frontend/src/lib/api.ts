@@ -89,6 +89,12 @@ export const updateOrganization = (input: UpdateOrganizationInput) =>
     body: input,
   })
 
+// End of the setup wizard.
+export const completeOnboarding = () =>
+  request<OrganizationResponse>('/organization/onboarding/complete', {
+    method: 'POST',
+  })
+
 export const getPhoneNumber = () =>
   request<PhoneNumberResponse>('/phone-number')
 

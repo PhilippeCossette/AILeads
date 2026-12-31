@@ -25,10 +25,11 @@ Status: in progress on `feat/ui-onboarding-dashboard` (started 2026-12-30).
 
 ## Checklist
 
-1. [ ] Schema + `db:generate` (ask before `db:migrate`)
-2. [ ] Contracts, service, routes, tests
-3. [ ] shadcn components + motion, theme, shell
-4. [ ] Onboarding routes and guard
-5. [ ] Phone choice in Settings, `/phone` by mode
-6. [ ] Dashboard + lead status
-7. [ ] `pnpm typecheck && pnpm lint && pnpm test`, check in the browser at 375px and desktop
+1. [x] Schema + `db:generate`, `db:migrate` on dev (approved 2026-12-30)
+2. [x] Contracts, service, routes, tests
+3. [x] shadcn components + motion, theme, shell
+4. [x] Onboarding routes and guard
+5. [x] Phone choice in Settings, `/phone` by mode
+6. [x] Dashboard + lead status
+7. [x] `pnpm typecheck && pnpm lint && pnpm test`, frontend build
+8. [ ] Check in the browser at 375px and desktop (not done: Chrome extension wasn't connected)

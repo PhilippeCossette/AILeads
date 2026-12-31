@@ -3,6 +3,7 @@ import {
   API_URL,
   ApiError,
   callToRecordGreeting,
+  completeOnboarding,
   createLead,
   createOrganization,
   deleteLead,
@@ -69,6 +70,15 @@ describe('api', () => {
     const fetchMock = mockFetch(Response.json(org))
     await updateOrganization({ name: 'Nouveau' })
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PATCH')
+  })
+
+  it('completeOnboarding: POST without a body', async () => {
+    const fetchMock = mockFetch(Response.json(org))
+    await completeOnboarding()
+    const [input, init] = fetchMock.mock.calls[0] ?? []
+    expect(String(input)).toBe(`${API_URL}/organization/onboarding/complete`)
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeUndefined()
   })
 
   it('requestAlertPhoneCode: handles 204 No Content', async () => {

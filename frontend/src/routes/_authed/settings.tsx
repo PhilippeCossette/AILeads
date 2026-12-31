@@ -1,6 +1,7 @@
 import { useEffect, useId } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import type { PhoneSetup } from 'backend/src/contracts/organization'
 import { toast } from 'sonner'
 import { ChangeEmailForm } from '#/components/account/change-email-form'
 import { ChangePasswordForm } from '#/components/account/change-password-form'
@@ -9,6 +10,7 @@ import { NameForm } from '#/components/account/name-form'
 import { FormAlert } from '#/components/form/form-alert'
 import { OrganizationForm } from '#/components/organization/organization-form'
 import { PageSection } from '#/components/page-section'
+import { PhoneSetupChoice } from '#/components/phone/phone-setup-choice'
 import { Label } from '#/components/ui/label'
 import { Separator } from '#/components/ui/separator'
 import { Switch } from '#/components/ui/switch'
@@ -57,7 +59,9 @@ function SettingsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t.settings.title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+        {t.settings.title}
+      </h1>
 
       <PageSection title={t.settings.account}>
         {me.isPending ? (
@@ -77,6 +81,13 @@ function SettingsPage() {
 
       <PageSection title={t.settings.business}>
         <BusinessSettings />
+      </PageSection>
+
+      <PageSection
+        title={t.phoneSetup.sectionTitle}
+        description={t.phoneSetup.sectionDescription}
+      >
+        <PhoneSetupSettings />
       </PageSection>
 
       <PageSection
@@ -125,6 +136,33 @@ function DailyReminderSwitch() {
       />
       <Label htmlFor={id}>{t.settings.reminderLabel}</Label>
     </div>
+  )
+}
+
+// Saved on pick; the cards show the choice right away.
+function PhoneSetupSettings() {
+  const queryClient = useQueryClient()
+  const org = useQuery(organizationQuery)
+  const mutation = useMutation({
+    mutationFn: (phoneSetup: PhoneSetup) => updateOrganization({ phoneSetup }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(organizationQuery.queryKey, updated)
+      toast.success(t.phoneSetup.saved)
+    },
+    onError: () => toast.error(t.phoneSetup.error),
+  })
+
+  if (org.isPending) return <p className="text-sm">{t.common.loading}</p>
+  if (org.isError) return <FormAlert>{t.common.serverError}</FormAlert>
+
+  return (
+    <PhoneSetupChoice
+      value={mutation.isPending ? mutation.variables : org.data.phoneSetup}
+      disabled={mutation.isPending}
+      onChange={(next) => {
+        if (next !== org.data.phoneSetup) mutation.mutate(next)
+      }}
+    />
   )
 }
 

@@ -9,7 +9,7 @@ import {
 } from '#/components/ui/dropdown-menu'
 import { t } from '#/lib/i18n'
 
-// Floating « + » on every logged-in page.
+// Floating « + » on phones. Wide screens have the button in the sidebar.
 export function AddLeadButton() {
   return (
     <DropdownMenu>
@@ -17,7 +17,7 @@ export function AddLeadButton() {
         <Button
           size="icon"
           aria-label={t.leadForm.add}
-          className="fixed right-5 bottom-5 z-40 size-14 rounded-full shadow-lg sm:right-8 sm:bottom-8"
+          className="shadow-primary/30 fixed right-5 bottom-5 z-40 size-14 rounded-full shadow-lg md:hidden"
         >
           <Plus className="size-7" />
         </Button>

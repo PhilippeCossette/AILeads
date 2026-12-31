@@ -2,11 +2,11 @@ import type {
   LeadStatus,
   LeadSummaryResponse,
 } from 'backend/src/contracts/lead'
-import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { motion, useReducedMotion } from 'motion/react'
 import { t } from '#/lib/i18n'
-import { LEAD_STATUSES, isLeadStatus } from '#/lib/leads'
-
-const ALL = 'all'
+import { LEAD_STATUSES } from '#/lib/leads'
+import { cn } from '#/lib/utils'
+import { StatusDot } from './lead-status-menu'
 
 type Props = {
   value: LeadStatus | undefined
@@ -15,27 +15,74 @@ type Props = {
   onChange: (status: LeadStatus | undefined) => void
 }
 
+// Segmented pills with counts. The highlight slides to the chosen one.
 export function StatusFilter({ value, counts, onChange }: Props) {
+  const reduceMotion = useReducedMotion()
   const total = counts
     ? LEAD_STATUSES.reduce((sum, status) => sum + counts[status], 0)
     : undefined
-  const label = (text: string, count: number | undefined) =>
-    count === undefined ? text : `${text} (${count})`
+  const options = [
+    { key: 'all', status: undefined, label: t.leads.all, count: total },
+    ...LEAD_STATUSES.map((status) => ({
+      key: status,
+      status,
+      label: t.leads.statusPlural[status],
+      count: counts?.[status],
+    })),
+  ]
 
   return (
-    <Tabs
-      value={value ?? ALL}
-      onValueChange={(next) => onChange(isLeadStatus(next) ? next : undefined)}
+    // Scrolls sideways on small phones instead of squeezing the labels.
+    <div
+      role="radiogroup"
+      aria-label={t.leads.filterLabel}
+      className="bg-muted/70 -mx-1 flex max-w-full gap-1 overflow-x-auto rounded-xl p-1 sm:mx-0"
     >
-      {/* Scrolls sideways on small phones instead of squeezing the labels. */}
-      <TabsList className="w-full justify-start overflow-x-auto">
-        <TabsTrigger value={ALL}>{label(t.leads.all, total)}</TabsTrigger>
-        {LEAD_STATUSES.map((status) => (
-          <TabsTrigger key={status} value={status}>
-            {label(t.leads.statusPlural[status], counts?.[status])}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+      {options.map((option) => {
+        const active = option.status === value
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.status)}
+            className={cn(
+              'focus-visible:ring-ring relative flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none',
+              active
+                ? 'text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId="status-filter-active"
+                aria-hidden="true"
+                className="bg-card absolute inset-0 rounded-lg shadow-sm ring-1 ring-black/5"
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : { type: 'spring', stiffness: 500, damping: 38 }
+                }
+              />
+            )}
+            <span className="relative flex items-center gap-2">
+              {option.status && <StatusDot status={option.status} />}
+              {option.label}
+              {option.count !== undefined && (
+                <span
+                  className={cn(
+                    'rounded-md px-1.5 text-xs tabular-nums',
+                    active ? 'bg-muted' : 'bg-background/60',
+                  )}
+                >
+                  {option.count}
+                </span>
+              )}
+            </span>
+          </button>
+        )
+      })}
+    </div>
   )
 }

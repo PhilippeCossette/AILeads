@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { StepActions } from '#/components/onboarding/step-layout'
 import type {
   CreateOrganizationInput,
   OrganizationResponse,
@@ -25,12 +27,19 @@ type Props = {
   initial: OrganizationResponse | null
   submitLabel: string
   onSubmit: (input: CreateOrganizationInput) => Promise<void>
+  // Onboarding: a Back button, shown before Continue in a footer row.
+  secondaryAction?: ReactNode
 }
 
 const DAY_INDEXES = [0, 1, 2, 3, 4, 5, 6] as const
 
 // Business name + one opening range per day. Used by onboarding and settings.
-export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
+export function OrganizationForm({
+  initial,
+  submitLabel,
+  onSubmit,
+  secondaryAction,
+}: Props) {
   const [error, setError] = useState<string | null>(null)
 
   const form = useAppForm({
@@ -74,7 +83,7 @@ export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
               {(openField) => {
                 const dayName = t.organization.days[i + 1]
                 return (
-                  <div className="flex flex-col gap-3 rounded-md border p-3 sm:flex-row sm:items-start">
+                  <div className="bg-card flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start">
                     <div className="flex items-center justify-between gap-3 sm:w-44 sm:pt-7">
                       <span className="text-sm font-medium">{dayName}</span>
                       <label className="flex items-center gap-2 text-sm">
@@ -119,9 +128,27 @@ export function OrganizationForm({ initial, submitLabel, onSubmit }: Props) {
       </FieldSet>
 
       {error && <FormAlert>{error}</FormAlert>}
-      <form.AppForm>
-        <form.SubmitButton label={submitLabel} pendingLabel={t.common.saving} />
-      </form.AppForm>
+      {secondaryAction ? (
+        <StepActions>
+          {secondaryAction}
+          <form.AppForm>
+            <form.SubmitButton
+              label={submitLabel}
+              pendingLabel={t.common.saving}
+              size="lg"
+              className="h-11 w-full sm:w-auto"
+            />
+          </form.AppForm>
+        </StepActions>
+      ) : (
+        <form.AppForm>
+          <form.SubmitButton
+            label={submitLabel}
+            pendingLabel={t.common.saving}
+            className="self-start"
+          />
+        </form.AppForm>
+      )}
     </form>
   )
 }

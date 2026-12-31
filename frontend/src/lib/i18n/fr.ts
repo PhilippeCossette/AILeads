@@ -106,10 +106,133 @@ export const fr = {
     goToLogin: 'Se connecter',
   },
   onboarding: {
-    title: 'Votre entreprise',
-    subtitle:
-      'Dernière étape : parlez-nous de votre entreprise. Vous pourrez modifier ces informations plus tard.',
-    submit: 'Terminer',
+    title: 'Configuration',
+    stepOf: (step: number, total: number) => `Étape ${step} sur ${total}`,
+    steps: {
+      business: 'Entreprise',
+      phone: 'Numéro',
+      connect: 'Activation',
+    },
+    back: 'Retour',
+    continue: 'Continuer',
+    welcome: {
+      kicker: 'Bienvenue',
+      title: (firstName: string) => `Bienvenue, ${firstName} !`,
+      lead: 'Ne perdez plus un contrat parce que vous étiez sur un chantier.',
+      points: [
+        {
+          title: 'Chaque appel manqué reçoit une réponse',
+          body: 'Votre assistant prend le message vocal et texte le client en quelques secondes.',
+        },
+        {
+          title: 'Les détails sont notés pour vous',
+          body: 'Nom, secteur, travaux et meilleur moment pour rappeler.',
+        },
+        {
+          title: 'Un résumé clair sur votre cellulaire',
+          body: 'Vous rappelez quand ça vous convient, avec toute l’information.',
+        },
+      ],
+      cta: 'Commencer',
+      duration: 'Environ 3 minutes',
+    },
+    business: {
+      title: 'Parlez-nous de votre entreprise',
+      subtitle:
+        'Vos clients verront ce nom. Les heures nous aident à adapter le message.',
+    },
+    phone: {
+      title: 'Quel numéro vos clients appellent-ils ?',
+      subtitle:
+        'Choisissez ce qui vous convient. Vous pourrez changer d’option plus tard dans les paramètres.',
+    },
+    connect: {
+      title: 'Activez votre assistant',
+      subtitle: 'Trois petites étapes et vos appels manqués sont couverts.',
+      numberStep: 'Obtenez votre numéro',
+      numberStepHint:
+        'Choisissez l’indicatif de votre région. Le numéro est inclus dans votre abonnement.',
+      alertStep: 'Confirmez votre cellulaire',
+      alertStepHint:
+        'C’est là que nous texterons le résumé de chaque nouvelle demande.',
+      forwardStep: 'Activez le renvoi des appels manqués',
+      businessStep: 'Faites connaître votre nouveau numéro',
+      businessIntro: 'Mettez ce numéro partout où vos clients vous trouvent :',
+      businessPlaces: [
+        'Lettrage du camion',
+        'Cartes d’affaires',
+        'Fiche Google et site Web',
+        'Facebook et Marketplace',
+      ],
+      businessNow:
+        'Pour l’instant, les appels à ce numéro vont directement à votre assistant : votre cellulaire ne sonne pas.',
+      done: 'Fait',
+      finish: 'Terminer la configuration',
+      finishing: 'Un instant…',
+      later: 'Terminer plus tard',
+      laterHint: 'Vous pourrez finir ces étapes dans « Mon numéro ».',
+    },
+    done: {
+      title: 'Tout est prêt !',
+      subtitle:
+        'Votre assistant est en poste. Voici ce qui se passe maintenant :',
+      next: [
+        'Un client appelle et vous ne pouvez pas répondre.',
+        'Votre assistant prend son message et le texte au besoin.',
+        'Vous recevez le résumé par texto et la demande apparaît dans votre tableau de bord.',
+      ],
+      testTip:
+        'Pour tester : appelez votre numéro d’un autre téléphone et laissez un message.',
+      cta: 'Aller à mon tableau de bord',
+      incomplete:
+        'Il reste des étapes à faire dans « Mon numéro » pour recevoir vos premières demandes.',
+    },
+    error: 'Impossible d’enregistrer. Veuillez réessayer.',
+  },
+  phoneSetup: {
+    sectionTitle: 'Configuration téléphonique',
+    sectionDescription:
+      'Choisissez le numéro que vos clients appellent. Vous pouvez changer d’option en tout temps.',
+    pros: 'Avantages',
+    cons: 'À considérer',
+    selected: 'Option choisie',
+    saved: 'Option enregistrée.',
+    error: 'Impossible d’enregistrer votre choix. Veuillez réessayer.',
+    options: {
+      forward: {
+        title: 'Garder mon cellulaire',
+        tag: 'Le plus simple',
+        summary:
+          'Vos clients appellent votre cell comme d’habitude. Quand vous ne répondez pas, l’appel est renvoyé à votre assistant.',
+        pros: [
+          'Rien à changer : camion, cartes et fiche Google restent pareils',
+          'Vous répondez comme avant, seuls les appels manqués vont à l’assistant',
+          'Prêt en 2 minutes avec un code à composer',
+        ],
+        cons: [
+          'Le renvoi doit être activé chez votre fournisseur (Bell, Vidéotron, Fizz…)',
+          'Si vous refusez un appel, certains fournisseurs l’envoient à votre ancienne boîte vocale',
+          'Travail et vie personnelle restent sur le même numéro',
+        ],
+      },
+      business_number: {
+        title: 'Utiliser un numéro d’affaires',
+        tag: 'Le plus complet',
+        summary:
+          'Le numéro que nous vous donnons devient le numéro de votre entreprise. Votre cellulaire reste personnel.',
+        pros: [
+          'Un numéro professionnel séparé de votre cell personnel',
+          'Aucun renvoi d’appel à configurer, rien ne dépend de votre fournisseur',
+          'Aucun appel perdu, même si votre cell est éteint ou sans réseau',
+          'Les prochaines fonctions (sonnerie sur votre cell, horaires d’appel) arrivent ici en premier',
+        ],
+        cons: [
+          'Nouveau numéro à mettre sur le camion, les cartes et en ligne',
+          'Vos clients actuels connaissent encore votre ancien numéro',
+          'Pour l’instant, les appels vont directement à l’assistant : votre cell ne sonne pas',
+        ],
+      },
+    },
   },
   organization: {
     nameLabel: 'Nom de l’entreprise',
@@ -132,19 +255,44 @@ export const fr = {
     } as Record<number, string>,
   },
   dashboard: {
-    hello: (name: string) => `Bonjour ${name}`,
-    business: (name: string) => `Entreprise : ${name}`,
+    title: 'Tableau de bord',
+    hello: (firstName: string) => `Bonjour ${firstName}`,
+    subtitle: 'Voici ce que votre assistant a fait pour vous ce mois-ci.',
     setupTitle: 'Terminez la configuration',
     setupNoNumber:
       'Obtenez votre numéro pour que vos appels manqués reçoivent une réponse par texto.',
     setupNoAlertPhone:
       'Confirmez votre cellulaire pour recevoir le résumé de chaque demande.',
     setupCta: 'Configurer mon numéro',
+    kpi: {
+      saved: 'Appels récupérés',
+      savedHint: (count: number) =>
+        count === 0
+          ? 'Votre premier appel récupéré s’affichera ici.'
+          : count === 1
+            ? 'Un appel manqué devenu une demande ce mois-ci.'
+            : 'Des appels manqués devenus des demandes ce mois-ci.',
+      savedBadge: 'Ce mois-ci',
+      toCall: 'À rappeler',
+      toCallHint: (count: number) =>
+        count === 0 ? 'Vous êtes à jour.' : 'Nouvelles demandes en attente',
+      won: 'Contrats gagnés',
+      wonRate: (rate: number) => `${rate} % des demandes traitées`,
+      wonNone: 'Marquez vos contrats « Gagnée »',
+      month: 'Demandes ce mois-ci',
+      usage: (count: number, limit: number) => `${count} sur ${limit} incluses`,
+      trial: 'Période d’essai',
+      show: 'Afficher',
+    },
   },
   phone: {
     title: 'Mon numéro',
     loadError: 'Impossible de charger votre numéro. Veuillez réessayer.',
     numberSection: 'Votre numéro de transfert',
+    businessNumberSection: 'Votre numéro d’affaires',
+    businessIntro:
+      'Donnez ce numéro à vos clients : camion, cartes d’affaires, fiche Google et site Web. Quand ils appellent, votre assistant prend le message et les texte au besoin.',
+    changeSetup: 'Changer d’option dans les paramètres',
     intro:
       'Gardez votre numéro actuel : vos clients continuent d’appeler votre cellulaire. Les appels manqués sont transférés vers le numéro ci-dessous. Le client peut laisser un message vocal, et il reçoit un texto seulement s’il manque des détails.',
     areaCode: 'Indicatif régional',
@@ -299,6 +447,26 @@ export const fr = {
       won: 'Gagnées',
       lost: 'Perdues',
     } satisfies Record<LeadStatus, string>,
+    resultCount: (count: number) =>
+      count <= 1 ? `${count} demande` : `${count} demandes`,
+    resetFilters: 'Effacer les filtres',
+    clearSearch: 'Effacer la recherche',
+    filterLabel: 'Filtrer par statut',
+    view: 'Affichage',
+    viewTable: 'Tableau',
+    viewCards: 'Cartes',
+    columns: {
+      client: 'Client',
+      job: 'Travaux',
+      area: 'Secteur',
+      received: 'Reçue',
+      status: 'Statut',
+      actions: 'Actions',
+    },
+    changeStatus: (current: string) => `Statut : ${current}. Changer le statut`,
+    callClient: (phone: string) => `Appeler le ${phone}`,
+    open: 'Voir la demande',
+    emptyAllTitle: 'Votre premier appel récupéré arrive bientôt',
     searchLabel: 'Rechercher une demande',
     searchPlaceholder: 'Rechercher un nom ou un numéro',
     loadError: 'Impossible de charger vos demandes.',
