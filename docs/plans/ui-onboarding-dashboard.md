@@ -19,7 +19,7 @@ Status: in progress on `feat/ui-onboarding-dashboard` (started 2026-12-30).
 
 - Theme: brand primary, clean neutral background, remove the starter template CSS.
 - Shell: shadcn `sidebar` (desktop), sheet menu on mobile.
-- Onboarding: `routes/_authed/onboarding/*`, `components/onboarding/*` (layout, stepper, inline SVG illustrations), Motion step transitions, reduced motion respected.
+- Onboarding: `routes/_authed/onboarding/*`, `components/onboarding/*` (layout, stepper, illustrations from `public/illustration`), Motion step transitions, reduced motion respected.
 - `PhoneSetupChoice`: two cards with pros/cons, used in onboarding and Settings. `/phone` shows forwarding codes only in `forward` mode.
 - Dashboard: KPI row (calls saved, to call back, won, month usage), filter bar (status pills with counts, search, reset), table/cards toggle (saved in localStorage, cards only on phones), inline status menu on every row/card. Lead page: one-tap status buttons.
 

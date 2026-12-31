@@ -4,7 +4,6 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import type { PhoneSetup } from 'backend/src/contracts/organization'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { FormAlert } from '#/components/form/form-alert'
-import { PhoneChoiceIllustration } from '#/components/illustrations'
 import { StepActions, StepLayout } from '#/components/onboarding/step-layout'
 import { PhoneSetupChoice } from '#/components/phone/phone-setup-choice'
 import { Button } from '#/components/ui/button'
@@ -22,10 +21,10 @@ function PhoneStep() {
 
   return (
     <StepLayout
-      wide
       title={t.onboarding.phone.title}
       subtitle={t.onboarding.phone.subtitle}
-      illustration={PhoneChoiceIllustration}
+      illustration="renvoi-appel"
+      long
     >
       {org.isPending ? (
         <div className="grid gap-4 md:grid-cols-2">

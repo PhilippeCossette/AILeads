@@ -6,7 +6,6 @@ import {
   PhoneMissed,
   Smartphone,
 } from 'lucide-react'
-import { WelcomeIllustration } from '#/components/illustrations'
 import { StepLayout } from '#/components/onboarding/step-layout'
 import { Button } from '#/components/ui/button'
 import { t } from '#/lib/i18n'
@@ -27,7 +26,7 @@ function WelcomeStep() {
       kicker={w.kicker}
       title={w.title(firstName(me.name))}
       subtitle={w.lead}
-      illustration={WelcomeIllustration}
+      illustration="bienvenue"
     >
       <ul className="flex flex-col gap-4">
         {w.points.map((point, i) => {

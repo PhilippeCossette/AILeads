@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Check, Lock } from 'lucide-react'
 import { FormAlert } from '#/components/form/form-alert'
-import { ConnectIllustration } from '#/components/illustrations'
 import { StepActions, StepLayout } from '#/components/onboarding/step-layout'
 import { AlertPhoneForm } from '#/components/phone/alert-phone-form'
 import { BusinessNumberTips } from '#/components/phone/business-number-tips'
@@ -28,11 +27,7 @@ function ConnectStep() {
   const phone = useQuery(phoneNumberQuery)
 
   return (
-    <StepLayout
-      title={c.title}
-      subtitle={c.subtitle}
-      illustration={ConnectIllustration}
-    >
+    <StepLayout title={c.title} subtitle={c.subtitle} illustration="texto" long>
       {org.isPending || phone.isPending ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-28" />

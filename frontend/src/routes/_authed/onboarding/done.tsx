@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ArrowRight, Info, Lightbulb } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { DoneIllustration } from '#/components/illustrations'
+import { StepLayout } from '#/components/onboarding/step-layout'
 import { Button } from '#/components/ui/button'
 import { t } from '#/lib/i18n'
 import { phoneNumberQuery } from '#/lib/queries'
@@ -20,14 +20,8 @@ function DoneStep() {
     (!phone.data.phoneNumber || !phone.data.alertPhone?.verified)
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-8 text-center">
-      <DoneIllustration className="h-40 w-auto sm:h-48" />
-      <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-bold tracking-tight">{d.title}</h1>
-        <p className="text-muted-foreground text-base">{d.subtitle}</p>
-      </div>
-
-      <ol className="flex w-full flex-col gap-3 text-left">
+    <StepLayout title={d.title} subtitle={d.subtitle} illustration="termine">
+      <ol className="flex w-full flex-col gap-3">
         {d.next.map((line, i) => (
           <motion.li
             key={line}
@@ -45,7 +39,7 @@ function DoneStep() {
       </ol>
 
       {incomplete ? (
-        <p className="bg-warning/20 flex w-full gap-2 rounded-lg p-3 text-left text-sm text-foreground">
+        <p className="bg-warning/20 flex w-full gap-2 rounded-lg p-3 text-sm text-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {d.incomplete}
         </p>
@@ -59,12 +53,16 @@ function DoneStep() {
         </p>
       )}
 
-      <Button asChild size="lg" className="h-11 w-full gap-2 sm:w-auto">
+      <Button
+        asChild
+        size="lg"
+        className="h-11 w-full gap-2 sm:w-auto sm:self-start"
+      >
         <Link to="/" className="text-primary-foreground no-underline">
           {d.cta}
           <ArrowRight className="size-4" />
         </Link>
       </Button>
-    </div>
+    </StepLayout>
   )
 }

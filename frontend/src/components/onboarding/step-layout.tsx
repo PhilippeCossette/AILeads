@@ -1,25 +1,27 @@
 import { useEffect, useRef } from 'react'
-import type { ComponentType, ReactNode, SVGProps } from 'react'
+import type { ReactNode } from 'react'
+import { Illustration } from '#/components/illustration'
+import type { IllustrationName } from '#/components/illustration'
 import { cn } from '#/lib/utils'
 
 type Props = {
   title: string
   subtitle?: string
   kicker?: string
-  illustration: ComponentType<SVGProps<SVGSVGElement>>
-  // Wide steps (the two phone cards) put the illustration small on top.
-  wide?: boolean
+  illustration: IllustrationName
+  // Too long for a phone screen: no illustration there, the form comes first.
+  long?: boolean
   children: ReactNode
 }
 
-// Desktop: content left, illustration right. Phones: small illustration on
-// top, content below. Focuses the step's first field on arrival.
+// Computers: content left, illustration right. Smaller screens: illustration
+// above the title. The same box on every step, so nothing moves. Focuses the step's first field on arrival.
 export function StepLayout({
   title,
   subtitle,
   kicker,
-  illustration: Illustration,
-  wide = false,
+  illustration,
+  long = false,
   children,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null)
@@ -32,19 +34,17 @@ export function StepLayout({
   return (
     <div
       ref={ref}
-      className={cn(
-        'grid items-start gap-8',
-        !wide && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-12',
-      )}
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-12"
     >
-      <div className="flex min-w-0 flex-col gap-8">
+      <Illustration
+        name={illustration}
+        className={cn(
+          'h-30 w-45 sm:h-40 sm:w-60 lg:col-start-2 lg:row-start-1 lg:size-90',
+          long && 'max-sm:hidden',
+        )}
+      />
+      <div className="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-1">
         <div className="flex flex-col gap-3">
-          <Illustration
-            className={cn(
-              'w-auto self-start',
-              wide ? 'h-20 sm:h-24' : 'h-28 sm:h-32 lg:hidden',
-            )}
-          />
           {kicker && (
             <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
               {kicker}
@@ -61,11 +61,6 @@ export function StepLayout({
         </div>
         {children}
       </div>
-      {!wide && (
-        <div className="bg-card/60 sticky top-8 hidden aspect-square items-center justify-center rounded-3xl border p-8 lg:flex">
-          <Illustration className="h-auto w-full max-w-72" />
-        </div>
-      )}
     </div>
   )
 }

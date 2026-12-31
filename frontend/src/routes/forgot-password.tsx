@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { AuthLayout } from '#/components/auth/auth-layout'
 import { ForgotPasswordForm } from '#/components/auth/forgot-password-form'
@@ -8,12 +9,14 @@ export const Route = createFileRoute('/forgot-password')({
 })
 
 function ForgotPasswordPage() {
+  const [sent, setSent] = useState(false)
   return (
     <AuthLayout
       title={t.forgotPassword.title}
       description={t.forgotPassword.subtitle}
+      illustration={sent ? 'courriel-envoye' : 'mot-de-passe'}
     >
-      <ForgotPasswordForm />
+      <ForgotPasswordForm sent={sent} onSent={() => setSent(true)} />
       <Link
         to="/auth"
         search={{ mode: 'login' }}

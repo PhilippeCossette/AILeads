@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { FormAlert } from '#/components/form/form-alert'
-import { BusinessIllustration } from '#/components/illustrations'
 import { StepLayout } from '#/components/onboarding/step-layout'
 import { OrganizationForm } from '#/components/organization/organization-form'
 import { Button } from '#/components/ui/button'
@@ -28,7 +27,8 @@ function BusinessStep() {
     <StepLayout
       title={t.onboarding.business.title}
       subtitle={t.onboarding.business.subtitle}
-      illustration={BusinessIllustration}
+      illustration="entreprise"
+      long
     >
       {hasOrg && org.isPending ? (
         <div className="flex flex-col gap-3">

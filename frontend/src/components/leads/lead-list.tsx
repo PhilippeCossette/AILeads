@@ -1,9 +1,9 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import type { LeadStatus } from 'backend/src/contracts/lead'
-import { Inbox, Plus, SearchX } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { FormAlert } from '#/components/form/form-alert'
-import { EmptyLeadsIllustration } from '#/components/illustrations'
+import { Illustration } from '#/components/illustration'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { useAddLead } from '#/hooks/use-add-lead'
@@ -125,7 +125,7 @@ function EmptyAll() {
   const addLead = useAddLead()
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-      <EmptyLeadsIllustration className="mb-2 h-36 w-auto" />
+      <Illustration name="aucun-lead" className="mb-2 w-45 sm:w-60" />
       <h3 className="text-lg font-semibold tracking-tight">
         {t.leads.emptyAllTitle}
       </h3>
@@ -152,12 +152,9 @@ function EmptyFiltered({
   q: string | undefined
   onReset: () => void
 }) {
-  const Icon = q ? SearchX : Inbox
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <span className="bg-muted text-muted-foreground mb-2 flex size-12 items-center justify-center rounded-full">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
+      <Illustration name="aucun-resultat" className="mb-2 w-45 sm:w-60" />
       <p className="font-medium">
         {q ? t.leads.emptySearch(q) : t.leads.emptyStatus}
       </p>

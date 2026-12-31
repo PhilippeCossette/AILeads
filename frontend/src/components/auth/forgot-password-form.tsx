@@ -9,8 +9,13 @@ import { submitHandler } from '#/lib/form-submit'
 import { forgotPasswordSchema } from '#/lib/forms/auth'
 import { t } from '#/lib/i18n'
 
-export function ForgotPasswordForm() {
-  const [sent, setSent] = useState(false)
+export function ForgotPasswordForm({
+  sent,
+  onSent,
+}: {
+  sent: boolean
+  onSent: () => void
+}) {
   const [error, setError] = useState<string | null>(null)
 
   const form = useAppForm({
@@ -27,7 +32,7 @@ export function ForgotPasswordForm() {
         setError(authErrorMessage(result.error))
         return
       }
-      setSent(true)
+      onSent()
     },
   })
 

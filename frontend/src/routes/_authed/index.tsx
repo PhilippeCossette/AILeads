@@ -167,7 +167,7 @@ function SetupBanner() {
         variant="strong"
         className="gap-2 self-start sm:self-center"
       >
-        <Link to={step.to} className="text-primary-foreground no-underline">
+        <Link to={step.to} className="no-underline">
           {step.cta}
           <ArrowRight className="size-4" />
         </Link>

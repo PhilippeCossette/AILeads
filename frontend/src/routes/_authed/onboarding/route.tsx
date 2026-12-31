@@ -48,10 +48,14 @@ function OnboardingShell() {
         aria-hidden="true"
         className="from-accent pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-gradient-to-b to-transparent"
       />
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 py-6 sm:px-8 sm:py-10">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-6 sm:px-8 sm:py-10">
         <header className="flex flex-col gap-6">
           <BrandLogo />
-          {step && <Stepper current={step} />}
+          {/* Keeps the stepper's height on the steps without one, so the
+              illustration stays at the same place. */}
+          <div className="sm:min-h-9.5 max-sm:empty:hidden">
+            {step && <Stepper current={step} />}
+          </div>
         </header>
         <main>
           <motion.div

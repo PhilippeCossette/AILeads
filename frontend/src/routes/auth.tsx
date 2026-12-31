@@ -1,16 +1,17 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { AuthLayout } from '#/components/auth/auth-layout'
 import { LoginForm } from '#/components/auth/login-form'
+import { MobileWelcome } from '#/components/auth/mobile-welcome'
+import type { AuthMode } from '#/components/auth/mobile-welcome'
 import { SignupForm } from '#/components/auth/signup-form'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { useIsMobile } from '#/hooks/use-mobile'
 import { t } from '#/lib/i18n'
 import { meQuery } from '#/lib/queries'
 import { safeRedirectPath } from '#/lib/redirect'
 
-const TAB_CLASS =
-  'data-[state=active]:bg-card dark:data-[state=active]:bg-card'
+const TAB_CLASS = 'data-[state=active]:bg-card dark:data-[state=active]:bg-card'
 
-type AuthMode = 'login' | 'signup'
 type AuthSearch = { mode: AuthMode; redirect?: string }
 
 export const Route = createFileRoute('/auth')({
@@ -40,35 +41,54 @@ function AuthPage() {
   const { mode, redirect: redirectTo } = Route.useSearch()
   const navigate = Route.useNavigate()
 
+  const isMobile = useIsMobile()
+
+  const setMode = (next: AuthMode) =>
+    navigate({ search: (prev) => ({ ...prev, mode: next }), replace: true })
+
+  const forms = (
+    <Tabs
+      value={mode}
+      onValueChange={(value) =>
+        setMode(value === 'signup' ? 'signup' : 'login')
+      }
+    >
+      <TabsList className="mb-6 grid h-10 w-full grid-cols-2">
+        <TabsTrigger value="login" className={TAB_CLASS}>
+          {t.auth.tabs.login}
+        </TabsTrigger>
+        <TabsTrigger value="signup" className={TAB_CLASS}>
+          {t.auth.tabs.signup}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="login">
+        <LoginForm redirectTo={redirectTo} />
+      </TabsContent>
+      <TabsContent value="signup">
+        <SignupForm />
+      </TabsContent>
+    </Tabs>
+  )
+
+  // Only one copy of the forms at a time. CSS also hides each layout at the
+  // wrong size, so the other one never shows while the page loads.
   return (
-    <AuthLayout title={t.auth.title} description={t.auth.subtitle}>
-      <Tabs
-        value={mode}
-        onValueChange={(value) =>
-          navigate({
-            search: (prev) => ({
-              ...prev,
-              mode: value === 'signup' ? 'signup' : 'login',
-            }),
-            replace: true,
-          })
-        }
-      >
-        <TabsList className="mb-6 grid h-10 w-full grid-cols-2">
-          <TabsTrigger value="login" className={TAB_CLASS}>
-            {t.auth.tabs.login}
-          </TabsTrigger>
-          <TabsTrigger value="signup" className={TAB_CLASS}>
-            {t.auth.tabs.signup}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value="login">
-          <LoginForm redirectTo={redirectTo} />
-        </TabsContent>
-        <TabsContent value="signup">
-          <SignupForm />
-        </TabsContent>
-      </Tabs>
-    </AuthLayout>
+    <>
+      <MobileWelcome isMobile={isMobile} onMode={setMode}>
+        {forms}
+      </MobileWelcome>
+      {!isMobile && (
+        <div className="max-md:hidden">
+          <AuthLayout
+            title={t.auth.title}
+            description={t.auth.subtitle}
+            illustration="connexion"
+            beside
+          >
+            {forms}
+          </AuthLayout>
+        </div>
+      )}
+    </>
   )
 }

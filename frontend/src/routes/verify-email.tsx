@@ -46,7 +46,7 @@ function VerifyEmailPage() {
   }
 
   return (
-    <AuthLayout title={t.verifyEmail.title}>
+    <AuthLayout title={t.verifyEmail.title} illustration="courriel-envoye">
       <p className="text-sm">
         {email ? t.verifyEmail.body(email) : t.verifyEmail.bodyNoEmail}
       </p>
