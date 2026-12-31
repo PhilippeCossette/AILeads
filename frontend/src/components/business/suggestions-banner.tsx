@@ -24,10 +24,10 @@ export function SuggestionsBanner({
   return (
     <div
       role="status"
-      className="bg-primary/5 border-primary/30 flex items-start gap-3 rounded-xl border p-4"
+      className="bg-warning/10 border-warning/50 flex items-start gap-3 rounded-xl border p-4"
     >
       <Sparkles
-        className="text-primary mt-0.5 size-5 shrink-0"
+        className="text-foreground mt-0.5 size-5 shrink-0"
         aria-hidden="true"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1 text-sm">

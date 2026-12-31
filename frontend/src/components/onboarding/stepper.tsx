@@ -23,7 +23,7 @@ export function Stepper({ current }: { current: OnboardingStep }) {
         className="bg-muted h-1.5 w-full overflow-hidden rounded-full"
       >
         <motion.div
-          className="bg-primary h-full rounded-full"
+          className="bg-foreground h-full rounded-full"
           initial={false}
           animate={{ width: `${((index + 1) / total) * 100}%` }}
           transition={
@@ -47,8 +47,8 @@ export function Stepper({ current }: { current: OnboardingStep }) {
               <span
                 className={cn(
                   'flex size-5 items-center justify-center rounded-full text-[0.65rem] font-bold',
-                  done && 'bg-primary text-primary-foreground',
-                  active && 'bg-primary/10 text-link ring-primary ring-1',
+                  done && 'bg-foreground text-background',
+                  active && 'bg-warning/25 text-foreground ring-warning ring-1',
                   !done && !active && 'bg-muted',
                 )}
               >

@@ -26,7 +26,7 @@ export function AuthLayout({
           <ul className="flex flex-col gap-4">
             {t.onboarding.welcome.points.map((point) => (
               <li key={point.title} className="flex gap-3">
-                <span className="bg-primary text-primary-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
+                <span className="bg-warning text-warning-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full">
                   <Check className="size-3" aria-hidden="true" />
                 </span>
                 <span className="flex flex-col gap-0.5">

@@ -351,7 +351,7 @@ function FitNotice({ lead }: { lead: LeadResponse }) {
   })
   if (!lead.fitIssue) return null
   return (
-    <div className="border-warning/40 bg-warning-soft flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
+    <div className="border-warning/40 bg-warning/20 flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3">
       <TriangleAlert
         className="text-warning size-5 shrink-0"
         aria-hidden="true"
@@ -489,7 +489,7 @@ function Conversation({ messages }: { messages: LeadResponse['messages'] }) {
                   'rounded-2xl px-4 py-2.5 text-sm whitespace-pre-line',
                   inbound
                     ? 'bg-muted rounded-bl-md'
-                    : 'bg-primary text-primary-foreground rounded-br-md',
+                    : 'bg-foreground text-background rounded-br-md',
                 )}
               >
                 {message.body}

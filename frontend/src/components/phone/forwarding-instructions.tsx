@@ -31,7 +31,7 @@ export function ForwardingInstructions({ e164 }: { e164: string }) {
         <DialCode code={codes.all} />
       </div>
 
-      <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-amber-900">
+      <p className="rounded-lg border border-warning/50 bg-warning/20 p-3 text-foreground">
         {t.phone.forwardingDeclineTip}
       </p>
 

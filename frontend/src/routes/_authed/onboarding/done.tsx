@@ -45,14 +45,14 @@ function DoneStep() {
       </ol>
 
       {incomplete ? (
-        <p className="bg-warning-soft flex w-full gap-2 rounded-lg p-3 text-left text-sm text-amber-900 dark:text-amber-100">
+        <p className="bg-warning/20 flex w-full gap-2 rounded-lg p-3 text-left text-sm text-foreground">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {d.incomplete}
         </p>
       ) : (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
           <Lightbulb
-            className="text-primary size-4 shrink-0"
+            className="text-foreground size-4 shrink-0"
             aria-hidden="true"
           />
           {d.testTip}

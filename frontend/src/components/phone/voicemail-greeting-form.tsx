@@ -102,6 +102,7 @@ export function VoicemailGreetingForm({
       <div className="flex flex-wrap gap-2">
         <form.AppForm>
           <form.SubmitButton
+            variant="strong"
             label={t.common.save}
             pendingLabel={t.common.saving}
           />

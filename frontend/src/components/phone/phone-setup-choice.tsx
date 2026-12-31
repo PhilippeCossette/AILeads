@@ -42,8 +42,8 @@ export function PhoneSetupChoice({ value, onChange, disabled }: Props) {
             htmlFor={id}
             className={cn(
               'bg-card relative flex cursor-pointer flex-col gap-4 rounded-xl border p-5 text-left shadow-xs transition-[border-color,box-shadow]',
-              'hover:border-primary/40 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2',
-              selected && 'border-primary ring-primary ring-1',
+              'hover:border-foreground/30 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-2',
+              selected && 'border-foreground ring-foreground ring-1',
               disabled && 'cursor-not-allowed opacity-70',
             )}
           >
@@ -52,14 +52,14 @@ export function PhoneSetupChoice({ value, onChange, disabled }: Props) {
                 className={cn(
                   'flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors',
                   selected
-                    ? 'bg-primary text-primary-foreground'
+                    ? 'bg-foreground text-background'
                     : 'bg-accent text-accent-foreground',
                 )}
               >
                 <Icon className="size-5" aria-hidden="true" />
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-link text-xs font-semibold tracking-wide uppercase">
+                <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
                   {copy.tag}
                 </span>
                 <span className="text-base leading-tight font-semibold">
@@ -105,8 +105,8 @@ function ProsCons({
               className={cn(
                 'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full',
                 kind === 'pro'
-                  ? 'bg-success-soft text-success'
-                  : 'bg-warning-soft text-amber-700 dark:text-amber-300',
+                  ? 'bg-success/12 text-success'
+                  : 'bg-warning/20 text-foreground',
               )}
             >
               <Icon className="size-3" strokeWidth={3} />

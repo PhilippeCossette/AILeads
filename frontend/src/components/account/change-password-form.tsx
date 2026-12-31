@@ -74,6 +74,7 @@ export function ChangePasswordForm() {
       {error && <FormAlert>{error}</FormAlert>}
       <form.AppForm>
         <form.SubmitButton
+          variant="strong"
           label={t.settings.changePasswordSubmit}
           className="self-start"
         />

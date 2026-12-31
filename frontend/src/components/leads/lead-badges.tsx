@@ -29,23 +29,18 @@ export function LeadBadges({
   return (
     <>
       {urgent && (
-        <Badge variant="destructive">
+        <Badge variant="strong">
           {urgency === 'emergency' ? t.lead.urgency.emergency : t.lead.urgent}
         </Badge>
       )}
-      {safetyFlag && <Badge variant="destructive">⚠️ {t.lead.safety}</Badge>}
+      {safetyFlag && <Badge variant="strong">{t.lead.safety}</Badge>}
       {fitIssue && (
-        <Badge
-          variant="outline"
-          className="border-warning/40 bg-warning-soft text-foreground"
-        >
-          {t.lead.fit[fitIssue]}
-        </Badge>
+<Badge variant="warning">{t.lead.fit[fitIssue]}</Badge>
       )}
       {flags.map((flag) => (
         <Badge
           key={flag}
-          variant={flag === 'abusive' ? 'destructive' : 'outline'}
+          variant="outline"
         >
           {t.lead.flags[flag]}
         </Badge>

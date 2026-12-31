@@ -12,7 +12,9 @@ export function useUpdateLeadStatus(leadId: string) {
     mutationFn: (status: LeadStatus) => updateLead(leadId, { status }),
     onSuccess: async (lead) => {
       queryClient.setQueryData(leadQuery(leadId).queryKey, lead)
-      toast.success(t.leads.statusUpdated)
+      toast.success(
+        lead.status === 'won' ? t.leads.wonToast : t.leads.statusUpdated,
+      )
       // The list and the counts change too.
       await queryClient.invalidateQueries({
         queryKey: leadKeys.all,

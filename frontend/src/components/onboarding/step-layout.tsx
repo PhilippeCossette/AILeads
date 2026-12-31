@@ -46,7 +46,7 @@ export function StepLayout({
             )}
           />
           {kicker && (
-            <span className="text-link text-xs font-semibold tracking-widest uppercase">
+            <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
               {kicker}
             </span>
           )}

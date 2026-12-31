@@ -8,7 +8,7 @@ import { meQuery } from '#/lib/queries'
 import { safeRedirectPath } from '#/lib/redirect'
 
 const TAB_CLASS =
-  'data-[state=active]:bg-selected dark:data-[state=active]:bg-selected'
+  'data-[state=active]:bg-card dark:data-[state=active]:bg-card'
 
 type AuthMode = 'login' | 'signup'
 type AuthSearch = { mode: AuthMode; redirect?: string }

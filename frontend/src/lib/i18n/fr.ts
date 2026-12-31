@@ -10,7 +10,7 @@ import type { Timezone } from 'backend/src/contracts/organization'
 // All user-facing text (Quebec French). Add `en.ts` with the same shape later.
 export const fr = {
   common: {
-    appName: 'AiLeads',
+    appName: 'Pogne',
     loading: 'Chargement…',
     save: 'Enregistrer',
     saving: 'Enregistrement…',
@@ -30,6 +30,7 @@ export const fr = {
     theme: 'Thème',
     themeLight: 'Clair',
     themeDark: 'Sombre',
+    themeSystem: 'Système',
     newLeads: (count: number) =>
       count === 1 ? 'nouvelle demande' : 'nouvelles demandes',
   },
@@ -58,6 +59,8 @@ export const fr = {
     brandFooter:
       'Conçu pour les entrepreneurs et les gens de métier du Québec.',
     tabs: { login: 'Connexion', signup: 'Inscription' },
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
     fields: {
       name: 'Nom complet',
       email: 'Courriel',
@@ -403,7 +406,7 @@ export const fr = {
     },
     intakeLabel: 'Collecte des détails',
     intake: {
-      in_progress: 'En cours avec l’assistant',
+      in_progress: 'En cours avec Pogne',
       completed: 'Terminée',
       abandoned: 'Client sans réponse',
     },
@@ -422,7 +425,7 @@ export const fr = {
       service_not_offered: 'Service non offert',
     } satisfies Record<LeadFitIssue, string>,
     fitHint:
-      'L’assistant a gardé la demande et a dit au client que vous confirmerez.',
+      'Pogne a gardé la demande et a dit au client que vous confirmerez.',
     fitClear: 'Retirer',
     flags: {
       off_topic: 'Hors sujet',
@@ -430,7 +433,7 @@ export const fr = {
     } satisfies Record<LeadFlag, string>,
     questions: 'Questions du client',
     questionsHint:
-      'L’assistant n’a pas pu répondre à ces questions. Répondez-y quand vous rappelez.',
+      'Pogne n’avait pas la réponse. Répondez-y quand vous rappelez.',
     fitCleared: 'Mention retirée.',
     inProgress: 'Conversation en cours',
     incomplete: 'Incomplète',
@@ -445,13 +448,13 @@ export const fr = {
     voicemailDuration: (seconds: number) => `${seconds} s`,
     autoTranscript: 'Transcription automatique (peut contenir des erreurs)',
     cleanTranscript:
-      'Transcription corrigée par l’IA (peut contenir des erreurs)',
+      'Transcription corrigée par Pogne (peut contenir des erreurs)',
     showOriginalTranscript: 'Voir la transcription originale',
     showCleanTranscript: 'Voir la transcription corrigée',
     conversation: 'Conversation par texto',
     noMessages: 'Aucun texto pour l’instant.',
     fromCaller: 'Client',
-    fromAssistant: 'Assistant',
+    fromAssistant: 'Pogne',
     receivedOn: (date: string) => `Reçue le ${date}`,
     addedOn: (date: string) => `Ajoutée le ${date}`,
     edit: 'Modifier',
@@ -535,9 +538,6 @@ export const fr = {
     } satisfies Record<LeadStatus, string>,
     resultCount: (count: number) =>
       count <= 1 ? `${count} demande` : `${count} demandes`,
-    resetFilters: 'Effacer les filtres',
-    clearSearch: 'Effacer la recherche',
-    filterLabel: 'Filtrer par statut',
     view: 'Affichage',
     viewTable: 'Tableau',
     viewCards: 'Cartes',
@@ -549,6 +549,9 @@ export const fr = {
       status: 'Statut',
       actions: 'Actions',
     },
+    resetFilters: 'Effacer les filtres',
+    clearSearch: 'Effacer la recherche',
+    filterLabel: 'Filtrer par statut',
     changeStatus: (current: string) => `Statut : ${current}. Changer le statut`,
     callClient: (phone: string) => `Appeler le ${phone}`,
     open: 'Voir la demande',
@@ -568,11 +571,12 @@ export const fr = {
     noJob: 'Travaux non précisés',
     statusLabel: 'Statut',
     statusUpdated: 'Statut mis à jour',
+    wonToast: 'C’est réglé. Au suivant.',
     statusError: 'Impossible de changer le statut. Veuillez réessayer.',
     delete: 'Supprimer la demande',
     deleteTitle: 'Supprimer cette demande?',
     deleteBody:
-      'La demande, la conversation par texto et le message vocal seront supprimés définitivement.',
+      'Sa conversation et son message vocal seront effacés aussi. Ça ne peut pas être annulé.',
     deleteConfirm: 'Supprimer',
     deleting: 'Suppression…',
     deleted: 'Demande supprimée',

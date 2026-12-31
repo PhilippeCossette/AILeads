@@ -27,7 +27,7 @@ export function AlertPhoneForm({ alertPhone }: Props) {
         <span className="font-medium">
           {formatPhoneNumber(alertPhone.e164)}
         </span>
-        <Badge className="bg-green-600 text-white">{t.phone.verified}</Badge>
+        <Badge variant="success">{t.phone.verified}</Badge>
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
           {t.phone.change}
         </Button>
@@ -110,7 +110,11 @@ function PhoneStep({
       </form.AppField>
       {error && <FormAlert>{error}</FormAlert>}
       <form.AppForm>
-        <form.SubmitButton label={t.phone.sendCode} className="self-start" />
+        <form.SubmitButton
+          variant="strong"
+          label={t.phone.sendCode}
+          className="self-start"
+        />
       </form.AppForm>
     </form>
   )
@@ -165,7 +169,7 @@ function VerifyCodeStep({
       {error && <FormAlert>{error}</FormAlert>}
       <div className="flex flex-wrap gap-2">
         <form.AppForm>
-          <form.SubmitButton label={t.phone.verify} />
+          <form.SubmitButton variant="strong" label={t.phone.verify} />
         </form.AppForm>
         <Button type="button" variant="ghost" onClick={onChangeNumber}>
           {t.phone.useAnotherNumber}

@@ -58,7 +58,7 @@ export function StatusFilter({ value, counts, onChange }: Props) {
               <motion.span
                 layoutId="status-filter-active"
                 aria-hidden="true"
-                className="bg-selected absolute inset-0 rounded-lg shadow-sm ring-1 ring-black/5"
+                className="bg-card absolute inset-0 rounded-lg shadow-sm ring-1 ring-border"
                 transition={
                   reduceMotion
                     ? { duration: 0 }

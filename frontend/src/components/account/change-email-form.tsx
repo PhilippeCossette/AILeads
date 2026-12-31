@@ -53,6 +53,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       {error && <FormAlert>{error}</FormAlert>}
       <form.AppForm>
         <form.SubmitButton
+          variant="strong"
           label={t.settings.changeEmailSubmit}
           className="self-start"
         />

@@ -140,10 +140,10 @@ function PrefillProgress() {
             }
           >
             {index < current ? (
-              <Check className="text-primary size-4" aria-hidden="true" />
+              <Check className="text-foreground size-4" aria-hidden="true" />
             ) : index === current ? (
               <Loader2
-                className="text-primary size-4 animate-spin motion-reduce:animate-none"
+                className="text-foreground size-4 animate-spin motion-reduce:animate-none"
                 aria-hidden="true"
               />
             ) : (

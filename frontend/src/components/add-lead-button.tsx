@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { Mic, Pencil, Plus } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import {
@@ -10,14 +10,17 @@ import {
 import { t } from '#/lib/i18n'
 
 // Floating « + » on phones. Wide screens have the button in the sidebar.
+// Coral only on the dashboard, like the sidebar button.
 export function AddLeadButton() {
+  const { pathname } = useLocation()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          variant={pathname === '/' ? 'default' : 'strong'}
           size="icon"
           aria-label={t.leadForm.add}
-          className="shadow-primary/30 fixed right-5 bottom-5 z-40 size-14 rounded-full shadow-lg md:hidden"
+          className="fixed right-5 bottom-5 z-40 size-14 rounded-full shadow-md md:hidden"
         >
           <Plus className="size-7" />
         </Button>

@@ -129,6 +129,7 @@ export function AssistantPreview() {
           </div>
           <Button
             type="submit"
+            variant="strong"
             size="icon"
             aria-label={t.business.previewSend}
             disabled={!draft.trim() || send.isPending || ended}
@@ -175,7 +176,7 @@ function Bubble({ direction, body }: Message) {
         className={cn(
           'flex size-7 shrink-0 items-center justify-center rounded-full',
           client
-            ? 'bg-primary text-primary-foreground'
+            ? 'bg-foreground text-background'
             : 'bg-accent text-accent-foreground',
         )}
       >
@@ -185,7 +186,7 @@ function Bubble({ direction, body }: Message) {
         className={cn(
           'max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-line',
           client
-            ? 'bg-primary text-primary-foreground rounded-br-md'
+            ? 'bg-foreground text-background rounded-br-md'
             : 'bg-card rounded-bl-md border',
         )}
       >

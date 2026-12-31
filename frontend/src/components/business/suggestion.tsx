@@ -7,7 +7,7 @@ import { cn } from '#/lib/utils'
 
 // Highlight for anything the AI filled in, until he accepts or removes it.
 export const SUGGESTED_RING =
-  'ring-primary/60 ring-offset-background rounded-lg ring-2 ring-offset-4'
+  'ring-warning ring-offset-background rounded-lg ring-2 ring-offset-4'
 
 export function SuggestionBadge() {
   return (

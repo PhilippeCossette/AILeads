@@ -15,10 +15,10 @@ export function FormAlert({
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
-        'flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm',
+        'flex items-start gap-2.5 rounded-md border px-4 py-3 text-sm',
         tone === 'error'
           ? 'border-destructive/25 bg-destructive/5 text-destructive'
-          : 'border-success/25 bg-success-soft text-foreground',
+          : 'border-success/25 bg-success/12 text-foreground',
       )}
     >
       <Icon

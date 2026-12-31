@@ -14,7 +14,7 @@ import { LeadStatusMenu } from './lead-status-menu'
 export function LeadCard({ lead }: { lead: LeadListItem }) {
   const phone = formatPhoneNumber(lead.callerPhone)
   return (
-    <article className="group bg-card hover:border-primary/30 relative flex h-full flex-col gap-3 rounded-xl border p-4 shadow-xs transition-[border-color,box-shadow] hover:shadow-md">
+    <article className="group bg-card hover:border-foreground/25 relative flex h-full flex-col gap-3 rounded-xl border p-4 shadow-xs transition-[border-color,box-shadow] hover:shadow-sm">
       <div className="flex items-start gap-3">
         <LeadAvatar lead={lead} />
         <div className="flex min-w-0 flex-1 flex-col">

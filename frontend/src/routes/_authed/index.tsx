@@ -154,15 +154,19 @@ function SetupBanner() {
   if (!step) return null
 
   return (
-    <div className="border-primary/20 bg-accent flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-center">
-      <span className="bg-primary text-primary-foreground flex size-10 shrink-0 items-center justify-center rounded-xl">
+    <div className="border-warning/50 bg-warning/10 flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-center">
+      <span className="bg-warning text-warning-foreground flex size-10 shrink-0 items-center justify-center rounded-xl">
         <Sparkles className="size-5" aria-hidden="true" />
       </span>
       <div className="flex flex-1 flex-col gap-0.5">
         <span className="font-semibold">{t.dashboard.setupTitle}</span>
         <span className="text-muted-foreground text-sm">{step.message}</span>
       </div>
-      <Button asChild className="gap-2 self-start sm:self-center">
+      <Button
+        asChild
+        variant="strong"
+        className="gap-2 self-start sm:self-center"
+      >
         <Link to={step.to} className="text-primary-foreground no-underline">
           {step.cta}
           <ArrowRight className="size-4" />

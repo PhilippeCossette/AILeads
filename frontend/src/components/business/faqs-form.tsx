@@ -197,6 +197,7 @@ export function FaqsForm({
       {error && <FormAlert>{error}</FormAlert>}
       <form.AppForm>
         <form.SubmitButton
+          variant="strong"
           label={t.common.save}
           pendingLabel={t.common.saving}
           className="self-start"

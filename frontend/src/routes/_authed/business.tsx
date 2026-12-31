@@ -219,7 +219,7 @@ function EmergenciesSwitch({
         <Label htmlFor={id}>{t.business.emergenciesLabel}</Label>
       </div>
       {suggested && !checked && (
-        <div className="border-primary/40 flex flex-col gap-2 rounded-lg border border-dashed p-3">
+        <div className="border-warning flex flex-col gap-2 rounded-lg border border-dashed p-3">
           <p className="text-sm">{t.business.suggestedEmergencies}</p>
           <SuggestionActions
             onAccept={() => {

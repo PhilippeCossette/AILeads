@@ -7,7 +7,7 @@ export function BusinessNumberTips({ e164 }: { e164: string }) {
   const c = t.onboarding.connect
   return (
     <div className="flex flex-col gap-4 text-sm">
-      <div className="bg-primary text-primary-foreground flex flex-col gap-1 rounded-xl p-5">
+      <div className="bg-warning text-warning-foreground flex flex-col gap-1 rounded-xl p-5">
         <span className="text-xs font-semibold tracking-wide uppercase opacity-80">
           {t.phone.businessNumberSection}
         </span>
@@ -27,7 +27,7 @@ export function BusinessNumberTips({ e164 }: { e164: string }) {
           </li>
         ))}
       </ul>
-      <p className="bg-warning-soft flex gap-2 rounded-lg p-3 text-amber-900 dark:text-amber-100">
+      <p className="bg-warning/20 flex gap-2 rounded-lg p-3 text-foreground">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {c.businessNow}
       </p>

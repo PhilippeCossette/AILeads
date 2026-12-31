@@ -1,21 +1,22 @@
 import type { LeadStatus } from 'backend/src/contracts/lead'
 
-// One color per status, used by pills, dots and the filter.
+// One color per status, used by pills, dots and the filter. Amber flags a new
+// lead; the others stay neutral. Coral is kept for main actions. Always with the word.
 export const LEAD_STATUS_STYLE = {
   new: {
-    dot: 'bg-info',
-    pill: 'bg-info-soft text-blue-800 ring-info/20 dark:text-blue-200',
+    dot: 'bg-warning',
+    pill: 'bg-warning/25 text-foreground ring-warning/40',
   },
   contacted: {
-    dot: 'bg-amber-500',
-    pill: 'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-200',
+    dot: 'bg-foreground/50',
+    pill: 'bg-secondary text-foreground ring-border',
   },
   won: {
     dot: 'bg-success',
-    pill: 'bg-success-soft text-emerald-800 ring-emerald-600/20 dark:text-emerald-200',
+    pill: 'bg-success/12 text-foreground ring-success/25',
   },
   lost: {
-    dot: 'bg-zinc-400',
-    pill: 'bg-muted text-muted-foreground ring-zinc-500/20',
+    dot: 'bg-muted-foreground',
+    pill: 'bg-muted text-muted-foreground ring-border',
   },
 } satisfies Record<LeadStatus, { dot: string; pill: string }>

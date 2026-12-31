@@ -87,6 +87,7 @@ export function GreetingRecording({
       <div className="flex flex-wrap gap-2">
         <Button
           type="button"
+          variant="strong"
           disabled={call.isPending || waiting}
           onClick={() => call.mutate()}
         >

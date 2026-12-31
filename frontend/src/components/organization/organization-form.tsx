@@ -206,6 +206,7 @@ export function OrganizationForm({
       ) : (
         <form.AppForm>
           <form.SubmitButton
+            variant="strong"
             label={submitLabel}
             pendingLabel={t.common.saving}
             className="self-start"
@@ -227,7 +228,7 @@ function SuggestedHours({
   onRemove: () => void
 }) {
   return (
-    <div className="border-primary/40 flex flex-col gap-3 rounded-lg border border-dashed p-3">
+    <div className="border-warning flex flex-col gap-3 rounded-lg border border-dashed p-3">
       <p className="text-sm font-medium">{t.business.suggestedHours}</p>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {DAY_INDEXES.map((i) => {

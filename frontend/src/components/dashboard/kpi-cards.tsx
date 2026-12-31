@@ -75,14 +75,14 @@ export function KpiCards({ summary, plan, onFilter }: Props) {
 // The headline: what the app saved him this month.
 function SavedCallsCard({ count }: { count: number }) {
   return (
-    <div className="from-primary text-primary-foreground relative overflow-hidden rounded-xl bg-gradient-to-br to-[color-mix(in_oklab,var(--primary),white_25%)] p-5 shadow-md sm:col-span-2 xl:col-span-1">
+    <div className="bg-warning text-warning-foreground relative overflow-hidden rounded-xl p-5 shadow-sm sm:col-span-2 xl:col-span-1">
       <div
         aria-hidden="true"
-        className="absolute -top-10 -right-10 size-36 rounded-full bg-white/10"
+        className="absolute -top-10 -right-10 size-36 rounded-full bg-warning-foreground/10"
       />
       <div
         aria-hidden="true"
-        className="absolute -right-4 -bottom-14 size-28 rounded-full bg-white/5"
+        className="absolute -right-4 -bottom-14 size-28 rounded-full bg-warning-foreground/5"
       />
       <span className="relative flex items-center gap-2 text-sm font-semibold whitespace-nowrap">
         <PhoneIncoming className="size-4" aria-hidden="true" />
@@ -92,7 +92,7 @@ function SavedCallsCard({ count }: { count: number }) {
         <p className="text-4xl font-extrabold tracking-tight tabular-nums">
           <CountUp value={count} />
         </p>
-        <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
+        <span className="shrink-0 rounded-full bg-warning-foreground/10 px-2 py-0.5 text-xs font-medium whitespace-nowrap">
           {k.savedBadge}
         </span>
       </div>
@@ -127,7 +127,7 @@ function Kpi({
           className={cn(
             'flex size-7 items-center justify-center rounded-lg',
             highlight
-              ? 'bg-info text-info-foreground'
+              ? 'bg-warning text-warning-foreground'
               : 'bg-accent text-accent-foreground',
           )}
         >
@@ -152,7 +152,7 @@ function Kpi({
       aria-label={`${label} : ${value}. ${t.dashboard.kpi.show}`}
       className={cn(
         className,
-        'hover:border-primary/40 focus-visible:ring-ring cursor-pointer hover:shadow-md focus-visible:ring-2 focus-visible:outline-none',
+        'hover:border-foreground/30 focus-visible:ring-ring cursor-pointer hover:shadow-sm focus-visible:ring-2 focus-visible:outline-none',
       )}
     >
       {body}
