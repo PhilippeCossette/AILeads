@@ -133,6 +133,7 @@ export async function getLeadForOrg(
     hasVoicemail: row.voicemailRecordingSid !== null,
     voicemailDurationSeconds: row.voicemailDurationSeconds,
     voicemailTranscript: row.voicemailTranscript,
+    voicemailTranscriptClean: row.voicemailTranscriptClean,
     createdAt: row.createdAt.toISOString(),
     messages: messages.map((m) => ({
       direction: m.direction,

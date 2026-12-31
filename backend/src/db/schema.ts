@@ -385,6 +385,9 @@ export const lead = pgTable(
     voicemailRecordingSid: text('voicemail_recording_sid'),
     voicemailDurationSeconds: smallint('voicemail_duration_seconds'),
     voicemailTranscript: text('voicemail_transcript'),
+    // The same, with misheard words fixed by Claude. Null = not cleaned
+    // (model unavailable, or its answer changed too much).
+    voicemailTranscriptClean: text('voicemail_transcript_clean'),
     // When to send the standard first SMS. Null = already sent, or replaced
     // by the text written from the voicemail.
     firstSmsDueAt: timestamp('first_sms_due_at', { withTimezone: true }),

@@ -67,6 +67,7 @@ export const leadResponseSchema = z.object({
   hasVoicemail: z.boolean(),
   voicemailDurationSeconds: z.number().int().nullable(),
   voicemailTranscript: z.string().nullable(),
+  voicemailTranscriptClean: z.string().nullable(),
   createdAt: z.string(),
   messages: z.array(leadMessageSchema),
 })

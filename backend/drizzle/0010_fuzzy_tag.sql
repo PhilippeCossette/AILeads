@@ -1,0 +1,1 @@
+ALTER TABLE "lead" ADD COLUMN "voicemail_transcript_clean" text;

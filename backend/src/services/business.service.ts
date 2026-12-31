@@ -12,11 +12,15 @@ import {
   businessFaq,
   businessHours,
   businessService,
+  membership,
   organization,
+  user,
 } from '../db/schema.js'
 import { HttpError } from '../lib/http-error.js'
+import { smsFr } from '../lib/i18n/sms.fr.js'
 import { toHHMM } from '../lib/time.js'
 import type { BusinessProfile } from './business-profile.js'
+import { transcriptionHints } from './transcript-rules.js'
 
 type Executor = Pick<typeof db, 'select'>
 
@@ -156,6 +160,41 @@ export async function loadBusinessProfile(
   const services = await selectServices(executor, orgId)
   const faqs = await selectFaqs(executor, orgId)
   return { ...org, services, faqs }
+}
+
+// Callers often ask for the owner by name: « Gabrielle Souligny » → Gabrielle.
+export async function ownerFirstName(
+  executor: Executor,
+  orgId: string,
+): Promise<string | null> {
+  const [owner] = await executor
+    .select({ name: user.name })
+    .from(membership)
+    .innerJoin(user, eq(user.id, membership.userId))
+    .where(
+      and(eq(membership.organizationId, orgId), eq(membership.role, 'owner')),
+    )
+    .limit(1)
+  return owner?.name.trim().split(/\s+/)[0] || null
+}
+
+// The words the voicemail transcription should expect for this business.
+export async function loadTranscriptionHints(
+  executor: Executor,
+  orgId: string,
+  businessName: string,
+): Promise<string> {
+  const profile = await loadBusinessProfile(executor, orgId)
+  return transcriptionHints(
+    {
+      businessName,
+      ownerFirstName: await ownerFirstName(executor, orgId),
+      trade: profile.trade,
+      services: profile.services,
+      serviceCities: profile.serviceCities,
+    },
+    smsFr.transcriptionHints,
+  )
 }
 
 const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']

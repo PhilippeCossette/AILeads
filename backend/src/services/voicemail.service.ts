@@ -7,11 +7,12 @@ import { lead, organization, phoneCall, phoneNumber } from '../db/schema.js'
 import { runInBackground } from '../lib/background.js'
 import { mentionsDanger } from '../lib/safety.js'
 import { localDateTime } from '../lib/time.js'
-import { loadBusinessProfile } from './business.service.js'
+import { loadBusinessProfile, ownerFirstName } from './business.service.js'
 import { analyzeTranscript } from './call-analysis.service.js'
 import { sendLeadSummary } from './lead-summary.service.js'
 import { handleOwnerMessage, isOwnerCell } from './owner-lead.service.js'
 import { sendToCaller } from './sms.service.js'
+import { cleanTranscript } from './transcript-cleanup.service.js'
 import {
   mergeAnalysis,
   missingDetails,
@@ -97,11 +98,19 @@ export async function processVoicemail(callSid: string): Promise<void> {
   // Nothing said: the standard first SMS goes out on time.
   if (!org?.leadId || !org.transcript) return
   const { leadId, transcript } = org
-  const danger = mentionsDanger(transcript)
-  const analysis = await analyzeTranscript(transcript, {
+  const profile = await loadBusinessProfile(db, org.id)
+  const clean = await cleanTranscript(transcript, {
+    businessName: org.name,
+    ownerFirstName: await ownerFirstName(db, org.id),
+    profile,
+  })
+  // The raw words too: a danger word must never be "corrected" away.
+  const danger =
+    mentionsDanger(transcript) || (clean !== null && mentionsDanger(clean))
+  const analysis = await analyzeTranscript(clean ?? transcript, {
     localNow: localDateTime(org.timezone),
     timezone: org.timezone,
-    profile: await loadBusinessProfile(db, org.id),
+    profile,
   })
 
   // The row lock and the due time decide who texts the caller: this, or the
@@ -122,6 +131,7 @@ export async function processVoicemail(callSid: string): Promise<void> {
       .set({
         ...fields,
         voicemailTranscript: transcript,
+        voicemailTranscriptClean: clean,
         firstSmsDueAt: null,
         ...(completed
           ? { intakeStatus: 'completed' as const, completedAt: new Date() }
