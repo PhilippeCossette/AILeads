@@ -24,6 +24,9 @@ export function ServiceArea({ org }: { org: OrganizationResponse }) {
   })
 
   const save = useMutation({
+    // One at a time, in order: each sends the whole list, so a remove
+    // finishing after a later add would undo it.
+    scope: { id: 'service-cities' },
     mutationFn: (serviceCities: string[]) =>
       updateOrganization({ serviceCities }),
     onSuccess: (updated) => {
